@@ -16,8 +16,9 @@ import tvBook4 from './media/tv-book-4.jpg';
 import tvBook5 from './media/tv-book-5.jpg';
 import joineryTexture from './media/joinery-from-photo.jpg';
 import sofaWallArt from './media/sofa-wall-art.jpg';
+import easelArt from './media/easel-art.jpg';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { height, outline, rooms, walls, structuralBays } from './plan.js';
+import { height, outline, rooms, walls, structuralBays, livingFurniture } from './plan.js';
 
 const standard = (color, options={}) => new T.MeshStandardMaterial({ color, roughness:.82, ...options });
 const palette = {
@@ -184,8 +185,8 @@ function makeWall(parent,part) {
   const solid = kind==='wall'||kind==='structure';
   if (solid) bulk(0,height);
   else {
-    if(sill>0) bulk(0,sill,kind!=='rail');
-    if(kind!=='rail') bulk(top,height,false);
+    if(sill>0&&kind!=='balcony-upper') bulk(0,sill,kind!=='rail');
+    if(kind!=='rail'&&kind!=='balcony-upper') bulk(top,height,false);
   }
   let opening;
   let panes;
@@ -206,13 +207,13 @@ function makeWall(parent,part) {
         box(hinged,-hinge*(length-.15),1.00,side*.025,.016,.119,.014,P.hardware,.003);
       }
     } else {
-      const count = Math.max(1,Math.round(length / (kind==='rail'?1.58:1.15)));
+      const count = kind==='balcony-upper'?2:Math.max(1,Math.round(length / (kind==='rail'?1.58:1.15)));
       const paneMaterial = kind==='rail'?P.rail:P.glass;
       panes = box(opening,0,0,0,length-.03,1,.025,paneMaterial);
       box(opening,0,sill+.025,0,length,.035,.082,P.hardware);
       header = box(opening,0,0,0,length,.052,kind==='rail'?.086:.070,P.hardware);
       for(let i=0;i<=count;i++) {
-        stiles.push(box(opening,length*(i/count-.5),0,0,.035,1,.054,P.hardware));
+        stiles.push(box(opening,length*(i/count-.5),0,0,kind==='balcony-upper'?.013:.035,1,.054,P.hardware));
       }
       span = top-sill;
     }
@@ -471,49 +472,68 @@ function contactShadow(parent,x,z,w,d,level=.023,opacity=.28) {
 }
 function finishLiving(host) {
   const living=group(host);
-  const rugSlot=group(living,2.59,7.14);
+  const {rug,sofa,lounge:accent,mainTable,smallTable,ottoman:foot,drinkTable,easel}=livingFurniture;
+  const rugSlot=group(living,...rug);
   rugSlot.position.y=.011;
   rugSlot.userData.detail='Living_Rug';
   const carpet=new T.Mesh(new T.CircleGeometry(1,80),P.rug);
   carpet.rotation.x=-Math.PI/2;
   carpet.position.y=.006;
-  carpet.scale.set(1.81,1.48,1);
+  carpet.scale.set(1.75,2.05,1);
   carpet.receiveShadow=true;
   rugSlot.add(carpet);
   const inner=new T.Mesh(new T.RingGeometry(.61,.65,64),P.linen);
   inner.rotation.x=-Math.PI/2;
   inner.position.set(.07,.008,.020);
-  inner.scale.set(1.81,1.48,1);
+  inner.scale.set(1.75,2.05,1);
   inner.receiveShadow=true;
   rugSlot.add(inner);
-  contactShadow(living,4.20,7.10,1.75,3.55,.024,.60);
-  contactShadow(living,2.70,7.17,1.43,1.32,.022,.43);
-  contactShadow(living,3.02,8.25,1.13,1.12,.029,.54);
-  contactShadow(living,.32,7.17,1.20,3.49,.021,.54);
-  couch(living,4.30,7.12,2.70,.89,-Math.PI/2,P.linen).userData.detail='Living_Sofa';
-  lounge(living,2.96,8.26,2.68).userData.detail='Living_Accent_Chair';
-  consoleTable(living,2.55,7.28,1.02,.64,.38,P.counter).userData.detail='Main_Coffee_Table';
-  consoleTable(living,2.08,7.12,.61,.47,.29,P.oak).userData.detail='Small_Coffee_Table';
-  const ottoman=group(living,2.41,6.39,.33);
+  contactShadow(living,...sofa,1.58,3.21,.024,.60);
+  contactShadow(living,...mainTable,1.09,1.54,.022,.43);
+  contactShadow(living,...accent,1.03,1.05,.029,.54);
+  contactShadow(living,.35,6.50,1.20,4.13,.021,.54);
+  couch(living,...sofa,2.68,.89,-Math.PI/2,P.linen).userData.detail='Living_Sofa';
+  lounge(living,...accent,2.80).userData.detail='Living_Accent_Chair';
+  const longTable=consoleTable(living,...mainTable,1.19,.72,.38,P.counter);
+  longTable.rotation.y=Math.PI/2-.14;
+  longTable.userData.detail='Main_Coffee_Table';
+  consoleTable(living,...smallTable,.61,.47,.29,P.oak).userData.detail='Small_Coffee_Table';
+  const ottoman=group(living,...foot,.33);
   ottoman.userData.detail='Pebble_Ottoman';
   oval(ottoman,0,.17,0,.26,.17,.27,P.ivory);
-  arrangement(living,2.65,7.30,.42,.88);
-  book(living,2.10,7.12,.328,P.walnut);
-  book(living,2.08,7.11,.360,P.linen);
-  const tea=group(living,2.26,7.14,.23);
-  tea.position.y=.419;
+  arrangement(living,mainTable[0]+.025,mainTable[1]+.36,.409,.88);
+  book(living,smallTable[0]+.027,smallTable[1]-.043,.328,P.walnut);
+  book(living,smallTable[0]+.007,smallTable[1]-.033,.360,P.linen);
+  const tea=group(living,mainTable[0]-.045,mainTable[1]-.24,.23);
+  tea.position.y=.408;
   tea.userData.detail='Tea_Set';
   tea.userData.objectWidth=.30;
   cylinder(tea,0,.014,0,.073,.070,.023,P.ivory);
   cylinder(tea,0,.038,0,.039,.030,.040,P.counter);
-  roundTable(living,2.37,8.24,.16,.54,P.counter);
+  roundTable(living,...drinkTable,.168,.515,P.counter);
   shelf(living,4.67,8.33,.73,.29,2.35,-Math.PI/2);
   const mountedArt=group(living,4.776,7.57,-Math.PI/2);
   pictureSurface(mountedArt,0,1.553,0,.35,.43,sofaWallArt,P.oak,0);
   cylinder(living,3.87,.74,8.31,.018,.031,1.40,P.metal);
   cylinder(living,3.87,1.46,8.31,.115,.147,.235,P.ivory);
   cylinder(living,3.87,.042,8.31,.152,.152,.033,P.oak);
-  plant(living,3.85,8.56,.95,0,true);
+  plant(living,3.78,9.60,.77,0,true);
+  addEasel(living,...easel);
+}
+
+function addEasel(parent,x,z) {
+  const holder=group(parent,x,z,2.89);
+  for(const side of [-1,1]) {
+    const leg=box(holder,side*.242,.71,.055,.035,1.45,.037,P.oak,.005);
+    leg.rotation.x=-.11;
+    leg.rotation.z=side*.13;
+  }
+  const back=box(holder,0,.675,-.19,.034,1.39,.043,P.walnut,.004);
+  back.rotation.x=.405;
+  box(holder,0,.718,.139,.502,.030,.095,P.oak,.006);
+  box(holder,0,1.227,.072,.265,.034,.044,P.oak,.005);
+  box(holder,0,.973,.077,.023,.598,.024,P.walnut,.004);
+  pictureSurface(holder,0,.955,.117,.46,.43,easelArt,P.walnut,-.12);
 }
 
 function plushStool(parent) {
@@ -524,19 +544,18 @@ function plushStool(parent) {
 function addFurniture(host) {
   finishLiving(host);
 
-  const dining=group(host,2.47,3.78);
-  table(dining,0,0,1.52,.79,.77,0,P.counter).userData.detail='Dining_Table';
-  for(const cx of [2.08,2.85]) chair(host,cx,4.41,Math.PI).userData.detail='Dining_Horseshoe_Chair';
-  chair(host,1.49,3.78,Math.PI/2).userData.detail='Dining_Horseshoe_Chair';
-  const bench=group(host,2.47,3.12);
+  const dining=group(host,2.72,3.59,Math.PI/2);
+  table(dining,0,0,1.62,.86,.77,0,P.counter).userData.detail='Dining_Table';
+  for(const z of [3.20,3.95]) chair(host,2.00,z,Math.PI/2).userData.detail='Dining_Horseshoe_Chair';
+  const bench=group(host,3.48,3.59,Math.PI/2);
   bench.userData.detail='Dining_Banquette';
   box(bench,0,.42,0,1.28,.15,.40,P.linen,.055);
   for (const px of [-.38,.38]) for (const pz of [-.23,.23])
     cylinder(dining,px,.823,pz,.095,.085,.019,P.ivory);
   arrangement(dining,.23,0,.817,.65);
-  cabinet(host,3.48,3.78,.95,.36,.86,-Math.PI/2);
+  box(host,3.682,.688,3.59,.057,.43,1.19,P.linen,.026);
   art(host,3.68,3.67,1.57,-Math.PI/2,1.03,.67);
-  const fixture=group(host,2.47,3.78);
+  const fixture=group(host,2.72,3.59,Math.PI/2);
   fixture.name='ceilingFixture';
   box(fixture,0,2.61,0,.77,.035,.075,P.metal);
   for(const dx of [-.30,.30]) {
@@ -587,7 +606,6 @@ function addFurniture(host) {
 
 
   cabinet(host,.39,9.60,1.42,.44,.94,Math.PI/2);
-  plant(host,4.54,10.00,.76,0,true);
 
   const study=group(host);
   box(study,8.76,.063,2.78,1.60,.104,2.04,P.oak,.019);
@@ -759,59 +777,59 @@ function pictureSurface(parent,x,y,z,w,h,media,frame=P.trim,tilt=-.09) {
   return item;
 }
 function featureWall(parent,interiorTrim,interiorJoinery) {
-  const fixed=group(parent,.125,7.12,Math.PI/2);
-  const wall=group(interiorTrim,.125,7.12,Math.PI/2);
-  const sideUnits=group(interiorJoinery,.125,7.12,Math.PI/2);
-  const shelfWidth=2.91;
-  box(wall,0,1.33,-.006,shelfWidth,2.56,.094,P.tvStone,.041);
-  box(wall,-1.460,1.32,.059,.108,2.57,.21,P.tvStone,.049);
-  box(wall,1.454,1.32,.059,.108,2.57,.21,P.tvStone,.049);
-  const sideLeft=cabinet(sideUnits,-1.66,.03,.42,.28,2.56,0,P.cabinet);
-  const sideRight=cabinet(sideUnits,2.01,.05,1.03,.30,2.55,0,P.cabinet);
+  const fixed=group(parent,.125,6.45,Math.PI/2);
+  const wall=group(interiorTrim,.125,6.45,Math.PI/2);
+  const sideUnits=group(interiorJoinery,.125,6.45,Math.PI/2);
+  const span=4.20;
+  box(wall,0,1.29,-.006,span,2.55,.094,P.tvStone,.041);
+  box(wall,-2.075,1.30,.056,.128,2.57,.19,P.tvStone,.048);
+  box(wall,2.075,1.30,.056,.128,2.57,.19,P.tvStone,.048);
+  const sideLeft=cabinet(sideUnits,-2.36,.04,.45,.27,2.56,0,P.cabinet);
+  const sideRight=cabinet(sideUnits,2.92,.37,1.59,.28,2.55,0,P.cabinet);
   sideLeft.userData.fixed=false;
   sideRight.userData.fixed=false;
-  box(sideUnits,2.01,1.35,.239,.182,.096,.020,P.controlPanel,.005);
+  box(sideUnits,2.66,1.35,.534,.231,.103,.020,P.controlPanel,.005);
   for(const y of [1.32,1.35,1.378])
-    for(const x of [1.965,2.01,2.055]) box(sideUnits,x,y,.251,.013,.011,.003,P.metal,.001);
+    for(const x of [2.615,2.66,2.705]) box(sideUnits,x,y,.545,.013,.011,.003,P.metal,.001);
 
-  box(fixed,0,.314,.165,shelfWidth,.044,.384,P.tvStone,.015);
-  box(fixed,0,.036,.14,shelfWidth,.065,.341,P.walnut,.01);
-  box(fixed,0,.154,-.005,shelfWidth,.27,.081,P.oak,.009);
-  for(const x of [-1.43,-.99,.47,1.14,1.43])
-    box(fixed,x,.164,.146,.027,.258,.348,P.cabinet,.004);
-  box(fixed,-1.223,.167,.314,.42,.239,.031,P.cabinet,.007);
-  for(const y of [.105,.222]) box(fixed,1.284,y,.314,.281,.109,.031,P.cabinet,.006);
-  box(fixed,-.249,.074,.296,1.47,.017,.015,P.hardware,.005);
-  box(fixed,-.252,.287,.214,1.453,.013,.026,P.glow,.003);
+  box(fixed,0,.411,.158,span,.047,.362,P.tvStone,.015);
+  box(fixed,0,.043,.137,span,.072,.304,P.walnut,.010);
+  box(fixed,0,.246,-.005,span,.327,.063,P.oak,.008);
+  for(const x of [-2.07,-1.30,.86,1.55,2.07])
+    box(fixed,x,.238,.144,.028,.348,.314,P.cabinet,.004);
+  box(fixed,-1.685,.238,.292,.741,.335,.031,P.cabinet,.007);
+  for(const y of [.151,.321]) box(fixed,1.809,y,.292,.486,.161,.031,P.cabinet,.006);
+  box(fixed,-.226,.113,.285,2.13,.017,.015,P.hardware,.004);
+  box(fixed,-.224,.382,.198,2.12,.013,.023,P.glow,.003);
   for(const [index,media] of [tvBook1,tvBook2,tvBook3,tvBook4,tvBook5].entries())
-    pictureSurface(fixed,-.866+index*.279,.174,.202,.146,.195,media,P.ivory,-.178);
-  for (let i=0;i<8;i++){
-    const book=box(fixed,.514+i*.062,.162,.192,.045,.187,.144,i%3===0?P.walnut:P.linen,.004);
+    pictureSurface(fixed,-1.105+index*.415,.226,.195,.218,.273,media,P.ivory,-.178);
+  for(let i=0;i<9;i++){
+    const book=box(fixed,.901+i*.070,.223,.190,.052,.276,.152,i%3===0?P.walnut:P.linen,.004);
     book.rotation.z=i<3?.21:i>5?-.20:.02;
-    box(fixed,book.position.x,.166,.268,.023,.054,.004,i%2?P.clay:P.trim,.002);
+    box(fixed,book.position.x,.226,.270,.024,.071,.004,i%2?P.clay:P.trim,.002);
   }
 
-  pictureSurface(fixed,-.375,.743,.138,.65,.81,tvRelief,P.trim,-.12);
-  pictureSurface(fixed,.139,.587,.186,.375,.501,tvOchre,P.metal,-.12);
-  arrangement(fixed,-.946,.153,.335,1.20,true);
-  oval(fixed,-.745,.430,.216,.035,.089,.039,P.ivory);
-  oval(fixed,-.745,.522,.221,.029,.033,.031,P.sand);
-  box(fixed,.672,.373,.181,.479,.067,.181,P.glass,.004);
-  box(fixed,.672,.338,.181,.483,.014,.184,P.oak,.004);
-  for(let i=0;i<4;i++){
-    const miniature=box(fixed,.514+i*.09,.356,.18,.072,.010,.079,i%2?P.ivory:P.walnut,.003);
+  pictureSurface(fixed,-.555,.938,.148,.82,1.00,tvRelief,P.trim,-.12);
+  pictureSurface(fixed,.115,.725,.177,.473,.584,tvOchre,P.metal,-.12);
+  arrangement(fixed,-1.395,.16,.435,1.32,true);
+  oval(fixed,-1.100,.545,.206,.048,.114,.050,P.ivory);
+  oval(fixed,-1.103,.667,.213,.038,.042,.036,P.sand);
+  box(fixed,1.01,.479,.172,.64,.081,.190,P.glass,.004);
+  box(fixed,1.01,.442,.172,.647,.014,.194,P.oak,.004);
+  for(let i=0;i<5;i++){
+    const miniature=box(fixed,.773+i*.091,.459,.172,.071,.010,.076,i%2?P.ivory:P.walnut,.003);
     miniature.rotation.y=i*.37;
   }
-  for(let i=0;i<5;i++){
-    const book=box(fixed,1.08+i*.042,.433,.127,.033,.191,.15,i%2?P.linen:P.walnut,.003);
+  for(let i=0;i<6;i++){
+    const book=box(fixed,1.58+i*.044,.570,.129,.034,.259,.152,i%2?P.linen:P.walnut,.003);
     book.rotation.z=.14+i*.021;
   }
-  box(wall,.923,1.36,.089,.079,.59,.052,P.hardware,.026);
-  box(wall,.923,1.294,.133,.058,.44,.064,P.glow,.025);
+  box(wall,1.445,1.64,.087,.092,.781,.059,P.hardware,.027);
+  box(wall,1.445,1.575,.128,.061,.599,.066,P.glow,.027);
   const light=new T.PointLight('#ffe0ac',1.2,1.03);
-  light.position.set(.923,1.29,.18);
+  light.position.set(1.445,1.56,.19);
   wall.add(light);
-  for(const [x,z] of [[.40,6.04],[.40,7.18],[.40,8.35]]) {
+  for(const [x,z] of [[.40,4.88],[.40,6.48],[.40,8.10]]) {
     cylinder(interiorTrim,x,2.536,z,.027,.027,.014,P.glow);
   }
 }
@@ -904,7 +922,7 @@ function interiorFinish(parent,floors) {
   romanBlind(8.81,1.84,0,1.64);
   romanBlind(9.56,2.23,Math.PI/2,.80);
   for(const [x,z,w,d] of [[2.55,6.78,4.58,3.72],[9.53,7.52,3.42,3.46],[6.25,7.16,2.3,2.7]]) {
-    const lamp=new T.PointLight('#ffe2c3',7,Math.max(w,d)+.40,2);
+    const lamp=new T.PointLight('#ffe2c3',4.7,Math.max(w,d)+.40,2);
     lamp.position.set(x,2.43,z);
     parent.add(lamp);
   }
@@ -1053,7 +1071,7 @@ export function createApartment(scene) {
         continue;
       }
       const openingHeight = Math.min(span,(interior || kind==='rail' ? height : cut+.19)-sill);
-      opening.visible=openingHeight>.075&&!(interior&&livingSlider);
+      opening.visible=openingHeight>.075&&(kind==='balcony-upper'?interior:!(interior&&livingSlider));
       panes.scale.y=Math.max(.001,openingHeight);
       panes.position.y=sill+openingHeight/2;
       for(const stile of stiles) {

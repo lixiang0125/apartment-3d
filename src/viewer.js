@@ -147,14 +147,19 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     const {clientWidth:w,clientHeight:h}=element;
     if(!w || !h) return;
     const aspect=w/h;
-    renderer.setSize(w,h,false);
+    const referenceAspect=state?.compareAspect;
+    const canvasWidth=referenceAspect?Math.min(w,Math.round(h*referenceAspect)):w;
+    const canvasHeight=referenceAspect?Math.min(h,Math.round(w/referenceAspect)):h;
+    renderer.setSize(canvasWidth,canvasHeight,false);
+    renderer.domElement.style.width=canvasWidth+'px';
+    renderer.domElement.style.height=canvasHeight+'px';
     const vertical=Math.max(7.18,7.70/aspect);
     exterior.left=-vertical*aspect;
     exterior.right=vertical*aspect;
     exterior.top=vertical;
     exterior.bottom=-vertical;
     exterior.updateProjectionMatrix();
-    interior.aspect=aspect;
+    interior.aspect=canvasWidth/canvasHeight;
     interior.updateProjectionMatrix();
     invalidate();
   }
@@ -184,10 +189,12 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       const shot=list.find(item=>item.id===state.shot)??list[0];
       const eye=shot?.eye??room.eye;
       const look=shot?.look??room.look;
-      interior.position.set(eye[0],room.id==='bath'||room.id==='suite'?1.52:1.59,eye[1]);
+      const eyeHeight=shot?.eyeHeight??(room.id==='bath'||room.id==='suite'?1.52:1.59);
+      interior.position.set(eye[0],eyeHeight,eye[1]);
       interior.lookAt(look[0],shot?.lookHeight??(room.id==='living'?.99:1.24),look[1]);
       angles.setFromQuaternion(interior.quaternion);
-      interior.fov=shot?.fov??(room.id==='living'?70:element.clientWidth<500?71:61);
+      const defaultFov=room.id==='living'?70:element.clientWidth<500?71:61;
+      interior.fov=shot?.photo&&!state.compareAspect?defaultFov:shot?.fov??defaultFov;
       interior.updateProjectionMatrix();
       controls.enabled=false;
     } else {
@@ -216,8 +223,10 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   function update(next, {reframe=false,animate=false}={}) {
     const modeChange=state?.mode!==next.mode;
     const changedRoom=state?.room!==next.room||state?.shot!==next.shot;
+    const changedFraming=state?.compareAspect!==next.compareAspect;
     state={...next};
-    if(modeChange||changedRoom||reframe) pose(animate&&!modeChange);
+    if(changedFraming) size();
+    if(modeChange||changedRoom||changedFraming||reframe) pose(animate&&!modeChange);
     model.configure(next);
     const indoors=next.mode==='interior';
     scene.background=indoors?daylightColor:studioColor;
@@ -227,9 +236,12 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     panorama.visible=indoors;
     panorama.position.y=next.room==='primary'||next.room==='bed'?3.12:4.28;
     floorReflection.visible=indoors&&['living','dining','balcony'].includes(next.room);
-    ambient.intensity=indoors?1.24:1.35;
-    sun.intensity=indoors?1.22:2.1;
-    scene.environmentIntensity=indoors?.46:.49;
+    const warmPhoto=indoors&&next.compareAspect&&next.room==='living'&&(!next.shot||next.shot==='forward');
+    renderer.toneMappingExposure=warmPhoto?.86:1.05;
+    ambient.color.set(warmPhoto?'#ffe1c0':'#f5f3ed');
+    ambient.intensity=warmPhoto?1.08:indoors?1.24:1.35;
+    sun.intensity=warmPhoto?.96:indoors?1.22:2.1;
+    scene.environmentIntensity=warmPhoto?.38:indoors?.46:.49;
     renderer.shadowMap.needsUpdate=true;
     invalidate();
   }

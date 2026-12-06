@@ -221,7 +221,8 @@ def build_sofa():
     body=asset("Living_Sofa")
     plush(body,"内凹底座",(0,.018,.104),(2.68,.844,.22),cream,.31)
     for i,x in enumerate((-.80,0,.80)):
-        plush(body,f"坐垫_{i+1}",(x,-.060,.372),(.84,.725,.23),cream,.30,i*2,piping=True)
+        seat_depth=(.89,.76,.74)[i]
+        plush(body,f"坐垫_{i+1}",(x,-.083,.372),(.84,seat_depth,.23),cream,.30,i*2,piping=True)
         plush(body,f"背靠_{i+1}",(x,.265,.61),(.85,.31,.51),cream,.31,i*3,tilts=(-.105,0,0))
     for x in (-1.195,1.195):
         plush(body,"扶手",(x,-.038,.435),(.28,.85,.45),cream,.35,piping=True)
@@ -254,16 +255,30 @@ def build_rug():
     uv=[(.5,.5)]
     faces=[]
     material_ids=[]
-    even=88
+    # Perimeter samples traced from the 4:3 HEIC and projected onto floor level.
+    perimeter=[
+        (4.47,5.48),(4.03,5.30),(3.50,5.20),(2.82,5.24),(2.04,5.42),
+        (1.52,5.71),(1.30,5.96),(1.12,6.28),(.99,6.73),(.94,7.31),
+        (1.04,7.80),(1.33,8.15),(1.49,8.36),(1.32,8.71),(1.61,9.12),
+        (1.98,9.35),(2.37,9.39),(2.75,9.34),(3.09,9.17),(3.36,8.77),
+        (3.55,8.42),(3.55,7.79),(3.63,7.18),(3.77,6.64),(3.98,6.15),
+        (4.26,5.79),
+    ]
+    edge=[Vector((x-2.66,7.12-z)) for x,z in perimeter]
+    samples=[]
+    for i,v1 in enumerate(edge):
+        v0,v2,v3=edge[i-1],edge[(i+1)%len(edge)],edge[(i+2)%len(edge)]
+        for step in range(4):
+            t=step/4
+            samples.append((2*v1+(-v0+v2)*t+(2*v0-5*v1+4*v2-v3)*t*t+(-v0+3*v1-3*v2+v3)*t*t*t)*.5)
+    even=len(samples)
     for row in range(1,15):
-        for col in range(even):
+        for col,(x,y) in enumerate(samples):
             r=row/14
-            a=col/even*2*pi
-            ripple=1+.038*cos(a*3+.4)+.020*sin(a*5)+.014*sin(a*7+.4)
-            x=1.73*r*cos(a)*ripple
-            y=1.43*r*sin(a)*ripple
-            z=.008+.0018*cos(a*7+r*33)*r
-            uv.append((.5+x/3.5,.5+y/3))
+            x=x*r-.14*r*(1-r)
+            y=y*r+.17*r*(1-r)
+            z=.008+.0018*cos(col/even*14*pi+r*33)*r
+            uv.append((.5+x/3.7,.5+y/4.3))
             p.append((x,y,z))
     for col in range(even):
         nxt=(col+1)%even
@@ -355,8 +370,8 @@ def build_tables():
     for smaller in (False,True):
         body=asset("Small_Coffee_Table" if smaller else "Main_Coffee_Table")
         h=.283 if smaller else .385
-        top=table_top(body,"圆角卵石台面",.67 if smaller else 1.04,.421 if smaller else .65,h,oak_pale,wood_rim,True)
-        top.rotation_euler.z= -.19 if smaller else .19
+        top=table_top(body,"圆角卵石台面",.64 if smaller else 1.21,.48 if smaller else .72,h,oak_pale,wood_rim,True)
+        top.rotation_euler.z= -.14 if smaller else .055
         lathe(body,"细竖纹钟形底座",[(0,.129),(.012,.142),(.03,.146),(h-.098,.119),(h-.064,.124),(h-.041,.114)],ceramic,1.04,.013)
     body=asset("Dining_Table")
     table_top(body,"浅米色餐桌陶板",1.62,.87,.757,ceramic,wood,False)

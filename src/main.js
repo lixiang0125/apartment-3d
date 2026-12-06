@@ -95,7 +95,7 @@ for(const room of rooms) {
   svg('text',{x:room.label[0],y:room.label[1]+.15},map).textContent=room.name;
 }
 for(const wall of walls) {
-  if(wall.kind==='door') continue;
+  if(wall.kind==='door'||wall.kind==='balcony-upper') continue;
   svg('line',{x1:wall.x1,y1:wall.z1,x2:wall.x2,y2:wall.z2,class:'map-wall '+(['window','sliding','rail','interior-window'].includes(wall.kind)?'map-window':'')},map);
 }
 svg('text',{x:11.23,y:.61},map).textContent='N';
@@ -109,13 +109,13 @@ function currentSource() {
   const shot=list.find(item=>item.id===state.shot)??list[0];
   if(shot?.photo) {
     const {image,label}=photos[shot.photo];
-    return {image,label,tab:'extra',key:shot.photo,stamp:''};
+    return {image,label,tab:'extra',key:shot.photo,stamp:'',aspect:4/3};
   }
   const alt=shot?.alt??roomAlternative[room.id];
   if(alt){
-    return {image:alternative[alt][0],label:'补充视频',tab:'extra',key:String(alt),stamp:timestamp(alt)};
+    return {image:alternative[alt][0],label:'补充视频',tab:'extra',key:String(alt),stamp:timestamp(alt),aspect:9/16};
   }
-  return room.frame?{image:references[room.frame],label:'原视频',tab:'video',key:String(room.frame),stamp:timestamp(room.frame)}:null;
+  return room.frame?{image:references[room.frame],label:'原视频',tab:'video',key:String(room.frame),stamp:timestamp(room.frame),aspect:9/16}:null;
 }
 function updateRoomShots(room) {
   const host=$('#room-shots');
@@ -184,6 +184,7 @@ function updateUI() {
   $('#compare-button').disabled=!source;
   $('#compare').hidden=!comparing;
   viewerElement.classList.toggle('is-comparing',comparing);
+  state.compareAspect=comparing?source.aspect:undefined;
   if(comparing) {
     const image=$('#compare-image');
     if(image.src!==source.image) image.src=source.image;
