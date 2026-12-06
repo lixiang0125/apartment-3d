@@ -1,0 +1,19 @@
+{
+  "name": "apartment-3d",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@phosphor-icons/web": "2.1.2",
+    "three": "0.184.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.1"
+  }
+}

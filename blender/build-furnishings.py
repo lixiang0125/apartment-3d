@@ -1,0 +1,532 @@
+"""Make the video-matched furnishings as editable Blender meshes and a glTF kit."""
+import bpy
+from math import cos, pi, sin, copysign
+from pathlib import Path
+import sys
+from mathutils import Vector
+
+ROOT = Path(__file__).resolve().parents[1]
+MEDIA = ROOT / "src" / "media"
+SUPPLIED = Path(sys.argv[sys.argv.index("--")+1]) if "--" in sys.argv else None
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+scene.unit_settings.system = "METRIC"
+
+
+def rgb(value):
+    def linear(channel):
+        return channel / 12.92 if channel <= .04045 else ((channel + .055) / 1.055) ** 2.4
+    return tuple(linear(int(value[i:i+2], 16)/255) for i in (0,2,4))
+
+
+def material(name, color, roughness=.78, fabric=False):
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    bsdf = nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = (*rgb(color), 1)
+    bsdf.inputs["Roughness"].default_value = roughness
+    if fabric:
+        bsdf.inputs["Sheen Weight"].default_value = .28
+        normal_path = MEDIA / "fabric_pattern_07-nor_gl.jpg"
+        normal = nodes.new("ShaderNodeTexImage")
+        normal.image = bpy.data.images.load(str(normal_path), check_existing=True)
+        normal.image.colorspace_settings.name = "Non-Color"
+        uv = nodes.new("ShaderNodeTexCoord")
+        mapping = nodes.new("ShaderNodeMapping")
+        mapping.inputs["Scale"].default_value = (4, 3, 1)
+        surface = nodes.new("ShaderNodeNormalMap")
+        surface.inputs["Strength"].default_value = .49
+        links = mat.node_tree.links
+        links.new(uv.outputs["UV"], mapping.inputs["Vector"])
+        links.new(mapping.outputs["Vector"], normal.inputs["Vector"])
+        links.new(normal.outputs["Color"], surface.inputs["Color"])
+        links.new(surface.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+cream = material("MAT_沙发布艺", "d5ccb9", .80, True)
+off_white = material("MAT_亚麻靠垫", "e2d8c4", .82, True)
+sand = material("MAT_浅棕织物", "b49c7f", .86, True)
+clay = material("MAT_陶土色织物", "ad796a", .81, True)
+seam = material("MAT_包边棉线", "b6ab98", .87)
+wood = material("MAT_浅色木架", "9e856b", .52)
+rug_threads = material("MAT_地毯基底", "d7c9b2", .88, True)
+rug_edge = material("MAT_地毯包边", "cdbfa8", .91)
+linen_wrap = material("MAT_主卧床品", "d8c9ae", .84, True)
+
+
+
+def patterned(name, base, kind, repeat=(1,1)):
+    mat=material(name,base,.83,True)
+    nodes=mat.node_tree.nodes
+    links=mat.node_tree.links
+    im=bpy.data.images.new(name+" 织纹",width=224,height=224)
+    pixels=[]
+    a=rgb(base)
+    for y in range(224):
+        for x in range(224):
+            if kind=="stripe":
+                line=(x%19)
+                value=.50 if line in (0,1,2,3,4) else (.80 if line in (5,6,17,18) else 1.10)
+            elif kind=="coral":
+                warped=(x+abs((y%48)-24))
+                value=.75 if warped%22<6 else 1.09
+            elif kind=="band":
+                value=(.64+.37*(sin(y/224*pi*7)**8)) if 42<y<189 else 1.10
+            else:
+                value=.78+.17*cos(x*pi/5)
+            wave=(sin(x*pi)*.015) + (cos(y*2.31)*.021)+(sin(x*5.135+y*4.931)*.015)
+            pixels.extend([min(1,c*(value+wave)) for c in a]+[1])
+    im.pixels.foreach_set(pixels)
+    im.pack()
+    tex=nodes.new("ShaderNodeTexImage")
+    tex.image=im
+    tex.image.colorspace_settings.name="Linear Rec.709"
+    uv=nodes.new("ShaderNodeTexCoord")
+    mapping=nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value=(*repeat,1)
+    links.new(uv.outputs["UV"],mapping.inputs["Vector"])
+    links.new(mapping.outputs["Vector"],tex.inputs["Vector"])
+    links.new(tex.outputs["Color"],nodes.get("Principled BSDF").inputs["Base Color"])
+    return mat
+
+
+stripe = patterned("MAT_窗边椅细条纹","a7a59b","stripe",(1.05,1))
+terracotta_thread = patterned("MAT_手工纹样靠包","c69681","coral",(.83,1))
+bed_stripes = patterned("MAT_床头装饰靠枕","baa38a","band")
+wood_rim=material("MAT_茶几暖色木边","b59672",.42)
+oak_pale=material("MAT_浅米色木皮","bc9c76",.48)
+ceramic=material("MAT_哑光陶板","e1d3ba",.34)
+bronze=material("MAT_拉丝黄铜","ab8963",.29)
+bronze.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.72
+ivory_glaze=material("MAT_象牙色玻璃灯罩","f0dec2",.35)
+glaze=ivory_glaze.node_tree.nodes.get("Principled BSDF")
+glaze.inputs["Emission Color"].default_value=(*rgb("e3af68"),1)
+glaze.inputs["Emission Strength"].default_value=.24
+shade_inside=material("MAT_深蜜色内沿","96734e",.40)
+knit=material("MAT_视频取样针织毯","ffffff",.89,True)
+knit_color=knit.node_tree.nodes.new("ShaderNodeTexImage")
+knit_color.image=bpy.data.images.load(str(MEDIA/"knit-from-video.jpg"),check_existing=True)
+knit_uv=knit.node_tree.nodes.new("ShaderNodeTexCoord")
+knit_mapping=knit.node_tree.nodes.new("ShaderNodeMapping")
+knit_mapping.inputs["Scale"].default_value=(1.8,2.5,1)
+knit.node_tree.links.new(knit_uv.outputs["UV"],knit_mapping.inputs["Vector"])
+knit.node_tree.links.new(knit_mapping.outputs["Vector"],knit_color.inputs["Vector"])
+knit.node_tree.links.new(knit_color.outputs["Color"],knit.node_tree.nodes.get("Principled BSDF").inputs["Base Color"])
+
+def asset(name):
+    parent = bpy.data.objects.new(name, None)
+    scene.collection.objects.link(parent)
+    return parent
+
+
+def mesh(parent, name, vertices, faces, uv, mat, material_ids=None):
+    data = bpy.data.meshes.new(name)
+    data.from_pydata(vertices, [], faces)
+    data.update()
+    obj = bpy.data.objects.new(name, data)
+    scene.collection.objects.link(obj)
+    obj.parent = parent
+    surface = data.uv_layers.new(name="UVMap")
+    for poly in data.polygons:
+        poly.use_smooth = True
+        if material_ids:
+            poly.material_index = material_ids[poly.index]
+        for loop in poly.loop_indices:
+            surface.data[loop].uv = uv[data.loops[loop].vertex_index]
+    for slot in mat if isinstance(mat, list) else [mat]:
+        data.materials.append(slot)
+    return obj
+
+
+def pipe(parent, name, points, radius, mat, closed=True):
+    path = bpy.data.curves.new(name, "CURVE")
+    path.dimensions = "3D"
+    path.bevel_depth = radius
+    path.bevel_resolution = 2
+    spline = path.splines.new("POLY")
+    spline.points.add(len(points)-1)
+    for point, coord in zip(spline.points, points):
+        point.co = (*coord, 1)
+    spline.use_cyclic_u = closed
+    body = bpy.data.objects.new(name, path)
+    scene.collection.objects.link(body)
+    body.parent = parent
+    path.materials.append(mat)
+    return body
+
+
+def plush(parent, name, center, size, mat, roundness=.39, phase=0, tilts=(0,0,0), piping=False):
+    """An upholstered volume with irregular compression, stitched where the panels meet."""
+    n, m = 28, 40
+    rx, ry, rz = (step/2 for step in size)
+    signed_power = lambda x, power: copysign(abs(x)**power, x)
+    def point(latitude, longitude):
+        ca = signed_power(cos(latitude), .62)
+        x = ca * signed_power(cos(longitude), roundness)
+        y = ca * signed_power(sin(longitude), roundness)
+        z = signed_power(sin(latitude), .66)
+        wave = 1 + .023*sin(longitude*9 + latitude*3 + phase)*cos(latitude)**3
+        wave += .009*sin(longitude*16 + latitude*7 + phase)
+        return (x*rx*wave, y*ry*wave, z*rz*(wave+.018*cos(longitude*6+phase)))
+    vertices = [(0,0,-rz)]
+    uv = [(.5,0)]
+    faces = []
+    for row in range(1,n):
+        latitude = (row/n-.5)*pi
+        for col in range(m):
+            longitude=col/m*2*pi
+            vertices.append(point(latitude,longitude))
+            uv.append(((vertices[-1][0]/size[0])+.5, (vertices[-1][1]/size[1]) + (vertices[-1][2]/size[2])*.42+.5))
+    top=len(vertices)
+    vertices.append((0,0,rz))
+    uv.append((.5,1))
+    for col in range(m):
+        after=(col+1)%m
+        faces.append((0,1+after,1+col))
+        for row in range(n-2):
+            a=1+row*m
+            faces.append((a+col,a+after,a+m+after,a+m+col))
+        a=1+(n-2)*m
+        faces.append((a+col,a+after,top))
+    obj=mesh(parent,"SM_"+name,vertices,faces,uv,mat)
+    obj.location=center
+    obj.rotation_euler=tilts
+    if piping:
+        trace=[point(.14,j/m*2*pi) for j in range(m)]
+        pipe(obj,"SM_"+name+"_缝线",trace,.0024,seam)
+    return obj
+
+
+def rounded_block(parent, name, center, size, bevel, mat):
+    bpy.ops.mesh.primitive_cube_add(size=1,location=center)
+    item=bpy.context.object
+    item.name="SM_"+name
+    item.dimensions=size
+    bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+    item.parent=parent
+    item.data.materials.append(mat)
+    edge=item.modifiers.new("RoundedJoinery","BEVEL")
+    edge.width=bevel
+    edge.segments=4
+    normal=item.modifiers.new("WeightedNormals","WEIGHTED_NORMAL")
+    normal.keep_sharp=True
+    for face in item.data.polygons:
+        face.use_smooth=True
+    return item
+
+
+def build_sofa():
+    body=asset("Living_Sofa")
+    plush(body,"内凹底座",(0,.018,.104),(2.68,.844,.22),cream,.31)
+    for i,x in enumerate((-.80,0,.80)):
+        plush(body,f"坐垫_{i+1}",(x,-.060,.372),(.84,.725,.23),cream,.30,i*2,piping=True)
+        plush(body,f"背靠_{i+1}",(x,.265,.61),(.85,.31,.51),cream,.31,i*3,tilts=(-.105,0,0))
+    for x in (-1.195,1.195):
+        plush(body,"扶手",(x,-.038,.435),(.28,.85,.45),cream,.35,piping=True)
+    for i,(x,z,tilt,m) in enumerate([(-.95,.614,.22,terracotta_thread),(-.63,.604,-.15,off_white),(.70,.60,-.15,terracotta_thread),(.92,.619,.13,off_white)]):
+        plush(body,f"靠枕_{i+1}",(x,.112,z),(.33,.145,.34),m,.48,i*2,tilts=(.25,tilt,0),piping=True)
+    rounded_block(body,"沙发托盘",(-.27,-.071,.511),(.30,.36,.026),.014,wood)
+    for x,y in ((-.36,-.12),(-.274,-.144),(-.21,-.056),(-.31,-.034)):
+        plush(body,"托盘摆件",(x,y,.543),(.046,.033,.034),bronze,.7)
+    drape(body,"沙发搭毯",.819,.41,.08,-.569,.490,.31,sand)
+
+
+
+def build_chair():
+    chair=asset("Living_Accent_Chair")
+    for side in (-1,1):
+        x=side*.274
+        pipe(chair,"SM_单椅侧框",[(x,-.27,.02),(x,-.23,.50),(x,-.19,.56),(x,.23,.60),(x,.27,.41),(x,.30,.02)],.024,wood,False)
+        pipe(chair,"SM_编绳边框",[(x,-.21,.35),(x,.28,.34)],.016,wood,False)
+    for j in range(21):
+        x=(j-10)*.0243
+        pipe(chair,"SM_单椅编绳",[(x,-.267,.36),(x,0,.343),(x,.278,.35)],.0067,seam,False)
+    plush(chair,"单椅坐垫",(0,-.011,.425),(.53,.58,.165),stripe,.35,piping=True)
+    plush(chair,"单椅靠背",(0,.255,.68),(.54,.18,.43),stripe,.40,tilts=(-.15,0,0),piping=True)
+    plush(chair,"单椅腰靠",(.016,.139,.62),(.32,.115,.245),off_white,.54,tilts=(.12,.1,0),piping=True)
+
+
+def build_rug():
+    rug=asset("Living_Rug")
+    p=[(0,0,.004)]
+    uv=[(.5,.5)]
+    faces=[]
+    material_ids=[]
+    even=88
+    for row in range(1,15):
+        for col in range(even):
+            r=row/14
+            a=col/even*2*pi
+            ripple=1+.038*cos(a*3+.4)+.020*sin(a*5)+.014*sin(a*7+.4)
+            x=1.73*r*cos(a)*ripple
+            y=1.43*r*sin(a)*ripple
+            z=.008+.0018*cos(a*7+r*33)*r
+            uv.append((.5+x/3.5,.5+y/3))
+            p.append((x,y,z))
+    for col in range(even):
+        nxt=(col+1)%even
+        faces.append((0,1+col,1+nxt))
+        material_ids.append(0)
+        for row in range(13):
+            a=1+row*even
+            faces.append((a+col,a+even+col,a+even+nxt,a+nxt))
+            material_ids.append(int(row in (8,12)))
+    mesh(rug,"SM_手工不规则地毯",p,faces,uv,[rug_threads,rug_edge],material_ids)
+    pipe(rug,"SM_地毯锁边",p[-even:],.006,rug_edge)
+
+
+def drape(parent, name, center_x, width, head, tail, level, drop, mat):
+    rows, cols=27,27
+    vertices=[]
+    uv=[]
+    for row in range(rows+1):
+        v=row/rows
+        y=head+(tail-head)*v
+        for col in range(cols+1):
+            u=col/cols
+            waves=.007*sin(col*1.75+v*4.2)+.013*cos(col*.69+v*4.7)
+            turn=max(0,(v-.68)/.32)
+            vertices.append((center_x+(u-.5)*width*(1-.041*turn),
+                             y+waves*(.5+.95*turn),
+                             level+waves-.017*v-drop*turn**1.25))
+            uv.append((u,v))
+    faces=[]
+    for row in range(rows):
+        for col in range(cols):
+            i=row*(cols+1)+col
+            faces.append((i,i+cols+1,i+cols+2,i+1))
+    obj=mesh(parent,"SM_"+name,vertices,faces,uv,mat)
+    hems=obj.modifiers.new("织物包边厚度","SOLIDIFY")
+    hems.thickness=.008
+    for i in range(0,cols+1,2):
+        x,y,z=vertices[rows*(cols+1)+i]
+        pipe(parent,"SM_"+name+"_流苏",[(x,y,z),(x+.004,y-.014,z-.018),(x+.006,y-.018,z-.038)],.0019,seam,False)
+    return obj
+
+
+def lathe(parent,name,rings,mat,ratio=1,fluting=0,turn=0):
+    points=[]
+    uv=[]
+    faces=[]
+    sides=64
+    for row,(height,rad) in enumerate(rings):
+        for i in range(sides):
+            a=i/sides*2*pi
+            r=rad*(1+fluting*cos(a*29))
+            x=r*cos(a)
+            y=r*ratio*sin(a)
+            points.append((x*cos(turn)-y*sin(turn),x*sin(turn)+y*cos(turn),height))
+            uv.append((i/sides,row/(len(rings)-1)))
+    for row in range(len(rings)-1):
+        for i in range(sides):
+            a=row*sides
+            ni=(i+1)%sides
+            faces.append((a+i,a+ni,a+sides+ni,a+sides+i))
+    faces.extend([tuple(range(sides-1,-1,-1)),tuple((len(rings)-1)*sides+i for i in range(sides))])
+    return mesh(parent,"SM_"+name,points,faces,uv,mat)
+
+
+def table_top(parent,name,width,depth,height,top_mat,edge_mat,irregular=False):
+    dims=[(height-.045,.91),(height-.038,.979),(height-.012,1),(height+.010,.991),(height+.016,.962),(height+.017,.1)]
+    points=[]; uv=[]; faces=[]; ids=[]
+    for row,(z,r) in enumerate(dims):
+        for i in range(96):
+            a=i/96*2*pi
+            wobble=1+.035*sin(3*a+.84)+.023*cos(5*a) if irregular else 1
+            exp=.94 if irregular else .31
+            x=copysign(abs(cos(a))**exp,cos(a))*width*.5*wobble*r
+            y=copysign(abs(sin(a))**exp,sin(a))*depth*.5*wobble*r
+            points.append((x,y,z))
+            uv.append((x/width+.5,y/depth+.5))
+    for row in range(len(dims)-1):
+        for i in range(96):
+            a=row*96
+            ni=(i+1)%96
+            faces.append((a+i,a+ni,a+96+ni,a+96+i))
+            ids.append(1 if row<3 else 0)
+    faces.append(tuple((len(dims)-1)*96+i for i in range(96)))
+    ids.append(0)
+    return mesh(parent,"SM_"+name,points,faces,uv,[top_mat,edge_mat],ids)
+
+
+def build_tables():
+    for smaller in (False,True):
+        body=asset("Small_Coffee_Table" if smaller else "Main_Coffee_Table")
+        h=.283 if smaller else .385
+        top=table_top(body,"圆角卵石台面",.67 if smaller else 1.04,.421 if smaller else .65,h,oak_pale,wood_rim,True)
+        top.rotation_euler.z= -.19 if smaller else .19
+        lathe(body,"细竖纹钟形底座",[(0,.129),(.012,.142),(.03,.146),(h-.098,.119),(h-.064,.124),(h-.041,.114)],ceramic,1.04,.013)
+    body=asset("Dining_Table")
+    table_top(body,"浅米色餐桌陶板",1.62,.87,.757,ceramic,wood,False)
+    for x in (-.37,.37):
+        stem=lathe(body,"餐桌弧形餐脚",[(0,.151),(.016,.166),(.075,.16),(.66,.112),(.725,.124)],oak_pale,.88,.008)
+        stem.location.x=x
+    body=asset("Dining_Horseshoe_Chair")
+    for x in (-.171,.171):
+        for y in (-.168,.158):
+            end=(x*1.15,y*1.17,.012)
+            top=(x,y,.425)
+            pipe(body,"SM_浅木细椅腿",[end,top],.023,wood,False)
+    plush(body,"餐椅坐面",(0,0,.437),(.482,.462,.138),cream,.30,piping=True)
+    vertices=[]; uv=[]; faces=[]
+    for j in range(36):
+        a=(j/35-.5)*2.46
+        x=.261*sin(a); y=.22*cos(a)
+        for level in (0,1):
+            for side in (-1,1):
+                z=.475+level*(.36-.16*abs(a)/1.25)
+                vertices.append((x+side*.032*sin(a),y+side*.032*cos(a),z))
+                uv.append((j/35,level))
+        if j:
+            k=4*(j-1)
+            faces.extend([(k,k+4,k+6,k+2),(k+1,k+3,k+7,k+5),(k+2,k+6,k+7,k+3),(k,k+1,k+5,k+4)])
+    faces.extend([(0,2,3,1),(140,141,143,142)])
+    ash=mesh(body,"SM_餐椅马蹄形靠背",vertices,faces,uv,cream)
+    bevel=ash.modifiers.new("柔化布艺曲边","BEVEL")
+    bevel.width=.025
+    bevel.segments=3
+    body=asset("Dining_Banquette")
+    for x in (-.387,.387):
+        leg=lathe(body,"短圆柱脚",[(0,.10),(.026,.108),(.345,.101),(.395,.080)],oak_pale,1,.008)
+        leg.location.x=x
+    plush(body,"餐厅长凳织物",(0,0,.42),(1.28,.41,.21),cream,.33,piping=True)
+    body=asset("Dining_Pendant")
+    pipe(body,"SM_吊灯细金属吊杆",[(0,0,-.07),(0,0,.34)],.009,bronze,False)
+    lathe(body,"双层云形灯罩",[
+        (-.095,.041),(-.082,.139),(-.062,.177),(-.026,.192),(.004,.181),(.026,.154),(.051,.143),(.073,.091)
+    ],ivory_glaze,.83,.029)
+    lathe(body,"灯罩包金托",[(.066,.057),(.076,.064),(.085,.049)],bronze)
+    body=asset("Pebble_Ottoman")
+    oval=plush(body,"鹅卵石脚凳",(0,0,.134),(.56,.54,.35),off_white,.73,2.4,tilts=(.13,.02,0),piping=True)
+    oval.scale.x=1.014
+
+
+def build_small_bedrooms():
+    secondary=asset("Secondary_Desk_Chair")
+    plush(secondary,"心形椅坐面",(0,0,.402),(.40,.40,.115),off_white,.43,piping=True)
+    for x in (-.139,.139):
+        for y in (-.128,.125):
+            pipe(secondary,"SM_米色圆椅腿",[(x*1.11,y*1.08,.010),(x,y,.40)],.019,oak_pale,False)
+    for x,tilt in [(-.093,-.32),(.093,.32)]:
+        plush(secondary,"心形椅背",(x,.166,.648),(.273,.149,.326),off_white,.55,tilts=(-.1,tilt,0))
+    for x in (-.108,.108):
+        pipe(secondary,"SM_椅背连接件",[(x,.123,.323),(x,.137,.558)],.020,oak_pale,False)
+    animal=asset("Secondary_Animal_Ottoman")
+    plush(animal,"软包主体",(0,.093,.208),(.62,.75,.476),off_white,.74,2.8,
+          tilts=(-.07,.09,0))
+    plush(animal,"软包圆头",(.025,-.249,.131),(.555,.369,.282),off_white,.66,1.75,
+          tilts=(-.08,-.04,0))
+    for x in (-.202,.234):
+        plush(animal,"纽扣小眼睛",(x,-.347,.169),(.026,.024,.024),wood,.83,1.27)
+    plush(animal,"软包鼻尖",(.029,-.426,.105),(.101,.031,.037),sand,.69)
+    study=asset("Study_Throw")
+    drape(study,"多功能房床尾搭毯",.01,.64,.24,-1.01,.65,.25,knit)
+    child=asset("Secondary_Daybed_Throw")
+    drape(child,"次卧米白流苏搭毯",.0,.43,.377,-.685,.856,.28,knit)
+
+
+def build_cover():
+    cover=asset("Primary_Duvet")
+    rows, cols=40,32
+    vertices=[]
+    faces=[]
+    uv=[]
+    for row in range(rows+1):
+        v=row/rows
+        y=.64-1.84*v
+        for col in range(cols+1):
+            u=col/cols
+            x=(u-.5)*1.83
+            side=max(0,(abs(x)-.73)/.187)
+            foot=max(0,(-y-.82)/.38)
+            bend=max(side**1.7,foot**1.38)
+            z=.56-.275*bend
+            z+=.015*cos(u*61+v*3)*(.18+.8*bend)+.008*sin(v*46+u*9)
+            vertices.append((x,y+.015*sin(u*38)*foot,z))
+            uv.append((u,v))
+    ids=[]
+    for row in range(rows):
+        for col in range(cols):
+            i=row*(cols+1)+col
+            faces.append((i,i+cols+1,i+cols+2,i+1))
+            ids.append(1 if .69<row/rows<.76 else 0)
+    mesh(cover,"SM_主卧自然垂褶被面",vertices,faces,uv,[linen_wrap,sand],ids)
+    ends=vertices[:cols+1]
+    pipe(cover,"SM_被面折边",ends,.014,off_white,False)
+    for i,x in enumerate((-.40,.42)):
+        plush(cover,f"枕套_{i+1}",(x,.63,.672),(.68,.27,.34),off_white,.46,i*2,tilts=(.21,.02,0),piping=True)
+        plush(cover,f"纹样靠枕_{i+1}",(x,.453,.658),(.47,.195,.28),bed_stripes,.51,i*4,tilts=(.256,.025,0),piping=True)
+    bolster=plush(cover,"腰枕",(0,.305,.61),(.62,.196,.184),sand,.66,1.6,tilts=(.09,.0,0),piping=True)
+    bolster.rotation_euler.z=-.05
+    drape(cover,"床尾原片针织纹搭毯",.185,1.02,.277,-1.17,.605,.25,knit)
+
+
+def adopt_asset(key, name, triangle_budget=18000):
+    if not SUPPLIED:
+        return
+    path=SUPPLIED/key/(key+".gltf")
+    if not path.is_file():
+        return
+    before=set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    new=[obj for obj in bpy.data.objects if obj not in before]
+    parent=asset(name)
+    for obj in new:
+        if obj.parent not in new:
+            obj.parent=parent
+        if obj.type!="MESH":
+            continue
+        obj.data.calc_loop_triangles()
+        count=len(obj.data.loop_triangles)
+        if count>triangle_budget:
+            decimate=obj.modifiers.new("WebMesh","DECIMATE")
+            decimate.ratio=triangle_budget/count
+    for img in bpy.data.images:
+        if len(img.pixels) and max(img.size)>640:
+            aspect=img.size[0]/img.size[1]
+            img.scale(round(min(640,640*aspect)),round(min(640,640/aspect)))
+
+
+build_sofa()
+build_chair()
+build_rug()
+build_cover()
+build_tables()
+build_small_bedrooms()
+adopt_asset("potted_plant_01","Potted_Plant",14000)
+adopt_asset("potted_plant_04","Small_Plant",8000)
+adopt_asset("tea_set_01","Tea_Set",7500)
+
+deps=bpy.context.evaluated_depsgraph_get()
+triangles=0
+for obj in list(bpy.data.objects):
+    evaluated=obj.evaluated_get(deps)
+    if obj.type not in {"MESH","CURVE"}:
+        continue
+    data=evaluated.to_mesh()
+    data.calc_loop_triangles()
+    triangles+=len(data.loop_triangles)
+    evaluated.to_mesh_clear()
+assert triangles<280000, f"Web triangle budget exceeded: {triangles}"
+print(f"Validated {triangles:,} triangles for the furnishings kit.")
+bpy.ops.file.pack_all()
+bpy.ops.export_scene.gltf(filepath=str(MEDIA/"furnishings.glb"),export_format="GLB",export_apply=True,
+                          export_image_format="AUTO",export_yup=True,export_animations=False,
+                          export_cameras=False,export_lights=False)
+
+# Place the library items separately in the editable .blend, after exporting with local origins.
+for name, xy in {
+    "Living_Sofa":(0,0), "Living_Accent_Chair":(2.1,0), "Living_Rug":(0,3.1),
+    "Primary_Duvet":(3.4,2.9), "Potted_Plant":(3.1,0), "Small_Plant":(4.0,0), "Tea_Set":(4.8,0),
+    "Main_Coffee_Table":(3.8,-2), "Small_Coffee_Table":(2.7,-2), "Dining_Table":(.1,-2.8),
+    "Dining_Horseshoe_Chair":(.1,-3.8), "Dining_Banquette":(.1,-1.7), "Pebble_Ottoman":(2.0,-2),
+    "Dining_Pendant":(4.7,-2), "Secondary_Desk_Chair":(2.6,-3.1),
+    "Secondary_Animal_Ottoman":(4.1,-3.7), "Study_Throw":(6.1,-1), "Secondary_Daybed_Throw":(7.4,-1),
+}.items():
+    item=bpy.data.objects.get(name)
+    if item:
+        item.location.x,item.location.y=xy
+bpy.context.preferences.filepaths.save_version=0
+bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/"blender"/"样板间软装.blend"),compress=True)

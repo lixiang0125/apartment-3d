@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>4 栋 03 户型 · 3D 户型导览</title>
+<!-- style -->
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><i class="ph ph-cube" aria-hidden="true"></i><span>中海云颂玖章</span></div>
+    <button class="reference-button" id="reference"><i class="ph ph-images" aria-hidden="true"></i> 户型图与视频参考 <i class="ph ph-arrow-up-right" aria-hidden="true"></i></button>
+  </div>
+</header>
+<main>
+  <section class="intro" aria-labelledby="title">
+    <div>
+      <h1 id="title">4 栋 03 户型</h1>
+      <p>建筑面积约 107 m² <span aria-hidden="true">·</span> 3 房 2 厅 2 卫</p>
+    </div>
+    <span class="intro-view"><i class="ph ph-cube" aria-hidden="true"></i> 样板间 3D 导览</span>
+  </section>
+  <div class="workspace">
+    <section id="viewer" class="viewer" aria-label="3D 户型模型">
+      <div id="scene" class="scene" tabindex="0" aria-label="模型操作区" aria-describedby="viewer-help"></div>
+      <div class="viewer-toolbar">
+        <div class="view-tabs" role="group" aria-label="视角">
+          <button data-mode="interior" aria-pressed="true"><i class="ph ph-eye" aria-hidden="true"></i>室内</button>
+          <button data-mode="orbit" aria-pressed="false"><i class="ph ph-cube" aria-hidden="true"></i>轴测</button>
+          <button data-mode="plan" aria-pressed="false"><i class="ph ph-squares-four" aria-hidden="true"></i>俯视</button>
+        </div>
+        <div class="viewer-actions">
+          <button class="viewer-button comparison-toggle" id="compare-button" aria-pressed="false"><i class="ph ph-columns" aria-hidden="true"></i>镜头对照</button>
+          <button class="viewer-button icon-only" id="fullscreen" aria-label="全屏查看" title="全屏查看"><i class="ph ph-corners-out" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <div class="labels" id="labels"></div>
+      <figure class="comparison" id="compare" hidden>
+        <img id="compare-image" alt="">
+        <figcaption><span id="compare-caption">样板间视频</span><time id="compare-time"></time></figcaption>
+      </figure>
+      <div class="compass" aria-hidden="true"><span>N</span><span class="compass-dial"><span id="compass-needle"></span></span></div>
+      <div class="measure-readout" id="measure-readout" role="status" hidden></div>
+      <div class="camera-buttons" role="group" aria-label="镜头控制">
+        <button class="viewer-button icon-only" data-camera="in" aria-label="放大" title="放大"><i class="ph ph-plus" aria-hidden="true"></i></button>
+        <button class="viewer-button icon-only" data-camera="out" aria-label="缩小" title="缩小"><i class="ph ph-minus" aria-hidden="true"></i></button>
+        <button class="viewer-button icon-only" data-camera="reset" aria-label="重置当前视角" title="重置当前视角"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i></button>
+      </div>
+      <div class="viewer-help" id="viewer-help">
+        <span class="scene-caption"><span id="scene-title"></span> <span id="scene-type"></span></span>
+        <span class="scene-instructions"><i class="ph ph-mouse" aria-hidden="true"></i><span id="help-text"></span></span>
+      </div>
+      <div class="measure-legend" id="structure-legend" hidden><span></span>承重墙 <span></span>结构飘窗</div>
+      <div class="viewer-fallback" id="viewer-fallback" hidden>浏览器当前无法启动 WebGL 2。可用支持 WebGL 2 的浏览器打开本文件，或查看上方的户型图。</div>
+    </section>
+    <aside class="sidebar" aria-labelledby="spaces-title">
+      <div class="sidebar-heading"><h2 id="spaces-title">空间导览</h2><button class="overview-button" id="overview" aria-pressed="true"><i class="ph ph-house" aria-hidden="true"></i>全屋</button></div>
+      <button class="reference-frame" id="reference-frame" aria-label="与样板间视频并排对照" title="与样板间视频并排对照">
+        <img id="reference-image" alt="">
+        <span class="reference-caption"><span><i class="ph ph-film-strip" aria-hidden="true"></i> <span id="reference-caption">样板间原片</span></span><time id="reference-time"></time></span>
+      </button>
+      <div id="room-list" class="room-list" role="group" aria-label="切换房间"></div>
+      <div class="room-detail" aria-live="polite">
+        <h3 id="room-title">全屋布局</h3>
+        <div id="room-shots" class="room-shots" role="group" aria-label="室内镜头" hidden></div>
+        <p id="room-note"></p>
+        <button class="room-reference" id="room-reference" hidden>查看对应原片 <i class="ph ph-arrow-up-right" aria-hidden="true"></i></button>
+      </div>
+      <div id="mini-plan" class="mini-plan" aria-label="房间平面索引" hidden></div>
+    </aside>
+  </div>
+  <div class="workbar">
+    <div class="layers" role="group" aria-label="显示与测量">
+      <button id="furniture" aria-pressed="true"><i class="ph ph-couch" aria-hidden="true"></i>活动家具</button>
+      <button id="cabinetry" aria-pressed="true"><i class="ph ph-dresser" aria-hidden="true"></i>固定柜体</button>
+      <button id="structure" aria-pressed="false"><i class="ph ph-stack" aria-hidden="true"></i>承重结构</button>
+      <button id="labels-toggle" aria-pressed="true"><i class="ph ph-tag" aria-hidden="true"></i>房间标签</button>
+      <button id="measure" aria-pressed="false"><i class="ph ph-ruler" aria-hidden="true"></i>两点测距</button>
+    </div>
+    <p>家具、柜体尺寸按影像估算，设计下单前请现场复尺。</p>
+  </div>
+</main>
+<dialog id="source-dialog" aria-labelledby="source-title">
+  <div class="dialog-heading">
+    <div><h2 id="source-title">户型图与视频参考</h2><p>户型图 · 两段视频 · 客厅实拍照片</p></div>
+    <button class="close-button icon-only" id="source-close" aria-label="关闭参考资料"><i class="ph ph-x" aria-hidden="true"></i></button>
+  </div>
+  <div class="source-tabs" role="group" aria-label="资料类别">
+    <button id="plan-tab" aria-pressed="true">户型图节选</button>
+    <button id="video-tab" aria-pressed="false">原视频</button>
+    <button id="extra-tab" aria-pressed="false">补充视频与照片</button>
+  </div>
+  <section class="source-content" id="source-plan"><img id="plan-image" src="__PLAN_IMAGE__" alt="4 栋 03 户型图，含门窗、房间、承重构件和外围轴线尺寸"></section>
+  <section class="source-content" id="source-video" hidden></section>
+  <section class="source-content" id="source-extra" hidden></section>
+</dialog>
+<!-- script -->
+</body>
+</html>
