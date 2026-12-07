@@ -132,6 +132,13 @@
     "normal": "fabric_pattern_07-nor_gl.jpg",
     "normalStrength": 0.31
   },
+  "sofaWallRelief": {
+    "color": "#ab9f90",
+    "roughness": 0.87,
+    "image": "sofa-wall-fabric-from-photo.jpg",
+    "normal": "fabric_pattern_07-nor_gl.jpg",
+    "normalStrength": 0.24
+  },
   "cabinet": {
     "color": "#eee5d8",
     "roughness": 0.82,
@@ -201,9 +208,17 @@
     "twoSided": true
   },
   "Cove wash": {
-    "color": "#ffffff",
+    "color": "#ffe1b9",
     "roughness": 0.8,
     "emission": 1,
+    "washOpacity": 0.52,
+    "twoSided": true
+  },
+  "Cove wash living": {
+    "color": "#ffb07a",
+    "roughness": 0.8,
+    "emission": 2.1,
+    "washOpacity": 0.94,
     "twoSided": true
   },
   "curtain": {
@@ -390,7 +405,7 @@
       {"position":[1.992,0.328,7.137],"shape":["box",0.22,0.023,0.165,0.006],"material":"ivory"},
       {"position":[1.967,0.36,7.147],"shape":["box",0.23,0.045,0.17,0.008],"material":"linen"},
       {"position":[1.972,0.36,7.147],"shape":["box",0.22,0.023,0.165,0.006],"material":"ivory"},
-      {"position":[2.475,0.408,6.69],"rotation":[0,0.11475,0,0.99339],"asset":"Tea_Set","width":0.3},
+      {"name":"实拍茶几摆件和陈设书","position":[2.52,0,6.93],"asset":"Living_Coffee_Display"},
       {"position":[4.67,0,8.33],"rotation":[0,-0.70711,0,0.70711],"children":[
         {"position":[0,1.175,-0.1247],"shape":["box",0.73,2.35,0.038,0],"material":"walnut"},
         {"position":[-0.345,1.175,0],"shape":["box",0.04,2.35,0.29,0],"material":"oak"},
@@ -413,10 +428,10 @@
         {"position":[-0.08,1.884,0],"scale":[0.073,0.063,0.052],"shape":["sphere"],"material":"stonePanel"},
         {"position":[0,2.35,0],"shape":["box",0.73,0.04,0.29,0],"material":"oak"}
       ]},
-      {"position":[4.776,0,7.57],"rotation":[0,-0.70711,0,0.70711],"children":[
-        {"position":[0,1.553,0],"children":[
-          {"shape":["box",0.35,0.43,0.026,0.008],"material":"oak"},
-          {"position":[0,0,0.015],"shape":["plane",0.301,0.3784],"material":"sofa-wall-art.jpg","noShadow":true}
+      {"name":"沙发左侧实拍花艺挂画","position":[4.776,0,6.622],"rotation":[0,-0.70711,0,0.70711],"children":[
+        {"position":[0,1.626,0],"children":[
+          {"shape":["box",0.385,0.53,0.035,0.008],"material":"oak"},
+          {"position":[0,0,0.019],"shape":["plane",0.336,0.477],"material":"sofa-wall-art.jpg","noShadow":true}
         ]}
       ]},
       {"position":[3.87,0.74,8.31],"shape":["cylinder",0.018,0.031,1.4],"material":"metal"},
@@ -1530,22 +1545,22 @@
     {"position":[2.5,0,4.44],"children":[
       {"position":[0,2.634,-0.114],"shape":["box",4.42,0.176,0.25,0],"material":"ceiling"},
       {"position":[0,2.712,-0.022],"shape":["box",4.42,0.01,0.015,0],"material":"glow"},
-      {"position":[0,2.745,0.166],"rotation":[0.70711,0,0,0.70711],"shape":["plane",4.42,0.305],"material":"Cove wash","noShadow":true}
+      {"position":[0,2.742,0.196],"rotation":[0.70711,0,0,0.70711],"shape":["plane",4.42,0.37],"material":"Cove wash living","noShadow":true}
     ]},
     {"position":[4.71,0,6.495],"rotation":[0,-0.70711,0,0.70711],"children":[
       {"position":[0,2.634,-0.114],"shape":["box",4.11,0.176,0.25,0],"material":"ceiling"},
       {"position":[0,2.712,-0.022],"shape":["box",4.11,0.01,0.015,0],"material":"glow"},
-      {"position":[0,2.745,0.166],"rotation":[0.70711,0,0,0.70711],"shape":["plane",4.11,0.305],"material":"Cove wash","noShadow":true}
+      {"position":[0,2.742,0.196],"rotation":[0.70711,0,0,0.70711],"shape":["plane",4.11,0.37],"material":"Cove wash living","noShadow":true}
     ]},
     {"position":[2.5,0,8.55],"rotation":[0,-1,0,0],"children":[
       {"position":[0,2.634,-0.114],"shape":["box",4.42,0.176,0.25,0],"material":"ceiling"},
       {"position":[0,2.712,-0.022],"shape":["box",4.42,0.01,0.015,0],"material":"glow"},
-      {"position":[0,2.745,0.166],"rotation":[0.70711,0,0,0.70711],"shape":["plane",4.42,0.305],"material":"Cove wash","noShadow":true}
+      {"position":[0,2.742,0.196],"rotation":[0.70711,0,0,0.70711],"shape":["plane",4.42,0.37],"material":"Cove wash living","noShadow":true}
     ]},
     {"position":[0.29,0,6.495],"rotation":[0,0.70711,0,0.70711],"children":[
       {"position":[0,2.634,-0.114],"shape":["box",4.11,0.176,0.25,0],"material":"ceiling"},
       {"position":[0,2.712,-0.022],"shape":["box",4.11,0.01,0.015,0],"material":"glow"},
-      {"position":[0,2.745,0.166],"rotation":[0.70711,0,0,0.70711],"shape":["plane",4.11,0.305],"material":"Cove wash","noShadow":true}
+      {"position":[0,2.742,0.196],"rotation":[0.70711,0,0,0.70711],"shape":["plane",4.11,0.37],"material":"Cove wash living","noShadow":true}
     ]},
     {"position":[0.55,0,6.29],"rotation":[0,0.70711,0,0.70711],"children":[
       {"position":[0,2.727,0],"shape":["box",3.8,0.026,0.033,0],"material":"track"},
@@ -1829,10 +1844,11 @@
     {"position":[11.07225,0.008,3.39667],"shape":["box",0.8345,0.013,0.80933,0],"material":"bathFloor"},
     {"position":[11.07225,0.008,4.21],"shape":["box",0.8345,0.013,0.80933,0],"material":"bathFloor"},
     {"position":[11.07225,0.008,5.02333],"shape":["box",0.8345,0.013,0.80933,0],"material":"bathFloor"},
-    {"position":[4.899,1.31,7.1],"shape":["box",0.034,2.58,2.91,0.015],"material":"cabinet"},
-    {"position":[4.856,1.345,7.11],"shape":["box",0.047,1.83,2.56,0.019],"material":"wallFabric"},
-    {"position":[4.823,1.34,7.11],"shape":["box",0.014,1.86,2.6,0.006],"material":"walnut"},
-    {"position":[4.805,1.34,7.11],"shape":["box",0.023,1.826,2.563,0.0115],"material":"wallFabric"},
+    {"name":"沙发墙通顶护墙","position":[4.899,1.31,6.99],"shape":["box",0.034,2.58,3.12,0.015],"material":"cabinet"},
+    {"name":"沙发墙浮纹面板基层","position":[4.856,1.345,7.012],"shape":["box",0.047,1.715,1.985,0.019],"material":"wallFabric"},
+    {"name":"沙发墙浮纹面板暗色收边","position":[4.823,1.34,7.012],"shape":["box",0.014,1.735,2.008,0.006],"material":"walnut"},
+    {"name":"沙发墙实拍浮纹面板","position":[4.805,1.34,7.012],"shape":["box",0.023,1.704,1.977,0.0115],"material":"sofaWallRelief"},
+    {"name":"沙发左侧暗色插座面板","position":[4.871,0.405,5.601],"shape":["box",0.014,0.089,0.235,0.0045],"material":"hardware"},
     {"position":[7.26,0,1.84],"children":[
       {"position":[0,1.48,0],"shape":["box",1.4,0.249,0.013,0.005],"material":"romanShade","noShadow":true},
       {"position":[0,1.357,0.009],"shape":["box",1.4,0.017,0.012,0.004],"material":"romanHem","noShadow":true},

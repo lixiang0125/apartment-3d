@@ -82,20 +82,21 @@ def make_material(name, recipe):
     if recipe.get("emission"):
         surface.inputs["Emission Color"].default_value = (*color(recipe["color"]), 1)
         surface.inputs["Emission Strength"].default_value = recipe["emission"]
-    if name == "Cove wash":
+    if recipe.get("washOpacity"):
         remap = nodes.new("ShaderNodeTexImage")
-        remap.image = bpy.data.images.new("灯槽暖色渐变", 4, 64, alpha=True)
+        remap.image = bpy.data.images.new(name + " · 灯槽亮度渐变", 4, 64, alpha=True)
+        remap.image.colorspace_settings.name = "Linear Rec.709"
         pixels = []
-        glow = color("#ffe1b9")
+        glow = color(recipe["color"])
         for y in range(64):
-            alpha = (1 - y / 63) ** 2 * .52
+            alpha = (1 - y / 63) ** 2 * recipe["washOpacity"]
             pixels.extend([*glow, alpha] * 4)
         remap.image.pixels.foreach_set(pixels)
         remap.image.pack()
         links.new(remap.outputs["Color"], surface.inputs["Base Color"])
         links.new(remap.outputs["Color"], surface.inputs["Emission Color"])
         links.new(remap.outputs["Alpha"], surface.inputs["Alpha"])
-    if recipe.get("opacity", 1) < 1 or name == "Cove wash":
+    if recipe.get("opacity", 1) < 1 or recipe.get("washOpacity"):
         material.surface_render_method = "BLENDED"
     return material
 
@@ -514,7 +515,8 @@ scene.world = world
 for x, z, power, size in [(2.6, 8.1, 390, 3.6), (2.6, 3.9, 160, 2.4), (9.5, 7.2, 180, 2.4),
                            (6.3, 7.4, 115, 1.8), (7.7, 2.9, 126, 1.8), (2.9, 1.5, 97, 1.35)]:
     data = bpy.data.lights.new("室内反射补光", "AREA")
-    data.energy = power
+    data.energy = power * .74
+    data.color = color("#ffe4c9")
     data.size = size
     lamp = add_object(lights, data.name, data)
     lamp.location = (x, -z, 2.65)
@@ -525,6 +527,7 @@ scene.render.resolution_x = 1200
 scene.render.resolution_y = 900
 scene.render.resolution_percentage = 100
 scene.view_settings.view_transform = "AgX"
+scene.view_settings.exposure = -.62
 
 bpy.context.view_layer.update()
 runpy.run_path(str(ROOT / "blender" / "export-apartment.py"))["export_apartment"]()

@@ -1,5 +1,6 @@
 """Make the video-matched furnishings as editable Blender meshes and a glTF kit."""
 import bpy
+import numpy as np
 from math import cos, pi, sin, copysign
 from pathlib import Path
 import sys
@@ -66,13 +67,7 @@ def patterned(name, base, kind, repeat=(1,1)):
     a=rgb(base)
     for y in range(224):
         for x in range(224):
-            if kind=="stripe":
-                line=(x%19)
-                value=.50 if line in (0,1,2,3,4) else (.80 if line in (5,6,17,18) else 1.10)
-            elif kind=="coral":
-                warped=(x+abs((y%48)-24))
-                value=.75 if warped%22<6 else 1.09
-            elif kind=="band":
+            if kind=="band":
                 value=(.64+.37*(sin(y/224*pi*7)**8)) if 42<y<189 else 1.10
             else:
                 value=.78+.17*cos(x*pi/5)
@@ -92,8 +87,28 @@ def patterned(name, base, kind, repeat=(1,1)):
     return mat
 
 
-stripe = patterned("MAT_窗边椅细条纹","a7a59b","stripe",(1.05,1))
-terracotta_thread = patterned("MAT_手工纹样靠包","c69681","coral",(.83,1))
+def photo_surface(name, filename, roughness, fabric=False, repeat=(1, 1)):
+    mat=material(name,"ffffff",roughness,fabric)
+    tree=mat.node_tree
+    tex=tree.nodes.new("ShaderNodeTexImage")
+    tex.image=bpy.data.images.load(str(MEDIA / filename),check_existing=True)
+    if repeat!=(1,1):
+        mapping=tree.nodes.new("ShaderNodeMapping")
+        mapping.inputs["Scale"].default_value=(*repeat,1)
+        uv=tree.nodes.new("ShaderNodeTexCoord")
+        tree.links.new(uv.outputs["UV"],mapping.inputs["Vector"])
+        tree.links.new(mapping.outputs["Vector"],tex.inputs["Vector"])
+    tree.links.new(tex.outputs["Color"],tree.nodes.get("Principled BSDF").inputs["Base Color"])
+    return mat
+
+
+stripe=photo_surface("MAT_实拍细条纹椅布","chair-stripes-from-video.jpg",.81,True)
+lumbar=photo_surface("MAT_窗边单椅刺绣腰靠","chair-cushion-from-video.jpg",.89,True)
+table_finish=photo_surface("MAT_实拍米色茶几台面","coffee-surface-from-photo.jpg",.46)
+table_pedestal=photo_surface("MAT_实拍茶几柱脚","coffee-surface-from-photo.jpg",.64,repeat=(2,1))
+
+sofa_pillow_near=photo_surface("MAT_沙发方靠枕实拍刺绣","sofa-pillow-near-from-photo.jpg",.86,True)
+sofa_pillow_far=photo_surface("MAT_沙发长靠枕实拍刺绣","sofa-pillow-far-from-photo.jpg",.86,True)
 bed_stripes = patterned("MAT_床头装饰靠枕","baa38a","band")
 wood_rim=material("MAT_茶几暖色木边","b59672",.42)
 oak_pale=material("MAT_浅米色木皮","bc9c76",.48)
@@ -157,7 +172,7 @@ def pipe(parent, name, points, radius, mat, closed=True):
     return body
 
 
-def plush(parent, name, center, size, mat, roundness=.39, phase=0, tilts=(0,0,0), piping=False):
+def plush(parent, name, center, size, mat, roundness=.39, phase=0, tilts=(0,0,0), piping=False, front_uv=False):
     """An upholstered volume with irregular compression, stitched where the panels meet."""
     n, m = 28, 40
     rx, ry, rz = (step/2 for step in size)
@@ -178,7 +193,9 @@ def plush(parent, name, center, size, mat, roundness=.39, phase=0, tilts=(0,0,0)
         for col in range(m):
             longitude=col/m*2*pi
             vertices.append(point(latitude,longitude))
-            uv.append(((vertices[-1][0]/size[0])+.5, (vertices[-1][1]/size[1]) + (vertices[-1][2]/size[2])*.42+.5))
+            x,y,z=vertices[-1]
+            v=z/size[2]+.5 if front_uv else y/size[1]+z/size[2]*.42+.5
+            uv.append((x/size[0]+.5,v))
     top=len(vertices)
     vertices.append((0,0,rz))
     uv.append((.5,1))
@@ -264,8 +281,15 @@ def build_sofa():
     upholstered_outline(body,"SM_连续靠背",list(reversed(back)),[(.325,.97),(.438,1),(.670,.978),(.755,.929),(.79,.875)],cream)
     for x, y, dims in [(-1.247,-.179,(.28,.67,.388)),(1.193,-.240,(.26,.66,.370))]:
         plush(body,"外包覆圆角扶手",(x,y,.403),dims,cream,.36,piping=True)
-    for i,(x,z,tilt,m) in enumerate([(-.95,.614,.22,terracotta_thread),(-.63,.604,-.15,off_white),(.70,.60,-.15,terracotta_thread),(.92,.619,.13,off_white)]):
-        plush(body,f"靠枕_{i+1}",(x,.112,z),(.33,.145,.34),m,.48,i*2,tilts=(.25,tilt,0),piping=True)
+    pillows=[
+        (-.95,.614,.22,(.365,.142,.353),sofa_pillow_near),
+        (-.63,.604,-.15,(.33,.145,.34),off_white),
+        (.70,.578,-.15,(.385,.137,.222),sofa_pillow_far),
+        (.92,.647,.13,(.315,.143,.343),off_white),
+    ]
+    for i,(x,z,tilt,dimensions,mat) in enumerate(pillows):
+        plush(body,f"靠枕_{i+1}",(x,.112,z),dimensions,mat,.48,i*2,
+              tilts=(.25,tilt,0),piping=True,front_uv=True)
     rounded_block(body,"沙发托盘",(-.37,-.065,.492),(.34,.36,.027),.014,wood)
     for x,y in ((-.36,-.12),(-.274,-.144),(-.21,-.056),(-.31,-.034)):
         plush(body,"托盘摆件",(x,y,.543),(.046,.033,.034),bronze,.7)
@@ -290,50 +314,157 @@ def build_chair():
         pipe(chair,"SM_单椅编绳",[(x,-.267,.36),(x,0,.343),(x,.278,.35)],.0067,seam,False)
     plush(chair,"单椅坐垫",(0,-.011,.425),(.53,.58,.165),stripe,.35,piping=True)
     plush(chair,"单椅靠背",(0,.255,.68),(.54,.18,.43),stripe,.40,tilts=(-.15,0,0),piping=True)
-    plush(chair,"单椅腰靠",(.016,.139,.62),(.32,.115,.245),off_white,.54,tilts=(.12,.1,0),piping=True)
+    plush(chair,"实拍刺绣腰靠",(.016,.139,.62),(.31,.115,.246),lumbar,.43,
+          tilts=(.12,.10,0),piping=True,front_uv=True)
+
+
+# Carpet contours use measured drawing metres. The visible tape-out was
+# traced in the HEIC ground projection and checked from the reverse footage.
+RUG_ORIGIN=(2.66,7.12)
+RUG_SPAN=(3.92,4.62)
+RUG_EDGE=[
+    (4.47,5.48),(4.03,5.30),(3.50,5.20),(2.82,5.24),(2.04,5.42),
+    (1.52,5.71),(1.30,5.96),(1.12,6.28),(.99,6.73),(.94,7.31),
+    (1.04,7.80),(1.33,8.15),(1.49,8.36),(1.32,8.71),(1.61,9.12),
+    (1.98,9.35),(2.37,9.39),(2.75,9.34),(3.09,9.17),(3.36,8.77),
+    (3.55,8.42),(3.55,7.79),(3.63,7.18),(3.77,6.64),(3.98,6.15),(4.26,5.79),
+]
+RUG_BANDS=[
+    ("c7b094",[
+        (4.15,5.59),(3.85,5.48),(3.28,5.41),(2.90,5.46),(2.56,5.62),
+        (2.26,5.79),(1.94,5.81),(1.64,5.95),(1.41,6.24),(1.30,6.73),
+        (1.24,7.18),(1.34,7.61),(1.55,7.94),(1.70,8.24),(1.61,8.61),
+        (1.83,8.91),(2.18,9.10),(2.55,9.10),(2.93,8.93),(3.21,8.61),
+        (3.30,8.15),(3.37,7.63),(3.52,7.13),(3.70,6.63),(3.97,6.03),
+    ]),
+    ("b49c81",[
+        (3.88,6.14),(3.54,5.95),(3.23,5.77),(2.94,5.71),(2.70,5.78),
+        (2.50,5.98),(2.45,6.27),(2.42,6.55),(2.22,6.81),(1.99,7.05),
+        (1.77,7.35),(1.77,7.61),(1.94,7.92),(2.11,8.18),(2.17,8.52),
+        (2.38,8.77),(2.70,8.72),(2.97,8.50),(3.12,8.16),(3.14,7.74),
+        (3.41,7.40),(3.60,7.04),(3.67,6.66),
+    ]),
+    ("d4bda1",[
+        (3.60,6.33),(3.36,6.05),(3.13,5.88),(2.94,5.89),(2.80,6.04),
+        (2.70,6.33),(2.68,6.57),(2.51,6.90),(2.23,7.16),(2.01,7.43),
+        (2.03,7.71),(2.23,8.00),(2.36,8.26),(2.43,8.49),(2.64,8.51),
+        (2.85,8.32),(2.94,8.02),(2.97,7.64),(3.14,7.38),(3.39,7.10),
+        (3.52,6.75),
+    ]),
+]
+
+
+def smooth_carpet_path(corners, subdivisions):
+    points=[Vector(point) for point in corners]
+    curve=[]
+    for i, first in enumerate(points):
+        before=points[i-1]
+        after=points[(i+1)%len(points)]
+        following=points[(i+2)%len(points)]
+        for step in range(subdivisions):
+            t=step/subdivisions
+            curve.append((2*first+(after-before)*t+(2*before-5*first+4*after-following)*t*t
+                          +(-before+3*first-3*after+following)*t*t*t)*.5)
+    return curve
+
+
+def carpet_mask(points, x_values, z_values):
+    path=smooth_carpet_path(points,4)
+    image=np.zeros((len(z_values),len(x_values)),dtype=np.float32)
+    # Rasterize the spline with subpixel coverage across the tuft transition.
+    for row,z in enumerate(z_values):
+        crossings=[]
+        for (x0,z0),(x1,z1) in zip(path,path[1:]+path[:1]):
+            if (z0>z)!=(z1>z):
+                crossings.append(x0+(z-z0)*(x1-x0)/(z1-z0))
+        crossings.sort()
+        for low,high in zip(crossings[::2],crossings[1::2]):
+            alpha=np.clip(np.minimum(x_values-low,high-x_values)/.013+.50,0,1)
+            image[row]=np.maximum(image[row],alpha)
+    return (image+.22*np.roll(image,-1,axis=0)+.22*np.roll(image,1,axis=0))/1.44
+
+
+def carpet_texture(mat):
+    width,height=768,928
+    x0,z0=RUG_ORIGIN
+    span_x,span_z=RUG_SPAN
+    x=np.linspace(x0-span_x/2,x0+span_x/2,width)
+    z=np.linspace(z0+span_z/2,z0-span_z/2,height)
+    diffuse=np.empty((height,width,4),dtype=np.float32)
+    diffuse[:]=(*rgb("d4c0a6"),1)
+    for tone,path in RUG_BANDS:
+        mask=carpet_mask(path,x,z)[...,None]
+        diffuse[...,:3]=diffuse[...,:3]*(1-mask)+np.array(rgb(tone))*mask
+    raw=bpy.data.images.load(str(MEDIA / "rug-yarn-from-photo.jpg"),check_existing=True)
+    side_x,side_y=raw.size[:]
+    sample=np.zeros(side_x*side_y*4,dtype=np.float32)
+    raw.pixels.foreach_get(sample)
+    sample=sample.reshape(side_y,side_x,4)[...,0]
+    tile=(sample-np.median(sample))*.46
+    xx,yy=np.meshgrid(np.arange(width),np.arange(height))
+    grain=tile[(yy*4+xx//47)%side_y,(xx*4+yy//59)%side_x]
+    diffuse[...,:3]=np.clip(diffuse[...,:3]*(1+grain[...,None]),0,1)
+    img=bpy.data.images.new("HEIC 地面投影 · 地毯配色与纤维",width=width,height=height)
+    img.colorspace_settings.name="Linear Rec.709"
+    img.pixels.foreach_set(diffuse.reshape(-1))
+    img.pack()
+    tree=mat.node_tree
+    tex=tree.nodes.new("ShaderNodeTexImage")
+    tex.image=img
+    tree.links.new(tex.outputs["Color"],tree.nodes.get("Principled BSDF").inputs["Base Color"])
+
+    normal=np.ones((side_y,side_x,4),dtype=np.float32)
+    dx=(np.roll(sample,-1,axis=1)-np.roll(sample,1,axis=1))*.94
+    dy=(np.roll(sample,-1,axis=0)-np.roll(sample,1,axis=0))*.94
+    length=np.sqrt(1+dx*dx+dy*dy)
+    normal[...,0]=.5-.5*dx/length
+    normal[...,1]=.5-.5*dy/length
+    normal[...,2]=.5+.5/length
+    image=bpy.data.images.new("地毯纤维法线",width=side_x,height=side_y)
+    image.colorspace_settings.name="Non-Color"
+    image.pixels.foreach_set(normal.reshape(-1))
+    image.pack()
+    texture=tree.nodes.new("ShaderNodeTexImage")
+    texture.image=image
+    coords=tree.nodes.new("ShaderNodeTexCoord")
+    mapping=tree.nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value=(15,18,1)
+    normal_map=tree.nodes.new("ShaderNodeNormalMap")
+    normal_map.inputs["Strength"].default_value=.66
+    tree.links.new(coords.outputs["UV"],mapping.inputs["Vector"])
+    tree.links.new(mapping.outputs["Vector"],texture.inputs["Vector"])
+    tree.links.new(texture.outputs["Color"],normal_map.inputs["Color"])
+    tree.links.new(normal_map.outputs["Normal"],tree.nodes.get("Principled BSDF").inputs["Normal"])
+    return mat
 
 
 def build_rug():
     rug=asset("Living_Rug")
-    p=[(0,0,.004)]
+    origin_x,origin_z=RUG_ORIGIN
+    span_x,span_z=RUG_SPAN
+    edge=[(x-origin_x,origin_z-z) for x,z in smooth_carpet_path(RUG_EDGE,4)]
+    profile=carpet_texture(rug_threads)
+    points=[(0,0,.008)]
     uv=[(.5,.5)]
     faces=[]
-    material_ids=[]
-    # Perimeter samples traced from the 4:3 HEIC and projected onto floor level.
-    perimeter=[
-        (4.47,5.48),(4.03,5.30),(3.50,5.20),(2.82,5.24),(2.04,5.42),
-        (1.52,5.71),(1.30,5.96),(1.12,6.28),(.99,6.73),(.94,7.31),
-        (1.04,7.80),(1.33,8.15),(1.49,8.36),(1.32,8.71),(1.61,9.12),
-        (1.98,9.35),(2.37,9.39),(2.75,9.34),(3.09,9.17),(3.36,8.77),
-        (3.55,8.42),(3.55,7.79),(3.63,7.18),(3.77,6.64),(3.98,6.15),
-        (4.26,5.79),
-    ]
-    edge=[Vector((x-2.66,7.12-z)) for x,z in perimeter]
-    samples=[]
-    for i,v1 in enumerate(edge):
-        v0,v2,v3=edge[i-1],edge[(i+1)%len(edge)],edge[(i+2)%len(edge)]
-        for step in range(4):
-            t=step/4
-            samples.append((2*v1+(-v0+v2)*t+(2*v0-5*v1+4*v2-v3)*t*t+(-v0+3*v1-3*v2+v3)*t*t*t)*.5)
-    even=len(samples)
-    for row in range(1,15):
-        for col,(x,y) in enumerate(samples):
-            r=row/14
-            x=x*r-.14*r*(1-r)
-            y=y*r+.17*r*(1-r)
-            z=.008+.0018*cos(col/even*14*pi+r*33)*r
-            uv.append((.5+x/3.7,.5+y/4.3))
-            p.append((x,y,z))
-    for col in range(even):
-        nxt=(col+1)%even
+    count=len(edge)
+    rows=13
+    for row in range(1,rows+1):
+        r=row/rows
+        for col,(x,y) in enumerate(edge):
+            x*=r
+            y*=r
+            height=.008+(.0009*cos(col/count*15*pi+r*33))*r
+            uv.append((.5+x/span_x,.5+y/span_z))
+            points.append((x,y,height))
+    for col in range(count):
+        nxt=(col+1)%count
         faces.append((0,1+col,1+nxt))
-        material_ids.append(0)
-        for row in range(13):
-            a=1+row*even
-            faces.append((a+col,a+even+col,a+even+nxt,a+nxt))
-            material_ids.append(int(row in (8,12)))
-    mesh(rug,"SM_手工不规则地毯",p,faces,uv,[rug_threads,rug_edge],material_ids)
-    pipe(rug,"SM_地毯锁边",p[-even:],.006,rug_edge)
+        for row in range(rows-1):
+            pos=1+row*count
+            faces.append((pos+col,pos+count+col,pos+count+nxt,pos+nxt))
+    mesh(rug,"SM_实拍色带异形地毯",points,faces,uv,profile)
+    pipe(rug,"SM_地毯织物锁边",points[-count:],.004,rug_edge)
 
 
 def drape(parent, name, center_x, width, head, tail, level, drop, mat, edge=None):
@@ -419,9 +550,16 @@ def build_tables():
     for smaller in (False,True):
         body=asset("Small_Coffee_Table" if smaller else "Main_Coffee_Table")
         h=.283 if smaller else .385
-        top=table_top(body,"圆角卵石台面",.64 if smaller else 1.21,.48 if smaller else .72,h,oak_pale,wood_rim,True)
+        top=table_top(body,"圆角卵石台面",.64 if smaller else 1.21,.48 if smaller else .72,h,table_finish,table_finish,True)
         top.rotation_euler.z= -.14 if smaller else .055
-        lathe(body,"细竖纹钟形底座",[(0,.129),(.012,.142),(.03,.146),(h-.098,.119),(h-.064,.124),(h-.041,.114)],ceramic,1.04,.013)
+        feet=[(0,0)] if smaller else [(-.208,-.123),(.190,.121)]
+        radius=1.14 if smaller else .81
+        columns=[(0,.128),(.013,.140),(.022,.144),(.051,.146),
+                 (h-.098,.129),(h-.061,.122),(h-.040,.119)]
+        for x,y in feet:
+            support=lathe(body,"米色茶几柱脚",[(z,r*radius) for z,r in columns],table_pedestal,1.04,.006)
+            support.location.x=x
+            support.location.y=y
     body=asset("Dining_Table")
     table_top(body,"浅米色餐桌陶板",1.57,.843,.756,ceramic,wood_rim,False)
     for x in (-.365,.365):
@@ -467,8 +605,48 @@ def build_tables():
     ],ivory_glaze,.83,.029)
     lathe(body,"灯罩包金托",[(.066,.057),(.076,.064),(.085,.049)],bronze)
     body=asset("Pebble_Ottoman")
-    oval=plush(body,"鹅卵石脚凳",(0,0,.134),(.56,.54,.35),off_white,.73,2.4,tilts=(.13,.02,0),piping=True)
-    oval.scale.x=1.014
+    oval=plush(body,"带底部收褶的鹅卵石脚凳",(0,0,.155),(.585,.55,.343),cream,.71,2.4,
+               tilts=(.08,.02,0))
+    for vertex in oval.data.vertices:
+        x,y,z=vertex.co
+        tuck=max(0,y/.275)*max(0,-z/.172)*max(0,1-(x/.165)**2)
+        vertex.co.y-=.064*tuck
+        vertex.co.z+=.12*tuck
+
+
+def build_coffee_display():
+    setting=asset("Living_Coffee_Display")
+    clay_book=material("MAT_红棕色桌面刊物","9b6e4e",.81)
+    paper=material("MAT_陈设未涂布纸","cebea8",.91)
+    glaze=material("MAT_暖象牙色陶饰","d8c6a9",.38)
+    sign=asset("桌面说明卡")
+    sign.parent=setting
+    sign.location=(.135,.257,.407)
+    sign.rotation_euler.z=-.12
+    rounded_block(sign,"茶几深色卡座",(0,0,.018),(.180,.075,.034),.009,shade_inside)
+    card=rounded_block(sign,"米白厚纸卡",(0,.011,.081),(.160,.004,.108),.0018,paper)
+    card.rotation_euler.x=.17
+    for y,width in [(.085,.111),(.072,.086),(.060,.080)]:
+        rounded_block(sign,"灰褐色排版细线",(0,.007,y),(width,.002,.0017),.0004,seam)
+
+    for index in range(2):
+        volume=asset("主茶几陈设书")
+        volume.parent=setting
+        volume.location=(.157,.072+index*.009,.406+index*.018)
+        volume.rotation_euler.z=.067+index*.136
+        rounded_block(volume,"暖褐色书壳",(0,0,.010),(.208,.168,.021),.003,clay_book if index==0 else wood_rim)
+        rounded_block(volume,"书芯页边",(0,-.004,.011),(.200,.160,.014),.002,paper)
+    taper=lathe(setting,"桌面暖白短柱杯",[(.444,.038),(.451,.042),(.529,.037),(.552,.034),(.553,.022),(.511,.024)],glaze,1,.026)
+    taper.location=(.194,-.022,0)
+
+    # Two connected organic curves form the long matte ceramic ornament.
+    base=Vector((-.165,.235,.427))
+    trail=[base,Vector((-.191,.150,.437)),Vector((-.156,.066,.443)),Vector((-.111,-.004,.453)),
+           Vector((-.141,-.087,.471)),Vector((-.179,-.171,.486)),Vector((-.133,-.253,.474))]
+    pipe(setting,"桌面乳白陶饰长枝",trail,.021,glaze,False)
+    pipe(setting,"桌面乳白陶饰副枝",[trail[3],Vector((-.183,-.026,.485)),
+        Vector((-.232,-.109,.492)),Vector((-.208,-.173,.469))],.018,glaze,False)
+    plush(setting,"桌面陶饰圆结",(-.176,-.094,.492),(.091,.077,.084),glaze,.73)
 
 
 def build_living_accessories():
@@ -714,6 +892,7 @@ build_rug()
 build_cover()
 build_tables()
 build_living_accessories()
+build_coffee_display()
 build_small_bedrooms()
 build_bedroom_details()
 build_wet_room_details()
@@ -750,6 +929,7 @@ for name, xy in {
     "Primary_Bay_Throw":(7.9,-2.3),
     "Bathroom_Toilet":(6.3,2.7), "Kitchen_Lidded_Pot":(7.3,2.7),
     "Balcony_Drink_Table":(8.30,1.35), "Living_Floor_Tower":(8.98,1.34),
+    "Living_Coffee_Display":(6.75,3.55),
 }.items():
     item=bpy.data.objects.get(name)
     if item:

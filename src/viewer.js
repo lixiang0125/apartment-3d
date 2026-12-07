@@ -241,11 +241,11 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     const bedroom=indoors&&roomById[next.room]?.floor==='bedroom';
     const warmInterior=indoors&&['entry','kitchen','hall','bath','suite'].includes(next.room);
     const warmPhoto=indoors&&next.compareAspect&&next.room==='living'&&(!next.shot||next.shot==='forward');
-    renderer.toneMappingExposure=bedroom?.85:warmInterior?.82:warmPhoto?.86:1.05;
-    ambient.color.set(bedroom?'#e5e9ec':warmInterior?'#f9e8d6':warmPhoto?'#ffe1c0':'#f5f3ed');
-    ambient.intensity=bedroom?.86:warmInterior?1.00:warmPhoto?1.08:indoors?1.24:1.35;
-    sun.intensity=bedroom?.81:warmInterior?.86:warmPhoto?.96:indoors?1.22:2.1;
-    scene.environmentIntensity=bedroom?.34:warmInterior?.39:warmPhoto?.38:indoors?.46:.49;
+    renderer.toneMappingExposure=bedroom?.85:warmInterior?.82:warmPhoto?.70:1.05;
+    ambient.color.set(bedroom?'#e5e9ec':warmInterior?'#f9e8d6':warmPhoto?'#ffd9b6':'#f5f3ed');
+    ambient.intensity=bedroom?.86:warmInterior?1.00:warmPhoto?.93:indoors?1.24:1.35;
+    sun.intensity=bedroom?.81:warmInterior?.86:warmPhoto?.79:indoors?1.22:2.1;
+    scene.environmentIntensity=bedroom?.34:warmInterior?.39:warmPhoto?.34:indoors?.46:.49;
     renderer.shadowMap.needsUpdate=true;
     invalidate();
   }
