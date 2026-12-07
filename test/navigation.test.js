@@ -39,13 +39,32 @@ for (const [name, first, second] of passages) {
 test('walls, glazing, and open door leaves still limit movement', () => {
   assert.ok(walk([3.25, 3.56], [4.27, 3.56])[0] < 3.7);
   assert.ok(walk([2.7, 9.95], [2.7, 10.7])[1] < 10.3);
-  assert.ok(walk([6.57, 4.91], [6.57, 3.8])[1] > 4.1);
+  assert.ok(walk([7.04, 3.74], [6.13, 3.74])[0] > 6.61);
 });
 
 test('a diagonal movement can slide along a wall', () => {
   const [x, z] = walkStep(.29, 6.45, -.04, .04);
-  assert.equal(x, .29);
-  assert.ok(z > 6.45);
+  assert.ok(Math.abs(x - .27) < 1e-6);
+  assert.ok(Math.abs(z - 6.49) < 1e-6);
+});
+
+test('a glancing approach slides around a door frame and crosses the threshold', () => {
+  for (const [from, to] of [[[4.85, 4.86], [4.85, 3.79]], [[4.85, 3.79], [4.85, 4.86]]]) {
+    const [x, z] = walk(from, to);
+    assert.ok(x >= 4.87 && x < 4.96, JSON.stringify({from, x, z}));
+    assert.ok(Math.abs(z - to[1]) < .15, JSON.stringify({from, x, z}));
+  }
+});
+
+test('a glancing approach slides past the open entry door into the kitchen', () => {
+  const [x, z] = walk([1.17, 1.16], [2.38, 1.16]);
+  assert.ok(x > 2.17 && z >= 1.16 && z < 1.30, JSON.stringify({x, z}));
+});
+
+test('a large movement cannot tunnel through a closed partition', () => {
+  const [x, z] = walkStep(2.9, 3.65, 2, 0);
+  assert.ok(x > 3.31 && x < 3.54, JSON.stringify({x, z}));
+  assert.equal(z, 3.65);
 });
 
 test('every calibrated camera can take a step', () => {

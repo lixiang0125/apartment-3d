@@ -1,6 +1,8 @@
 import { inside, rooms, walls } from './plan.js';
 
 const radius = .17;
+const maxStride = radius / 3;
+const contactDistanceSquared = (radius - 1e-6) ** 2;
 const portalKinds = new Set(['door', 'kitchen-track', 'sliding']);
 const walkable = rooms.map(room => room.shape);
 const obstacles = [];
@@ -43,23 +45,54 @@ function onFloor(x, z) {
   return walkable.some(shape => inside(point, shape));
 }
 
-function canStandAt(x, z) {
-  if (!onFloor(x, z) || !onFloor(x - radius, z) || !onFloor(x + radius, z) ||
-      !onFloor(x, z - radius) || !onFloor(x, z + radius)) return false;
+function hasFloorClearance(x, z) {
+  return onFloor(x, z) && onFloor(x - radius, z) && onFloor(x + radius, z) &&
+    onFloor(x, z - radius) && onFloor(x, z + radius);
+}
 
-  return obstacles.every(edge => {
-    const xOffset = x - edge.x;
-    const zOffset = z - edge.z;
-    const along = xOffset * edge.cos + zOffset * edge.sin;
-    const across = Math.abs(zOffset * edge.cos - xOffset * edge.sin);
-    const endGap = Math.max(0, -along, along - edge.length);
-    const sideGap = Math.max(0, across - edge.halfWidth);
-    return endGap * endGap + sideGap * sideGap >= radius * radius;
-  });
+function moveAlongObstacles(x, z, dx, dz) {
+  let nextX = x + dx;
+  let nextZ = z + dz;
+  // A frame and its adjoining wall can overlap. Resolve their contacts together.
+  for (let pass = 0; pass < 4; pass++) {
+    let touched = false;
+    for (const {x: edgeX, z: edgeZ, cos, sin, length, halfWidth} of obstacles) {
+      const offsetX = nextX - edgeX;
+      const offsetZ = nextZ - edgeZ;
+      const along = offsetX * cos + offsetZ * sin;
+      const across = offsetZ * cos - offsetX * sin;
+      const endGap = along - Math.max(0, Math.min(length, along));
+      const sideGap = across - Math.max(-halfWidth, Math.min(halfWidth, across));
+      const distanceSquared = endGap * endGap + sideGap * sideGap;
+      if (distanceSquared >= contactDistanceSquared) continue;
+      if (distanceSquared === 0) return [x, z];
+
+      // Remove penetration along the normal so movement follows the wall or jamb.
+      const correction = radius / Math.sqrt(distanceSquared) - 1;
+      nextX += (endGap * cos - sideGap * sin) * correction;
+      nextZ += (endGap * sin + sideGap * cos) * correction;
+      touched = true;
+    }
+    if (!touched) return [nextX, nextZ];
+  }
+  return [x, z];
 }
 
 export function walkStep(x, z, dx, dz) {
-  if (dx && canStandAt(x + dx, z)) x += dx;
-  if (dz && canStandAt(x, z + dz)) z += dz;
+  const strides = Math.ceil(Math.hypot(dx, dz) / maxStride);
+  for (let i = 0; i < strides; i++) {
+    const strideX = dx / strides;
+    const strideZ = dz / strides;
+    const next = moveAlongObstacles(x, z, strideX, strideZ);
+    if (hasFloorClearance(...next)) {
+      [x, z] = next;
+    } else {
+      // Follow an exposed slab edge when the full stride would leave the floor.
+      const alongX = moveAlongObstacles(x, z, strideX, 0);
+      if (hasFloorClearance(...alongX)) [x, z] = alongX;
+      const alongZ = moveAlongObstacles(x, z, 0, strideZ);
+      if (hasFloorClearance(...alongZ)) [x, z] = alongZ;
+    }
+  }
   return [x, z];
 }
