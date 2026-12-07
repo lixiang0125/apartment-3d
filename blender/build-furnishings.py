@@ -52,8 +52,8 @@ sand = material("MAT_浅棕织物", "b49c7f", .86, True)
 clay = material("MAT_陶土色织物", "ad796a", .81, True)
 seam = material("MAT_包边棉线", "b6ab98", .87)
 wood = material("MAT_浅色木架", "9e856b", .52)
-rug_threads = material("MAT_地毯基底", "d7c9b2", .88, True)
-rug_edge = material("MAT_地毯包边", "cdbfa8", .91)
+rug_threads = material("MAT_地毯基底", "dfd8cc", .88, True)
+rug_edge = material("MAT_地毯包边", "c6b9a8", .91)
 linen_wrap = material("MAT_主卧床品", "d8c9ae", .84, True)
 
 
@@ -313,28 +313,28 @@ def build_chair():
 RUG_ORIGIN=(2.66,7.12)
 RUG_SPAN=(3.92,4.62)
 RUG_EDGE=[
-    (4.47,5.48),(4.03,5.30),(3.50,5.20),(2.82,5.24),(2.04,5.42),
-    (1.52,5.71),(1.30,5.96),(1.12,6.28),(.99,6.73),(.94,7.31),
-    (1.04,7.80),(1.33,8.15),(1.49,8.36),(1.32,8.71),(1.61,9.12),
+    (4.39,5.44),(4.09,5.33),(3.43,5.23),(2.82,5.24),(2.04,5.42),
+    (1.44,5.76),(1.34,5.88),(1.17,6.20),(.98,6.85),(.95,7.32),
+    (1.03,7.89),(1.09,8.15),(1.18,8.42),(1.26,8.82),(1.62,9.20),
     (1.98,9.35),(2.37,9.39),(2.75,9.34),(3.09,9.17),(3.36,8.77),
     (3.55,8.42),(3.55,7.79),(3.63,7.18),(3.77,6.64),(3.98,6.15),(4.26,5.79),
 ]
 RUG_BANDS=[
-    ("c7b094",[
+    ("c7bbab",[
         (4.15,5.59),(3.85,5.48),(3.28,5.41),(2.90,5.46),(2.56,5.62),
         (2.26,5.79),(1.94,5.81),(1.64,5.95),(1.41,6.24),(1.30,6.73),
         (1.24,7.18),(1.34,7.61),(1.55,7.94),(1.70,8.24),(1.61,8.61),
         (1.83,8.91),(2.18,9.10),(2.55,9.10),(2.93,8.93),(3.21,8.61),
         (3.30,8.15),(3.37,7.63),(3.52,7.13),(3.70,6.63),(3.97,6.03),
     ]),
-    ("b49c81",[
+    ("b5a697",[
         (3.88,6.14),(3.54,5.95),(3.23,5.77),(2.94,5.71),(2.70,5.78),
         (2.50,5.98),(2.45,6.27),(2.42,6.55),(2.22,6.81),(1.99,7.05),
         (1.77,7.35),(1.77,7.61),(1.94,7.92),(2.11,8.18),(2.17,8.52),
         (2.38,8.77),(2.70,8.72),(2.97,8.50),(3.12,8.16),(3.14,7.74),
         (3.41,7.40),(3.60,7.04),(3.67,6.66),
     ]),
-    ("d4bda1",[
+    ("cbbca9",[
         (3.60,6.33),(3.36,6.05),(3.13,5.88),(2.94,5.89),(2.80,6.04),
         (2.70,6.33),(2.68,6.57),(2.51,6.90),(2.23,7.16),(2.01,7.43),
         (2.03,7.71),(2.23,8.00),(2.36,8.26),(2.43,8.49),(2.64,8.51),
@@ -344,7 +344,7 @@ RUG_BANDS=[
 ]
 
 
-def smooth_carpet_path(corners, subdivisions):
+def smooth_closed_path(corners, subdivisions):
     points=[Vector(point) for point in corners]
     curve=[]
     for i, first in enumerate(points):
@@ -359,7 +359,7 @@ def smooth_carpet_path(corners, subdivisions):
 
 
 def carpet_mask(points, x_values, z_values):
-    path=smooth_carpet_path(points,4)
+    path=smooth_closed_path(points,4)
     image=np.zeros((len(z_values),len(x_values)),dtype=np.float32)
     # Rasterize the spline with subpixel coverage across the tuft transition.
     for row,z in enumerate(z_values):
@@ -381,7 +381,7 @@ def carpet_texture(mat):
     x=np.linspace(x0-span_x/2,x0+span_x/2,width)
     z=np.linspace(z0+span_z/2,z0-span_z/2,height)
     diffuse=np.empty((height,width,4),dtype=np.float32)
-    diffuse[:]=(*rgb("d4c0a6"),1)
+    diffuse[:]=(*rgb("dfd8cc"),1)
     for tone,path in RUG_BANDS:
         mask=carpet_mask(path,x,z)[...,None]
         diffuse[...,:3]=diffuse[...,:3]*(1-mask)+np.array(rgb(tone))*mask
@@ -420,7 +420,7 @@ def carpet_texture(mat):
     mapping=tree.nodes.new("ShaderNodeMapping")
     mapping.inputs["Scale"].default_value=(15,18,1)
     normal_map=tree.nodes.new("ShaderNodeNormalMap")
-    normal_map.inputs["Strength"].default_value=.66
+    normal_map.inputs["Strength"].default_value=.79
     tree.links.new(coords.outputs["UV"],mapping.inputs["Vector"])
     tree.links.new(mapping.outputs["Vector"],texture.inputs["Vector"])
     tree.links.new(texture.outputs["Color"],normal_map.inputs["Color"])
@@ -432,7 +432,7 @@ def build_rug():
     rug=asset("Living_Rug")
     origin_x,origin_z=RUG_ORIGIN
     span_x,span_z=RUG_SPAN
-    edge=[(x-origin_x,origin_z-z) for x,z in smooth_carpet_path(RUG_EDGE,4)]
+    edge=[(x-origin_x,origin_z-z) for x,z in smooth_closed_path(RUG_EDGE,4)]
     profile=carpet_texture(rug_threads)
     points=[(0,0,.008)]
     uv=[(.5,.5)]
@@ -513,44 +513,59 @@ def lathe(parent,name,rings,mat,ratio=1,fluting=0,turn=0,sides=64):
     return mesh(parent,"SM_"+name,points,faces,uv,mat)
 
 
-def table_top(parent,name,width,depth,height,top_mat,edge_mat,irregular=False,thickness=.062):
+def table_top(parent,name,width,depth,height,top_mat,edge_mat,irregular=False,thickness=.062,
+              outline=None):
     profile=[(0,.91),(.113,.979),(.532,1),(.887,.991),(.984,.962),(1,.1)]
     dims=[(height+.017-thickness*(1-level),radius) for level,radius in profile]
     points=[]; uv=[]; faces=[]; ids=[]
+    if outline is None:
+        outline=[]
+        for index in range(96):
+            angle=index/96*2*pi
+            wobble=1+.035*sin(3*angle+.84)+.023*cos(5*angle) if irregular else 1
+            exponent=.94 if irregular else .31
+            x=copysign(abs(cos(angle))**exponent,cos(angle))*width*.5*wobble
+            y=copysign(abs(sin(angle))**exponent,sin(angle))*depth*.5*wobble
+            outline.append((x,y))
+    count=len(outline)
     for row,(z,r) in enumerate(dims):
-        for i in range(96):
-            a=i/96*2*pi
-            wobble=1+.035*sin(3*a+.84)+.023*cos(5*a) if irregular else 1
-            exp=.94 if irregular else .31
-            x=copysign(abs(cos(a))**exp,cos(a))*width*.5*wobble*r
-            y=copysign(abs(sin(a))**exp,sin(a))*depth*.5*wobble*r
+        for edge_x,edge_y in outline:
+            x,y=edge_x*r,edge_y*r
             points.append((x,y,z))
             uv.append((x/width+.5,y/depth+.5))
     for row in range(len(dims)-1):
-        for i in range(96):
-            a=row*96
-            ni=(i+1)%96
-            faces.append((a+i,a+ni,a+96+ni,a+96+i))
+        for i in range(count):
+            first=row*count
+            following=(i+1)%count
+            faces.append((first+i,first+following,first+count+following,first+count+i))
             ids.append(1 if row<3 else 0)
-    faces.append(tuple((len(dims)-1)*96+i for i in range(96)))
+    faces.append(tuple(range(count-1,-1,-1)))
+    faces.append(tuple((len(dims)-1)*count+i for i in range(count)))
+    ids.append(1)
     ids.append(0)
     return mesh(parent,"SM_"+name,points,faces,uv,[top_mat,edge_mat],ids)
 
 
 def build_tables():
-    for smaller in (False,True):
-        body=asset("Small_Coffee_Table" if smaller else "Main_Coffee_Table")
-        h=.283 if smaller else .385
-        top=table_top(body,"圆角卵石台面",.64 if smaller else 1.21,.48 if smaller else .72,h,table_finish,table_finish,True)
-        top.rotation_euler.z= -.14 if smaller else .055
-        feet=[(0,0)] if smaller else [(-.208,-.123),(.190,.121)]
-        radius=1.14 if smaller else .81
-        columns=[(0,.128),(.013,.140),(.022,.144),(.051,.146),
-                 (h-.098,.129),(h-.061,.122),(h-.040,.119)]
-        for x,y in feet:
-            support=lathe(body,"米色茶几柱脚",[(z,r*radius) for z,r in columns],table_pedestal,1.04,.006)
-            support.location.x=x
-            support.location.y=y
+    main=asset("Main_Coffee_Table")
+    # The photo outline is measured in metres relative to the midpoint between the two lobes.
+    rim=[(.36,.43),(.403,.26),(.405,.12),(.374,-.061),(.263,-.185),
+         (.182,-.420),(.069,-.656),(-.074,-.701),(-.190,-.672),
+         (-.258,-.550),(-.261,-.386),(-.204,-.247),(-.232,-.094),
+         (-.337,.109),(-.415,.324),(-.421,.462),(-.364,.559),
+         (-.264,.612),(-.111,.683),(.005,.698),(.134,.667),(.273,.571)]
+    table_top(main,"双叶收腰薄边主茶几台面",.86,1.42,.387,table_finish,table_finish,
+              thickness=.047,outline=smooth_closed_path(rim[::-1],5))
+    compact=asset("Small_Coffee_Table")
+    top=table_top(compact,"圆角椭圆副茶几台面",.518,.605,.290,table_finish,table_finish,True,.046)
+    top.rotation_euler.z=-.15
+    for table,x,y,top_height,radius in [(main,-.016,.344,.365,.151),
+            (main,.022,-.389,.365,.135),(compact,0,0,.269,.158)]:
+        rings=[(0,.89),(.007,.96),(.018,.984),(.061,1),(.121,.989),
+               (top_height-.063,.933),(top_height-.016,.883),(top_height,.895)]
+        foot=lathe(table,"带横向细纹的圆柱脚",[(z,r*radius) for z,r in rings],table_pedestal,1.02,.006)
+        foot.location.x=x
+        foot.location.y=y
     body=asset("Pebble_Ottoman")
     cloth=photo_surface("MAT_实拍鹅卵石脚凳羊羔绒","sofa-ottoman-from-photo.jpg",.94,True,repeat=(2,2))
     oval=plush(body,"宽弧软包鹅卵石脚凳",(0,0,.158),(.642,.557,.359),cloth,.58,2.7,
@@ -738,6 +753,86 @@ def build_dining_tabletop():
                                         (-.503,.105,.18),(-.475,.137,.103),(-.442,.15,.06)],.006,bronze,False)
 
 
+def coffee_table_flowers(parent):
+    display=asset("主茶几白金花束与彩釉瓶")
+    display.parent=parent
+    display.location=(.025,-.402,.404)
+    peach=material("MAT_茶几花瓶浅桃色陶釉","b28672",.55)
+    drip=material("MAT_茶几花瓶浅色垂釉","d8c6b7",.44)
+    stem=material("MAT_花束的橄榄绿色枝叶","859066",.82)
+    petals=[material("MAT_茶几乳白花瓣 " + tone,tone,.85) for tone in
+            ("e4dfc7","eee9d8","d4d2ac","a8a66e")]
+
+    rings=[(0,.071),(.012,.091),(.030,.107),(.072,.124),(.113,.126),(.156,.117),
+           (.185,.105),(.215,.092),(.234,.089),(.236,.081),(.229,.076),(.195,.073)]
+    points,uv,faces,slots=[],[],[],[]
+    sides=96
+    for i,(height,radius) in enumerate(rings):
+        for j in range(sides):
+            angle=j/sides*2*pi
+            rib=cos(8*angle+.25)
+            profile=radius*(1+.086*rib)
+            points.append((cos(angle)*profile,sin(angle)*profile*.94,height+.004*rib*(height/.236)))
+            uv.append((j/sides,i/(len(rings)-1)))
+    for i in range(len(rings)-1):
+        for j in range(sides):
+            k=(j+1)%sides
+            offset=i*sides
+            faces.append((offset+j,offset+k,offset+k+sides,offset+j+sides))
+            angle=(j+.5)/sides*2*pi
+            wash=cos(angle*8+.25)
+            slots.append(int(i>=8 or (i>=3 and wash>.48+(7-i)*.12+.11*cos(angle*3.0))))
+    faces.append(tuple(range(sides-1,-1,-1)))
+    slots.append(0)
+    mesh(display,"SM_八瓣鼓腹陶瓶与流釉",points,faces,uv,[peach,drip],slots)
+
+    rng=np.random.default_rng(155945)
+    points,uv,faces,slots=[],[],[],[]
+    crown=[(-.096,-.023,.37),(-.114,.072,.373),(-.073,.083,.439),(-.047,-.063,.449),
+           (-.023,.014,.473),(.033,.067,.411),(.028,-.088,.402),(.077,.015,.467),
+           (.108,-.052,.427),(.137,.034,.394),(.037,.016,.365),(-.037,-.107,.383),
+           (.022,.120,.367),(.110,.108,.369),(-.120,-.076,.386)]
+    for index, location in enumerate(crown):
+        x,y,height=location
+        center=Vector((x*1.28,y*1.21,.236+(height-.236)*1.14))
+        root=Vector((center.x*.19,center.y*.21,.208))
+        pipe(display,"奶白花朵的枝梗",[root,root.lerp(center,.62),center],.0018,stem,False)
+        normal=Vector((center.x*3.3,center.y*3.8,1)).normalized()
+        right=Vector((0,1,0)).cross(normal).normalized()
+        up=normal.cross(right)
+        size=float(rng.uniform(.034,.051))
+        for ring,petal_count in enumerate((5,6,8)):
+            radius=size*(.47+.26*ring)
+            for j in range(petal_count):
+                angle=2*pi*j/petal_count+index*.81+ring*.38
+                radial=right*cos(angle)+up*sin(angle)
+                side=right*(-sin(angle))+up*cos(angle)
+                tip=center+radial*radius*(1.07+.05*cos(j*2.3))+normal*(.012-.003*ring)
+                base=center+radial*radius*.28-normal*(.004+ring*.001)
+                center_fold=base.lerp(tip,.6)+normal*.007
+                edge=side*radius*(.29+.03*sin(index+j))
+                i=len(points)
+                points.extend([base,center_fold-edge,center_fold,center_fold+edge,
+                               tip-edge*.51,tip+normal*.003,tip+edge*.56])
+                uv.extend([(.5,0),(0,.62),(.5,.65),(1,.62),(.26,1),(.5,1),(.76,1)])
+                pigment=(index+ring+j)%3 if ring else 2+(index+j)%2
+                faces.extend([(i,i+1,i+2),(i,i+2,i+3),(i+1,i+4,i+5,i+2),(i+2,i+5,i+6,i+3)])
+                slots.extend([pigment]*4)
+    for i in range(10):
+        angle=i*2*pi/10
+        radial=Vector((cos(angle),sin(angle),.31+.18*cos(i*1.8)))
+        vein=Vector((-.021*sin(angle),.021*cos(angle),.017))
+        base=Vector((0,0,.278+.02*sin(i)))
+        tip=base+radial*(.099+.033*sin(i*1.21))
+        middle=base.lerp(tip,.56)
+        k=len(points)
+        points.extend([base,middle-vein,middle,middle+vein,tip])
+        faces.extend([(k,k+1,k+2),(k,k+2,k+3),(k+1,k+4,k+2),(k+2,k+4,k+3)])
+        uv.extend([(.5,0),(0,.55),(.5,.55),(1,.55),(.5,1)])
+        slots.extend([4]*4)
+    mesh(display,"SM_卷边花瓣和藏在花冠下的绿叶",points,faces,uv,petals+[stem],slots)
+
+
 def build_coffee_display():
     setting=asset("Living_Coffee_Display")
     clay_book=material("MAT_红棕色桌面刊物","9b6e4e",.81)
@@ -745,7 +840,7 @@ def build_coffee_display():
     glaze=material("MAT_暖象牙色陶饰","d8c6a9",.38)
     sign=asset("桌面说明卡")
     sign.parent=setting
-    sign.location=(.135,.257,.407)
+    sign.location=(.090,.468,.404)
     sign.rotation_euler.z=-.12
     rounded_block(sign,"茶几深色卡座",(0,0,.018),(.180,.075,.034),.009,shade_inside)
     card=rounded_block(sign,"米白厚纸卡",(0,.011,.081),(.160,.004,.108),.0018,paper)
@@ -756,22 +851,37 @@ def build_coffee_display():
     for index in range(2):
         volume=asset("主茶几陈设书")
         volume.parent=setting
-        volume.location=(.157,.072+index*.009,.406+index*.018)
+        volume.location=(.230,.110+index*.009,.405+index*.018)
         volume.rotation_euler.z=.067+index*.136
         rounded_block(volume,"暖褐色书壳",(0,0,.010),(.208,.168,.021),.003,clay_book if index==0 else wood_rim)
         rounded_block(volume,"书芯页边",(0,-.004,.011),(.200,.160,.014),.002,paper)
     taper=lathe(setting,"桌面暖白短柱杯",[(.444,.038),(.451,.042),(.529,.037),(.552,.034),(.553,.022),(.511,.024)],glaze,1,.026)
-    taper.location=(.194,-.022,0)
+    taper.location=(.266,.049,0)
 
     # Two connected organic curves form the long matte ceramic ornament.
-    base=Vector((-.165,.235,.427))
-    trail=[base,Vector((-.191,.150,.437)),Vector((-.156,.066,.443)),Vector((-.111,-.004,.453)),
-           Vector((-.141,-.087,.471)),Vector((-.179,-.171,.486)),Vector((-.133,-.253,.474))]
+    base=Vector((-.105,.413,.427))
+    trail=[base,Vector((-.158,.315,.437)),Vector((-.115,.223,.443)),Vector((-.068,.160,.453)),
+           Vector((-.090,.088,.471)),Vector((-.132,.005,.486)),Vector((-.105,-.078,.474))]
     pipe(setting,"桌面乳白陶饰长枝",trail,.021,glaze,False)
-    pipe(setting,"桌面乳白陶饰副枝",[trail[3],Vector((-.183,-.026,.485)),
-        Vector((-.232,-.109,.492)),Vector((-.208,-.173,.469))],.018,glaze,False)
-    plush(setting,"桌面陶饰圆结",(-.176,-.094,.492),(.091,.077,.084),glaze,.73)
+    pipe(setting,"桌面乳白陶饰副枝",[trail[3],Vector((-.132,.138,.485)),
+        Vector((-.183,.063,.492)),Vector((-.167,-.013,.469))],.018,glaze,False)
+    plush(setting,"桌面陶饰圆结",(-.127,.068,.492),(.091,.077,.084),glaze,.73)
+    coffee_table_flowers(setting)
 
+    stack=asset("Living_Small_Table_Books")
+    cover=photo_surface("MAT_副茶几画册实拍封面","living-small-book-cover.jpg",.79)
+    binding=material("MAT_副茶几画册墨灰色书脊","544c42",.78)
+    for i in range(3):
+        book=asset("副茶几横摆画册")
+        book.parent=stack
+        book.location=(.052-i*.010,-.044+i*.010,.309+i*.016)
+        book.rotation_euler.z=(.08,-.12,.16)[i]
+        rounded_block(book,"画册封底",(0,0,.002),(.278,.218,.005),.002,binding if i==1 else wood_rim)
+        rounded_block(book,"奶白色页口",(0,0,.008),(.272,.209,.010),.002,paper)
+        rounded_block(book,"轻微倒角的画册封面",(0,0,.015),(.277,.218,.004),.002,binding)
+        if i==2:
+            mesh(book,"SM_实拍封面",[(-.135,-.105,.0175),(.135,-.105,.0175),(.135,.105,.0175),(-.135,.105,.0175)],
+                 [(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)],cover)
 
 
 def build_sofa_wall_accessories():
@@ -995,7 +1105,7 @@ def build_secondary_rug():
     node=fiber.node_tree.nodes.new("ShaderNodeTexImage")
     node.image=woven
     fiber.node_tree.links.new(node.outputs["Color"],fiber.node_tree.nodes.get("Principled BSDF").inputs["Base Color"])
-    path=smooth_carpet_path(outline,4)
+    path=smooth_closed_path(outline,4)
     edge=[(x-origin_x,origin_z-z) for x,z in path]
     count=len(edge)
     vertices=[(x*inset,y*inset,z) for inset,z in ((.99,.001),(1,.006),(.996,.013)) for x,y in edge]
@@ -1018,7 +1128,7 @@ def build_small_bedrooms():
             pipe(secondary,"SM_米色圆椅腿",[(x*1.11,y*1.08,.010),(x,y,.40)],.019,oak_pale,False)
     profile=[(0,.779),(.084,.817),(.186,.765),(.185,.665),(.112,.548),(0,.527),
              (-.112,.548),(-.185,.665),(-.186,.765),(-.084,.817)]
-    edge=smooth_carpet_path(profile,4)
+    edge=smooth_closed_path(profile,4)
     n=len(edge)
     vertices=[(x*r,y,.657+(z-.657)*r) for r,y in ((.92,.113),(1,.14),(1,.222),(.94,.246)) for x,z in edge]
     sides=[tuple(range(n-1,-1,-1)),tuple(range(3*n,4*n))]
@@ -1761,6 +1871,7 @@ for name, xy in {
     "Balcony_Drink_Table":(8.30,1.35), "Living_Floor_Tower":(8.98,1.34),
     "Living_Botanical_Frame":(9.87,1.38), "Living_Sofa_Floor_Lamp":(9.45,2.21),
     "Living_Coffee_Display":(6.75,3.55),
+    "Living_Small_Table_Books":(7.42,3.55),
     "TV_Console_Bouquet":(10.12,3.62), "TV_Console_Figurine":(10.66,3.62),
 }.items():
     item=bpy.data.objects.get(name)

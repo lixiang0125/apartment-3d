@@ -112,8 +112,8 @@ export const viewpoints = {
   ],
   living:[
     {id:'forward',label:'看向阳台',photo:'living',eye:[1.783,4.036],eyeHeight:1.622,look:[3.199,8.821],lookHeight:1.306,fov:85.07},
-    {id:'wall',label:'电视背景墙',photo:'wall',eye:[4.059,7.049],eyeHeight:1.613,look:[.911,6.473],lookHeight:1.588,fov:75.31,roll:-1.19},
-    {id:'reverse',label:'看向餐厅',alt:22,eye:[1.39,8.95],eyeHeight:1.486,look:[1.927,7.06],lookHeight:1.111,fov:70,sourceFov:103,roll:2.85},
+    {id:'wall',label:'电视背景墙',photo:'wall',eye:[3.411,6.888],eyeHeight:1.590,look:[.251,6.386],lookHeight:1.575,fov:86.44,roll:-1.17},
+    {id:'reverse',label:'看向餐厅',alt:22,eye:[.942,9.921],eyeHeight:1.236,look:[1.637,7.696],lookHeight:.948,fov:70,sourceFov:91.4,roll:2.10},
   ],
   dining:[
     {id:'bench',label:'餐桌和靠墙长凳',alt:26,eye:[.532,7.932],eyeHeight:1.413,look:[1.77,6.421],lookHeight:.986,fov:64,sourceFov:80.94,roll:3.57},

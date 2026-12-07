@@ -301,6 +301,14 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       fill.intensity=.22;
       scene.environmentIntensity=.27;
     }
+    if(indoors&&next.room==='living'&&next.shot==='reverse') {
+      renderer.toneMappingExposure=.87;
+      ambient.color.set('#e5e9e5');
+      ambient.intensity=.80;
+      sun.intensity=.78;
+      fill.intensity=.34;
+      scene.environmentIntensity=.34;
+    }
     if(study) {
       renderer.toneMappingExposure=.64;
       ambient.color.set('#f2ecd8');
