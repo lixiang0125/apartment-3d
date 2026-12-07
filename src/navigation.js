@@ -23,8 +23,8 @@ for (const wall of walls) {
 
   // Finish-floor polygons end at the wall faces. Cover the gap only at openings.
   const depth = z1 === 0 && z2 === 0 ? .52 : thickness / 2 + .12;
-  const offsetX = edge.sin * depth;
-  const offsetZ = edge.cos * depth;
+  const offsetX = (z2 - z1) / length * depth;
+  const offsetZ = (x2 - x1) / length * depth;
   walkable.push([
     [x1 + offsetX, z1 - offsetZ], [x2 + offsetX, z2 - offsetZ],
     [x2 - offsetX, z2 + offsetZ], [x1 - offsetX, z1 + offsetZ],
@@ -45,9 +45,31 @@ function onFloor(x, z) {
   return walkable.some(shape => inside(point, shape));
 }
 
-function hasFloorClearance(x, z) {
-  return onFloor(x, z) && onFloor(x - radius, z) && onFloor(x + radius, z) &&
-    onFloor(x, z - radius) && onFloor(x, z + radius);
+// Trace the outside of the combined floor and doorway polygons. Adjacent floor
+// finishes share an edge, so they must contribute no collider at that seam.
+const coordinates = [0, 1].map(axis =>
+  [...new Set(walkable.flatMap(shape => shape.map(point => point[axis])))].sort((a, b) => a - b));
+for (const axis of [0, 1]) {
+  const across = coordinates[axis];
+  const along = coordinates[1 - axis];
+  const point = (a, b) => axis === 0 ? [a, b] : [b, a];
+  for (let i = 0; i < across.length; i++) {
+    const fixed = across[i];
+    const before = i === 0 ? fixed - 1 : (across[i - 1] + fixed) / 2;
+    const after = i === across.length - 1 ? fixed + 1 : (across[i + 1] + fixed) / 2;
+    let start;
+    for (let j = 0; j < along.length; j++) {
+      const end = along[j];
+      const middle = (end + along[j + 1]) / 2;
+      const boundary = j + 1 < along.length && onFloor(...point(before, middle)) !== onFloor(...point(after, middle));
+      if (boundary) {
+        start ??= end;
+      } else if (start !== undefined) {
+        obstacles.push(segment(...point(fixed, start), axis === 0 ? Math.PI / 2 : 0, end - start, 0));
+        start = undefined;
+      }
+    }
+  }
 }
 
 function moveAlongObstacles(x, z, dx, dz) {
@@ -84,15 +106,7 @@ export function walkStep(x, z, dx, dz) {
     const strideX = dx / strides;
     const strideZ = dz / strides;
     const next = moveAlongObstacles(x, z, strideX, strideZ);
-    if (hasFloorClearance(...next)) {
-      [x, z] = next;
-    } else {
-      // Follow an exposed slab edge when the full stride would leave the floor.
-      const alongX = moveAlongObstacles(x, z, strideX, 0);
-      if (hasFloorClearance(...alongX)) [x, z] = alongX;
-      const alongZ = moveAlongObstacles(x, z, 0, strideZ);
-      if (hasFloorClearance(...alongZ)) [x, z] = alongZ;
-    }
+    if (onFloor(...next)) [x, z] = next;
   }
   return [x, z];
 }

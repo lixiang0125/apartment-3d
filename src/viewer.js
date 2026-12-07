@@ -170,7 +170,9 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   let previous=0;
   let pointer;
   const keys=new Set();
-  const moveKeys=['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
+  const walkKeys=['KeyW','KeyA','KeyS','KeyD'];
+  const lookKeys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
+  const keyboardInput='input, textarea, select, [contenteditable], dialog';
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
 
   function invalidate() { dirty=true; }
@@ -482,7 +484,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     zoom(event.deltaY<0?1:-1);
   },{passive:false});
   element.addEventListener('keydown',event=>{
-    if(activeCamera===interior&&moveKeys.includes(event.code)) {
+    if(activeCamera===interior&&lookKeys.includes(event.code)) {
       event.preventDefault();
       keys.add(event.code);
     } else if(event.key==='+'||event.key==='=') {
@@ -493,7 +495,16 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       pose(false);
     }
   });
+  window.addEventListener('keydown',event=>{
+    if(activeCamera!==interior||!walkKeys.includes(event.code)||event.defaultPrevented||
+      event.metaKey||event.ctrlKey||event.altKey||event.isComposing||event.target.closest?.(keyboardInput)) return;
+    event.preventDefault();
+    keys.add(event.code);
+  });
   window.addEventListener('keyup',event=>keys.delete(event.code));
+  window.addEventListener('focusin',event=>{
+    if(event.target.closest?.(keyboardInput)) keys.clear();
+  });
   window.addEventListener('blur',()=>keys.clear());
   element.addEventListener('blur',()=>keys.clear());
 
