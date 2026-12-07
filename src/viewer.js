@@ -7,7 +7,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createApartment } from './model.js';
-import { center, inside, outline, roomById, rooms, viewpoints } from './plan.js';
+import { balconySun, center, inside, outline, roomById, rooms, viewpoints } from './plan.js';
 import { walkStep } from './navigation.js';
 
 function createStoneReflection() {
@@ -276,7 +276,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     scene.fog.color.copy(scene.background);
     grid.visible=!indoors;
     backdrop.visible=!indoors;
-    panorama.visible=indoors&&next.room!=='primary';
+    panorama.visible=indoors&&next.room!=='primary'&&next.room!=='balcony';
     panorama.position.y=next.room==='primary'||next.room==='bed'?3.12:4.28;
     const floor=roomById[next.room]?.floor;
     floorReflection.visible=indoors&&(floor==='stone'||floor==='deck');
@@ -324,6 +324,18 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       sun.intensity=.51;
       fill.intensity=.28;
       scene.environmentIntensity=.33;
+    }
+    const balcony=indoors&&next.room==='balcony';
+    sun.position.set(...(balcony?balconySun.position:[1,10,17]));
+    sun.target.position.set(...(balcony?balconySun.target:[5,0,4]));
+    sun.shadow.normalBias=balcony?.012:.025;
+    if(balcony) {
+      renderer.toneMappingExposure=.79;
+      ambient.color.set('#e4ded0');
+      ambient.intensity=.53;
+      sun.intensity=balconySun.intensity;
+      fill.intensity=.21;
+      scene.environmentIntensity=.29;
     }
     if(indoors&&next.room==='kitchen') {
       renderer.toneMappingExposure=.80;

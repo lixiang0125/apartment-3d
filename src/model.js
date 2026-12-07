@@ -121,7 +121,7 @@ function makeWall(parent,part) {
       span = top-sill;
     }
   }
-  return {segments,opening,panes,span,stiles,header,kind,sill,top,livingSlider,entryDoor:kind==='door'&&z1===0};
+  return {segments,opening,panes,span,stiles,header,kind,sill,top,livingSlider,entryDoor:kind==='door'&&z1===0,finish:part.finish};
 }
 
 
@@ -177,7 +177,9 @@ export function createApartment(scene) {
     box(shell,(x1+x2)/2,top/2,(z1+z2)/2,x2-x1,top,z2-z1,P.trim));
   const wallModels=walls.map(wall=>makeWall(shell,wall));
   const entryOpening=wallModels.find(wall=>wall.entryDoor)?.opening;
+  const balconyOpenings=wallModels.filter(wall=>wall.finish==='balcony-front');
   let fittedEntryDoor=false;
+  let fittedBalconyFront=false;
   const layers=new Map();
   const mirrors=new Map();
   const roomPreviews=[];
@@ -189,6 +191,7 @@ export function createApartment(scene) {
     const {mode,room,showFurniture,showCabinetry}=settings;
     const interior=mode==='interior';
     if(entryOpening) entryOpening.visible=interior&&!fittedEntryDoor;
+    if(interior&&fittedBalconyFront) for(const wall of balconyOpenings) wall.opening.visible=false;
     const visibility={
       moveable:showFurniture,
       fixed:showCabinetry,
@@ -211,6 +214,7 @@ export function createApartment(scene) {
     fittings.traverse(node=>{
       if(node.userData.layer) layers.set(node.userData.layer,node);
       if(node.userData.entryDoor) fittedEntryDoor=true;
+      if(node.userData.balconyFront) fittedBalconyFront=true;
       if(node.userData.mirrorRoom) mirrorSurfaces.push(node);
       if(node.userData.lightingRoom) lightMounts.push(node);
       if(node.userData.roomPreview) {
@@ -223,7 +227,7 @@ export function createApartment(scene) {
       }
       if(node.isMesh) {
         const materials=Array.isArray(node.material)?node.material:[node.material];
-        node.castShadow=!node.userData.noShadow&&materials.every(material=>!material.transparent);
+        node.castShadow=Boolean(node.userData.shadowOpaque)||(!node.userData.noShadow&&materials.every(material=>!material.transparent));
         node.receiveShadow=!node.userData.roomPreview;
         for(const material of materials){
           if(material.transparent) material.depthWrite=false;
@@ -272,11 +276,12 @@ export function createApartment(scene) {
     const interior=mode==='interior';
     const cut=interior?height:mode==='plan'?.36:1.11;
     ceiling.visible=interior;
+    ceiling.castShadow=interior&&room==='balcony';
     syncFittings();
     bays.forEach(bay=>bay.material=showStructure?P.bay:P.trim);
     selections.forEach(mesh=>mesh.visible=!interior&&mesh.userData.room===room);
     for(const wall of wallModels) {
-      const {kind,segments,opening,panes,stiles,header,span,sill,livingSlider}=wall;
+      const {kind,segments,opening,panes,stiles,header,span,sill,livingSlider,finish}=wall;
       for(const {mesh,cap,low,high} of segments) {
         const above=Math.min(cut,high);
         mesh.visible=above>low;
@@ -292,6 +297,10 @@ export function createApartment(scene) {
       if(!opening) continue;
       if(kind==='door'||kind==='kitchen-track'){
         if(opening!==entryOpening) opening.visible=interior;
+        continue;
+      }
+      if(interior&&fittedBalconyFront&&finish==='balcony-front') {
+        opening.visible=false;
         continue;
       }
       const openingHeight=Math.min(span,(interior||kind==='rail'?height:cut+.19)-sill);

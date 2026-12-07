@@ -66,6 +66,8 @@ def make_material(name, recipe):
         image = nodes.new("ShaderNodeTexImage")
         image.image = bpy.data.images.load(str(MEDIA / recipe["image"]), check_existing=True)
         links.new(image.outputs["Color"], surface.inputs["Base Color"])
+        if recipe.get("imageAlpha"):
+            links.new(image.outputs["Alpha"], surface.inputs["Alpha"])
         if recipe.get("unlit"):
             emission = nodes.new("ShaderNodeEmission")
             links.new(image.outputs["Color"], emission.inputs["Color"])
@@ -106,7 +108,7 @@ def make_material(name, recipe):
         links.new(remap.outputs["Color"], surface.inputs["Base Color"])
         links.new(remap.outputs["Color"], surface.inputs["Emission Color"])
         links.new(remap.outputs["Alpha"], surface.inputs["Alpha"])
-    if recipe.get("opacity", 1) < 1 or recipe.get("washOpacity"):
+    if recipe.get("opacity", 1) < 1 or recipe.get("washOpacity") or recipe.get("imageAlpha"):
         material.surface_render_method = "BLENDED"
     return material
 
@@ -410,6 +412,8 @@ def insert_fitting(spec, room, layer, parent=None):
         obj = create_surface(collection, mount, name, spec["shape"], mat)
         if spec.get("noShadow"):
             obj["noShadow"] = True
+        if spec.get("shadowOpaque"):
+            obj["shadowOpaque"] = True
         if spec.get("mirror"):
             obj["mirrorRoom"] = spec["mirror"]
             obj["mirrorFinish"] = spec.get("mirrorFinish", "mirror")
@@ -438,6 +442,8 @@ def insert_fitting(spec, room, layer, parent=None):
     else:
         obj = add_object(collection, name, parent=mount)
     bind_transform(obj, spec)
+    if spec.get("balconyFront"):
+        obj["balconyFront"] = True
     if "areaLight" in spec:
         direction = Vector(xyz(lamp_spec["aim"])) - obj.location
         obj.rotation_mode = "QUATERNION"
@@ -513,6 +519,15 @@ for mount, spec in area_specs:
     data.specular_factor = spec.get("specular", 1)
     add_object(lights, mount.name + " · Blender 面光源", data, mount)
 
+sun = PLAN["balconySun"]
+sun_data = bpy.data.lights.new("阳台窗框投影日照", "SUN")
+sun_data.energy = sun["intensity"]
+sun_data.color = color("#fff2dc")
+sun_data.angle = .012
+sun_obj = add_object(lights, sun_data.name, sun_data)
+sun_obj.location = xyz(sun["position"])
+sun_obj.rotation_euler = (Vector(xyz(sun["target"])) - sun_obj.location).to_track_quat("-Z", "Y").to_euler()
+
 
 def stone_floor_uv(x, z):
     # Keep the same tile joints as the finish crosses the kitchen, hall, living room and balcony.
@@ -572,7 +587,7 @@ for number, data in enumerate(PLAN["walls"], start=1):
         data_mesh = box_mesh(mount.name, length + .01, top - bottom, data["thickness"], mat)
         segment = add_object(architecture, mount.name + " 墙段", data_mesh, mount)
         segment.location.z = (top + bottom) / 2
-    if kind in {"window", "balcony-upper", "rail"}:
+    if kind in {"window", "balcony-upper", "rail"} and data.get("finish") != "balcony-front":
         mat = materials["frostedGlass" if kind == "rail" else "frameGlass"]
         panel = add_object(architecture, "玻璃", box_mesh("玻璃", length, opening_top-sill, .014, mat), mount)
         panel.location.z = (opening_top + sill) / 2

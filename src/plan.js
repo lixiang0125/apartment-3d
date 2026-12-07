@@ -3,6 +3,7 @@ export const width = 11.60;
 export const depth = 10.60;
 export const height = 2.75;
 export const center = [5.65, 5.18];
+export const balconySun = {position:[3.17,16,13.8],target:[2.52,.18,10.48],intensity:4.45};
 
 const rect = (x1,z1,x2,z2) => [[x1,z1],[x2,z1],[x2,z2],[x1,z2]];
 export const outline = [
@@ -59,8 +60,8 @@ export const walls = [
   wall(5.0,5.51,5.0,8.80), wall(7.70,5.51,7.70,6.88), structure(7.70,6.88,7.70,9.58),
   structure(0,8.80,.31,8.80), wall(.31,8.80,.75,8.80),
   opening(.75,8.80,4.70,8.80,'sliding',.015,2.48), wall(4.70,8.80,5.0,8.80),
-  wall(0,8.80,0,10.48), {...opening(.38,10.48,4.74,10.48,'rail',.10,1.46),stops:[0,.32,.74,1]},
-  {...opening(.38,10.48,4.74,10.48,'balcony-upper',1.46,2.43),stops:[0,1]},
+  wall(0,8.80,0,10.48), {...opening(.38,10.48,4.74,10.48,'rail',.10,1.46),stops:[0,.23,.61,1],finish:'balcony-front'},
+  {...opening(.38,10.48,4.74,10.48,'balcony-upper',1.46,2.43),stops:[0,1],finish:'balcony-front'},
   wall(0,10.48,.38,10.48), wall(4.74,10.48,5.0,10.48),
   opening(5.0,9.60,5.0,10.48,'rail',.10,1.14),
   structure(5.10,8.80,5.10,9.60,.34), structure(7.70,8.80,7.70,9.60,.30),
@@ -119,8 +120,8 @@ export const viewpoints = {
     {id:'place-settings',label:'从厨房看桌面',video:25,eye:[1.291,2.700],eyeHeight:1.612,look:[2.922,3.745],lookHeight:1.114,fov:67,sourceFov:97.23,roll:2.20},
   ],
   balcony:[
-    {id:'armchair',label:'窗边单椅和边几',alt:18,eye:[1.34,7.95],eyeHeight:1.595,look:[2.30,9.80],lookHeight:1.19,fov:67,sourceFov:95},
-    {id:'glass',label:'看窗玻璃和山景',alt:19,eye:[1.06,9.04],eyeHeight:1.615,look:[2.10,10.51],lookHeight:1.46,fov:64,sourceFov:89},
+    {id:'armchair',label:'窗边单椅和边几',alt:18,eye:[1.032,8.12],eyeHeight:1.47,look:[2.10,10.876],lookHeight:.955,fov:67,roll:-1.91,sourceFov:110.98},
+    {id:'glass',label:'看窗玻璃和山景',alt:19,eye:[1.299,8.77],eyeHeight:1.432,look:[1.791,11.725],lookHeight:1.263,fov:78,roll:-.67,sourceFov:114.71},
   ],
   study:[
     {id:'bed',label:'飘窗与榻榻米',alt:39,eye:[7.068,4.29],eyeHeight:1.634,look:[8.108,2.643],lookHeight:1.178,roll:3.88,sourceFov:98.65},

@@ -287,12 +287,14 @@ def build_sofa():
 
 def build_chair():
     chair=asset("Living_Accent_Chair")
+    frame=material("MAT_阳台椅暖榉木","ad8b64",.49)
+    rounded_block(chair,"单椅前侧木围板",(0,-.274,.353),(.531,.037,.072),.012,frame)
     for side in (-1,1):
         x=side*.274
-        pipe(chair,"SM_单椅侧框",[(x,-.27,.02),(x,-.23,.50),(x,-.19,.56),(x,.23,.60),(x,.27,.41),(x,.30,.02)],.024,wood,False)
-        pipe(chair,"SM_编绳边框",[(x,-.21,.35),(x,.28,.34)],.016,wood,False)
-        pipe(chair,"SM_单椅带圆帽前腿",[(x,-.29,.012),(x,-.27,.623)],.025,wood,False)
-        cap=lathe(chair,"前柱球帽",[(.612,.013),(.623,.024),(.639,.027),(.658,.020),(.668,.009)],wood)
+        pipe(chair,"SM_单椅侧框",[(x,-.27,.02),(x,-.23,.50),(x,-.19,.56),(x,.23,.60),(x,.27,.41),(x,.30,.02)],.024,frame,False)
+        pipe(chair,"SM_编绳边框",[(x,-.21,.35),(x,.28,.34)],.016,frame,False)
+        pipe(chair,"SM_单椅带圆帽前腿",[(x,-.29,.012),(x,-.27,.623)],.025,frame,False)
+        cap=lathe(chair,"前柱球帽",[(.612,.013),(.623,.024),(.639,.027),(.658,.020),(.668,.009)],frame,sides=32)
         cap.location.x=x
         cap.location.y=-.268
         plush(chair,"卷形条纹扶手",(side*.245,-.027,.564),(.135,.515,.151),stripe,.51,
@@ -846,10 +848,13 @@ def build_sofa_wall_accessories():
 
 def build_living_accessories():
     side_table=asset("Balcony_Drink_Table")
-    lathe(side_table,"边几深色圆盘",[(0,.117),(.012,.127),(.026,.121)],wood_rim)
-    lathe(side_table,"奶油色球形底座",[(.019,.070),(.044,.102),(.072,.116),(.121,.113),(.168,.090),(.203,.054),(.216,.025)],ceramic)
-    lathe(side_table,"苗条桌柱",[(.190,.026),(.288,.022),(.485,.019),(.519,.034)],ceramic)
-    table_top(side_table,"薄圆形边几台面",.348,.325,.528,ceramic,wood_rim,True)
+    plinth=material("MAT_边几深棕拉丝托底","514236",.36)
+    plinth.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.54
+    beige=material("MAT_边几暖米色磨砂釉","bdae94",.53)
+    lathe(side_table,"边几深色圆盘",[(0,.117),(.012,.127),(.026,.121)],plinth,sides=40)
+    lathe(side_table,"奶油色球形底座",[(.019,.070),(.044,.102),(.072,.116),(.121,.113),(.168,.090),(.203,.054),(.216,.025)],beige,sides=48)
+    lathe(side_table,"苗条桌柱",[(.190,.026),(.288,.022),(.485,.019),(.519,.034)],beige,sides=36)
+    table_top(side_table,"薄椭圆边几台面",.349,.31,.528,table_finish,beige,True,.031)
     saucer=lathe(side_table,"石釉碟",[(.547,.047),(.550,.064),(.558,.062),(.562,.048)],ceramic)
     saucer.location.x=-.066
     cup=lathe(side_table,"暖白茶杯",[(.560,.038),(.568,.039),(.610,.047),(.622,.046),(.623,.041),(.580,.032),(.576,.010)],ivory_glaze)
@@ -873,6 +878,77 @@ def build_living_accessories():
         for col in range(0,len(points)-1,2):
             start,end=points[col:col+2]
             pipe(appliance,"下部网孔",[start,end],.00135,inset,False)
+
+
+def build_balcony_planter():
+    plant=asset("Balcony_Window_Plant")
+    pot=material("MAT_阳台米白色花盆","d1c7a9",.44)
+    soil=material("MAT_花盆深绿基质","5f6243",.91)
+    metal=material("MAT_花盆卷脚暗铜架","423a2c",.48)
+    stem=material("MAT_窗边木本盆栽树干","76674a",.87)
+    greens=[material("MAT_宽叶盆栽"+str(i),color,.65) for i,color in
+            enumerate(("829347","9ba44f","717b42","abb16c"))]
+    for leaf_mat in greens:
+        leaf_mat.use_backface_culling=False
+
+    lathe(plant,"磨砂白陶盆外壁与卷口",[(.105,.092),(.112,.112),(.148,.125),(.249,.141),
+                                      (.307,.146),(.321,.144),(.325,.137),(.317,.130),(.282,.129)],pot,sides=44)
+    lathe(plant,"盆内苔土",[(.283,.124),(.292,.132),(.299,.126)],soil,sides=36)
+    for index in range(3):
+        angle=2*pi*index/3
+        radial=Vector((cos(angle),sin(angle),0))
+        points=[]
+        for reach,height in [(.112,.116),(.139,.093),(.163,.046),(.181,.015),(.169,.008),(.156,.017),(.165,.030)]:
+            points.append(tuple(radial*reach+Vector((0,0,height))))
+        pipe(plant,"卷脚细金属花架",points,.0055,metal,False)
+    lathe(plant,"花架环状承托",[(.113,.121),(.12,.123),(.125,.117),(.118,.113),(.113,.121)],metal,sides=36)
+
+    leaf_vertices,leaf_faces,leaf_uv,leaf_slots=[],[],[],[]
+    def blade(base, end, width, palette):
+        direction=end-base
+        across=Vector((-direction.y,direction.x,.16)).normalized()
+        normal=direction.normalized().cross(across).normalized()
+        begin=len(leaf_vertices)
+        for row in range(8):
+            u=row/7
+            at=base+direction*u-normal*(.025*sin(pi*u))
+            span=width*(.045+.955*sin(pi*u))*(1.16-.42*u)
+            for column,v in enumerate((-1,-.46,0,.46,1)):
+                wave=.0018*sin(8*u+palette+v)
+                leaf_vertices.append(tuple(at+across*span*v+normal*(wave-.013*v*v*sin(pi*u))))
+                leaf_uv.append((u,column/4))
+        for row in range(7):
+            for col in range(4):
+                index=begin+row*5+col
+                leaf_faces.append((index,index+1,index+6,index+5))
+                leaf_slots.append((palette+int(col==0))%4)
+
+    growth=[
+        ((-.018,.017,.30),(-.07,.018,.82),(-.124,.017,1.24)),
+        ((.023,.014,.30),(.067,.045,.75),(.144,.06,1.38)),
+        ((.042,-.029,.30),(.119,-.018,.65),(.203,-.076,.97)),
+    ]
+    for branch,guide in enumerate(growth):
+        bottom,center,top=map(Vector,guide)
+        pipe(plant,"细分叉主枝",guide,.0055,stem,False)
+        for i in range(7):
+            angle=branch*1.29+i*2.21
+            spread=.048+(i%4)*.015
+            anchor=center.lerp(top,i/7)
+            radial=Vector((cos(angle),sin(angle),.12*sin(i+branch)))
+            joint=anchor+radial*spread
+            pipe(plant,"木本叶柄",[anchor,joint],.0018,stem,False)
+            blade(joint,joint+radial*(.105+.017*(i%4))+Vector((0,0,.043)),.037+.004*(i%4),
+                  (i+branch)%4)
+    rng=np.random.default_rng(1806)
+    for i in range(58):
+        angle=i*2.40
+        radial=Vector((cos(angle),sin(angle),0))
+        radius=rng.uniform(.025,.112)
+        base=radial*radius+Vector((0,0,.29))
+        end=base+radial*rng.uniform(.021,.066)+Vector((0,0,rng.uniform(.044,.146)))
+        blade(base,end,.0044+rng.uniform(0,.004),i%4)
+    mesh(plant,"SM_显脉阔叶与盆面小叶",leaf_vertices,leaf_faces,leaf_uv,greens,leaf_slots)
 
 
 def build_secondary_rug():
@@ -1537,6 +1613,7 @@ build_tables()
 build_dining()
 build_sofa_wall_accessories()
 build_living_accessories()
+build_balcony_planter()
 build_coffee_display()
 build_secondary_rug()
 build_small_bedrooms()
@@ -1544,7 +1621,6 @@ build_bedroom_details()
 build_entry_sculpture()
 build_wet_room_details()
 build_kitchen_details()
-adopt_asset("potted_plant_01","Potted_Plant",14000)
 adopt_asset("potted_plant_04","Small_Plant",8000)
 adopt_asset("tea_set_01","Tea_Set",7500)
 
@@ -1568,7 +1644,7 @@ bpy.ops.export_scene.gltf(filepath=str(MEDIA/"furnishings.glb"),export_format="G
 # Place the library items separately in the editable .blend, after exporting with local origins.
 for name, xy in {
     "Living_Sofa":(0,0), "Living_Accent_Chair":(2.1,0), "Living_Rug":(0,3.1),
-    "Primary_Duvet":(3.4,2.9), "Potted_Plant":(3.1,0), "Small_Plant":(4.0,0), "Tea_Set":(4.8,0),
+    "Primary_Duvet":(3.4,2.9), "Balcony_Window_Plant":(3.1,0), "Small_Plant":(4.0,0), "Tea_Set":(4.8,0),
     "Main_Coffee_Table":(3.8,-2), "Small_Coffee_Table":(2.7,-2), "Dining_Table":(.1,-2.8),
     "Dining_Horseshoe_Chair":(.1,-3.8), "Dining_Banquette":(.1,-1.7), "Pebble_Ottoman":(2.0,-2),
     "Dining_Pendant":(4.7,-2), "Dining_Tabletop_Display":(1.5,-4.05), "Secondary_Desk_Chair":(2.6,-3.1), "Secondary_Bowl_Sconce":(5.4,-2.7),

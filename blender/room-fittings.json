@@ -259,6 +259,16 @@
     "opacity": 0.11,
     "twoSided": true
   },
+  "balconyAluminum": {"color":"#33302d","roughness":0.34,"metalness":0.62,"coat":0.18},
+  "balconySill": {"color":"#574c42","roughness":0.42,"metalness":0.56},
+  "balconyClearGlass": {"color":"#b8cbcd","roughness":0.075,"opacity":0.09,"coat":0.52,"twoSided":true},
+  "balconyFrostedGlass": {
+    "color":"#aac0b2","image":"balcony-frosted-from-video.jpg","roughness":0.44,
+    "opacity":0.88,"metalness":0.06,"coat":0.25,"emission":0.43,"twoSided":true
+  },
+  "balconyCeiling": {"color":"#c1baa6","roughness":0.85,"emission":0.075},
+  "balconyGlassStamp": {"color":"#444c48","image":"balcony-glass-mark-from-video.png","imageAlpha":true,"roughness":0.55},
+  "balconySunnyView": {"color":"#ffffff","image":"balcony-sunny-view-from-video.jpg","unlit":true},
   "bathJoinery": {
     "color": "#a49078",
     "roughness": 0.36,
@@ -431,7 +441,6 @@
     {"children":[
       {"position":[2.66,0.011,7.12],"asset":"Living_Rug"},
       {"position":[4.27,0,7.04],"rotation":[0,-0.70711,0,0.70711],"asset":"Living_Sofa","name":"三段弧形软包沙发"},
-      {"position":[2.24,0,9.12],"rotation":[0,0.98545,0,0.16997],"asset":"Living_Accent_Chair","name":"浅木框条纹单椅"},
       {"position":[2.52,0,6.93],"rotation":[0,0.65592,0,0.75483],"asset":"Main_Coffee_Table"},
       {"position":[1.96,0,7.18],"asset":"Small_Coffee_Table"},
       {"position":[2.17,0,6.12],"rotation":[0,0.16425,0,0.98642],"asset":"Pebble_Ottoman"},
@@ -579,31 +588,51 @@
         {"asset":"Living_Sofa_Floor_Lamp"},
         {"position":[-0.156,1.271,-0.061],"light":{"color":"#ffd3a0","power":1.65,"range":2.23}}
       ]},
-      {"position":[3.78,0,9.6],"scale":[0.77,0.77,0.77],"asset":"Potted_Plant","height":1.24},
-      {"position":[3.18,0,9.66],"rotation":[0,0.9921,0,0.12546],"children":[
-        {"position":[-0.242,0.71,0.055],"rotation":[-0.05486,-0.00357,-0.06486,0.99638],"shape":["box",0.035,1.45,0.037,0.005],"material":"oak"},
-        {"position":[0.242,0.71,0.055],"rotation":[-0.05486,0.00357,0.06486,0.99638],"shape":["box",0.035,1.45,0.037,0.005],"material":"oak"},
-        {"position":[0,0.675,-0.19],"rotation":[0.20112,0,0,0.97957],"shape":["box",0.034,1.39,0.043,0.004],"material":"walnut"},
-        {"position":[0,0.718,0.139],"shape":["box",0.502,0.03,0.095,0.006],"material":"oak"},
-        {"position":[0,1.227,0.072],"shape":["box",0.265,0.034,0.044,0.005],"material":"oak"},
-        {"position":[0,0.973,0.077],"shape":["box",0.023,0.598,0.024,0.004],"material":"walnut"},
-        {"position":[0,0.955,0.117],"rotation":[-0.05996,0,0,0.9982],"children":[
-          {"shape":["box",0.46,0.43,0.026,0.008],"material":"walnut"},
-          {"position":[0,0,0.015],"shape":["plane",0.3956,0.3784],"material":"easel-art.jpg","noShadow":true}
-        ]}
-      ]},
-      {"name":"球底陶面边几与茶杯","position":[1.65,0,9.18],"asset":"Balcony_Drink_Table"},
       {"name":"书架旁的白色柱状空气设备","position":[4.39,0,8.682],"rotation":[0,-0.70711,0,0.70711],"asset":"Living_Floor_Tower"}
     ]}
   ]},
   {"name":"balcony","layer":"fixed","children":[
+    {"layer":"moveable","position":[2.02,0,9.23],"rotation":[0,-0.99079,0,0.13538],"asset":"Living_Accent_Chair","name":"浅木框条纹单椅"},
+    {"name":"白陶盆细脚花架及窗边木本绿植","position":[3.67,0,9.77],"scale":[0.95,0.95,0.95],"asset":"Balcony_Window_Plant","layer":"moveable"},
+    {"name":"阳台木画架与实拍画心","layer":"moveable","position":[3.02,0,9.66],"rotation":[0,-0.98545,0,0.16997],"children":[
+      {"position":[-0.242,0.71,0.055],"rotation":[-0.05486,-0.00357,-0.06486,0.99638],"shape":["box",0.035,1.45,0.037,0.005],"material":"oak"},
+      {"position":[0.242,0.71,0.055],"rotation":[-0.05486,0.00357,0.06486,0.99638],"shape":["box",0.035,1.45,0.037,0.005],"material":"oak"},
+      {"position":[0,0.675,-0.19],"rotation":[0.20112,0,0,0.97957],"shape":["box",0.034,1.39,0.043,0.004],"material":"walnut"},
+      {"position":[0,0.718,0.139],"shape":["box",0.502,0.03,0.095,0.006],"material":"oak"},
+      {"position":[0,1.227,0.072],"shape":["box",0.265,0.034,0.044,0.005],"material":"oak"},
+      {"position":[0,0.973,0.077],"shape":["box",0.023,0.598,0.024,0.004],"material":"walnut"},
+      {"position":[0,0.955,0.117],"rotation":[-0.05996,0,0,0.9982],"children":[
+        {"shape":["box",0.46,0.43,0.026,0.008],"material":"walnut"},
+        {"position":[0,0,0.015],"shape":["plane",0.3956,0.3784],"material":"easel-art.jpg","noShadow":true}
+      ]}
+    ]},
+    {"name":"球底陶面边几与茶杯","layer":"moveable","position":[1.38,0,9.165],"asset":"Balcony_Drink_Table"},
+    {"name":"阳台南向整体封窗","position":[2.56,0,10.48],"layer":"interior","balconyFront":true,"children":[
+      {"name":"深铜色加宽窗台座","position":[0,0.084,-0.049],"shape":["box",4.36,0.15,0.199,0.003],"material":"balconySill"},
+      {"name":"玻璃压条底槽","position":[0,0.159,-0.007],"shape":["box",4.329,0.031,0.086,0.002],"material":"balconyAluminum"},
+      {"name":"上下玻璃中横梁","position":[0,1.453,-0.008],"shape":["box",4.36,0.071,0.104,0.003],"material":"balconyAluminum"},
+      {"name":"中框内侧窄收口","position":[0,1.416,-0.06],"shape":["box",4.342,0.012,0.009,0.001],"material":"balconySill"},
+      {"name":"封窗上双道黑框","position":[0,2.428,0.002],"shape":["box",4.36,0.075,0.098,0.003],"material":"balconyAluminum"},
+      {"position":[0,2.398,-0.052],"shape":["box",4.35,0.011,0.01,0.001],"material":"balconySill"},
+      {"name":"上段连续透明玻璃","position":[0,1.922,0.014],"shape":["box",4.294,0.878,0.012,0],"material":"balconyClearGlass","noShadow":true},
+      {"name":"下段西侧磨砂玻璃","position":[-1.679,0.798,0.008],"shape":["box",0.977,1.237,0.016,0],"material":"balconyFrostedGlass","shadowOpaque":true},
+      {"name":"下段中间磨砂玻璃","position":[-0.349,0.798,0.008],"shape":["box",1.631,1.237,0.016,0],"material":"balconyFrostedGlass","shadowOpaque":true},
+      {"name":"下段东侧磨砂玻璃","position":[1.33,0.798,0.008],"shape":["box",1.675,1.237,0.016,0],"material":"balconyFrostedGlass","shadowOpaque":true},
+      {"name":"下玻璃竖中梃","position":[-1.177,0.798,-0.001],"shape":["box",0.026,1.266,0.061,0.002],"material":"balconyAluminum"},
+      {"name":"下玻璃竖中梃","position":[0.48,0.798,-0.001],"shape":["box",0.027,1.266,0.061,0.002],"material":"balconyAluminum"},
+      {"position":[-2.166,1.288,0.002],"shape":["box",0.034,2.29,0.09,0.002],"material":"balconyAluminum"},
+      {"position":[2.166,1.288,0.002],"shape":["box",0.034,2.29,0.09,0.002],"material":"balconyAluminum"},
+      {"position":[-1.62,1.293,-0.001],"rotation":[0,1,0,0],"shape":["plane",0.156,0.035],"material":"balconyGlassStamp","noShadow":true},
+      {"position":[-0.19,1.293,-0.001],"rotation":[0,1,0,0],"shape":["plane",0.156,0.035],"material":"balconyGlassStamp","noShadow":true},
+      {"position":[1.52,1.293,-0.001],"rotation":[0,1,0,0],"shape":["plane",0.156,0.035],"material":"balconyGlassStamp","noShadow":true}
+    ]},
     {"name":"阳台西侧无拉手高柜","position":[0.092,0,9.59],"rotation":[0,0.70711,0,0.70711],"children":[
-      {"name":"高柜柜身","position":[0,1.217,0.077],"shape":["box",1.501,2.426,0.196,0.006],"material":"foyerJoinery"},
-      {"name":"暗色柜脚踢线","position":[0,0.046,0.188],"shape":["box",1.513,0.093,0.024,0.006],"material":"hardware"},
-      {"name":"灰米色通顶柜门","position":[-0.504,1.255,0.193],"shape":["box",0.491,2.313,0.036,0.006],"material":"foyerJoinery"},
-      {"name":"灰米色通顶柜门","position":[0,1.255,0.193],"shape":["box",0.491,2.313,0.036,0.006],"material":"foyerJoinery"},
-      {"name":"灰米色通顶柜门","position":[0.504,1.255,0.193],"shape":["box",0.491,2.313,0.036,0.006],"material":"foyerJoinery"},
-      {"name":"窄边收口","position":[0.759,1.219,0.114],"shape":["box",0.039,2.431,0.215,0.006],"material":"foyerJoinery"}
+      {"name":"高柜柜身","position":[0,1.345,0.100],"shape":["box",1.501,2.682,0.244,0.006],"material":"foyerJoinery"},
+      {"name":"暗色柜脚踢线","position":[0,0.046,0.226],"shape":["box",1.513,0.093,0.024,0.006],"material":"hardware"},
+      {"name":"灰米色通顶柜门","position":[-0.504,1.391,0.235],"shape":["box",0.491,2.584,0.036,0.006],"material":"foyerJoinery"},
+      {"name":"灰米色通顶柜门","position":[0,1.391,0.235],"shape":["box",0.491,2.584,0.036,0.006],"material":"foyerJoinery"},
+      {"name":"灰米色通顶柜门","position":[0.504,1.391,0.235],"shape":["box",0.491,2.584,0.036,0.006],"material":"foyerJoinery"},
+      {"name":"窄边收口","position":[0.759,1.347,0.139],"shape":["box",0.039,2.69,0.263,0.006],"material":"foyerJoinery"}
     ]}
   ]},
   {"name":"dining","layer":"moveable","children":[
@@ -1416,6 +1445,21 @@
     {"name":"棉边编织浴垫与交叉带拖鞋","room":"suite","position":[10.38,0.017,4.16],"asset":"Bathroom_Mat_And_Sandals"}
   ]},
   {"name":"finishes","layer":"interior","children":[
+    {"name":"阳台平顶及封窗暖色收边","room":"balcony","children":[
+      {"position":[2.56,2.534,9.634],"rotation":[0.70711,0,0,0.70711],
+       "shape":["plane",4.35,1.661],"material":"balconyCeiling","noShadow":true},
+      {"position":[2.56,2.494,10.421],"shape":["box",4.35,0.063,0.037,0.002],"material":"balconyCeiling","noShadow":true},
+      {"position":[2.56,2.48,10.397],"rotation":[0,1,0,0],"shape":["plane",4.293,0.077],"material":"Cove wash","noShadow":true},
+      {"position":[1.306,2.53,9.476],"shape":["cylinder",0.036,0.036,0.009],"material":"balconySill","noShadow":true},
+      {"position":[1.306,2.524,9.476],"shape":["cylinder",0.022,0.022,0.005],"material":"trim","noShadow":true},
+      {"position":[3.994,2.53,9.463],"shape":["cylinder",0.036,0.036,0.009],"material":"balconySill","noShadow":true},
+      {"position":[3.994,2.524,9.463],"shape":["cylinder",0.022,0.022,0.005],"material":"trim","noShadow":true}
+    ]},
+    {"name":"阳台晴天实拍山景","room":"balcony","roomPreview":"balcony","position":[7.02,7.164,28.8],
+      "rotation":[0,1,0,0],"shape":["plane",42.08,11.67],"material":"balconySunnyView","noShadow":true},
+    {"name":"封窗过滤的冷色漫射日光","room":"balcony","position":[2.6,1.58,10.393],"areaLight":{
+      "size":[4.01,1.19],"color":"#d5edf8","aim":[2.58,0.34,8.64],"watts":165,"intensity":1.17
+    }},
     {"name":"客厅方向透入玄关的光","room":"entry","position":[1.88,2.04,5.61],"areaLight":{
       "size":[1.65,1.56],"color":"#c8dfeb","aim":[0.86,0.91,1.16],"watts":101,"intensity":1.35
     }},
@@ -1691,9 +1735,6 @@
     {"position":[4.99,2.63,3.57],"light":{"color":"#ffe0b6","power":0.8,"range":3}},
     {"position":[10.69,2.63,4.5],"light":{"color":"#ffe0b6","power":0.8,"range":3}},
     {"position":[10.83,2.63,3.55],"light":{"color":"#ffe0b6","power":0.8,"range":3}},
-    {"position":[0.45,0,10.3],"children":[
-      {"position":[0,1.235,0],"shape":["curtain",0.34,2.42,0],"material":"curtain"}
-    ]},
     {"position":[4.53,0,10.3],"children":[
       {"position":[0,1.235,0],"shape":["curtain",0.41,2.42,0],"material":"curtain"}
     ]},
