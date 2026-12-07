@@ -7,7 +7,8 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createApartment } from './model.js';
-import { center, inside, outline, roomById, rooms, viewpoints, cameraApproaches } from './plan.js';
+import { center, inside, outline, roomById, rooms, viewpoints } from './plan.js';
+import { walkStep } from './navigation.js';
 
 function createStoneReflection() {
   const stoneShapes=rooms.filter(room=>room.floor==='stone'||room.floor==='deck').map(room=>
@@ -381,18 +382,8 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     invalidate();
   }
   function moveInside(dx,dz) {
-    const currentRoom=roomById[state.room];
     const camera=interior.position;
-    const shapes=[currentRoom.shape];
-    if(['living','dining','balcony'].includes(currentRoom.id))
-      shapes.push(roomById.living.shape,roomById.dining.shape,roomById.balcony.shape);
-    if(currentRoom.id==='hall') shapes.push(roomById.dining.shape);
-    const approach=cameraApproaches[currentRoom.id];
-    if(approach) shapes.push(approach);
-    const valid=(x,z)=>[[x-.17,z],[x+.17,z],[x,z-.17],[x,z+.17]]
-      .every(point=>shapes.some(shape=>inside(point,shape)));
-    if(valid(camera.x+dx,camera.z)) camera.x+=dx;
-    if(valid(camera.x,camera.z+dz)) camera.z+=dz;
+    [camera.x,camera.z]=walkStep(camera.x,camera.z,dx,dz);
   }
   function changeLook(dx,dy) {
     angles.y-=dx;

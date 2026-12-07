@@ -140,16 +140,3 @@ export const viewpoints = {
   ],
 
 };
-
-
-// Camera starts can use the adjoining floor at open doorways and the kitchen opening.
-export const cameraApproaches = {
-  entry: rect(.55,-.51,1.70,.33),
-  kitchen: rect(.56,.83,2.21,2.61),
-  dining: rect(.53,2.04,1.69,2.69),
-  bath: rect(4.72,4.01,5.53,5.22),
-  suite: rect(9.07,4.56,10.08,5.55),
-  primary: rect(7.33,4.47,8.14,5.44),
-  study: rect(6.48,4.08,7.42,4.61),
-  bed: rect(6.66,5.02,7.58,5.79),
-};

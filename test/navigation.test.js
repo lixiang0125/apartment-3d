@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { walkStep } from '../src/navigation.js';
+import { viewpoints } from '../src/plan.js';
+
+function walk(from, to) {
+  const [dx, dz] = to.map((value, axis) => (value - from[axis]) / 100);
+  let position = from;
+  for (let step = 0; step < 100; step++) {
+    position = walkStep(...position, dx, dz);
+  }
+  return position;
+}
+
+const passages = [
+  ['entry and dining room', [1.2, 2.25], [1.2, 3.25]],
+  ['entry and kitchen', [1.25, 1.7], [2.46, 1.7]],
+  ['kitchen and dining room', [2.55, 2.20], [2.55, 3.34]],
+  ['dining room and living room', [1.4, 4.83], [1.4, 6.30]],
+  ['living room and balcony', [2.70, 8.17], [2.70, 9.30]],
+  ['dining room and hallway', [3.10, 4.93], [4.88, 4.93]],
+  ['hallway and common bathroom', [5.14, 4.9], [5.14, 3.75]],
+  ['hallway and study', [7.04, 4.95], [7.04, 3.68]],
+  ['hallway and secondary bedroom', [7.09, 4.96], [7.09, 6.04]],
+  ['hallway and primary bedroom', [7.10, 4.95], [8.56, 4.95]],
+  ['primary bedroom and ensuite', [9.071, 4.88], [10.56, 4.88]],
+  ['entry camera approach and entry', [1.12, -.24], [1.12, .72]],
+];
+
+for (const [name, first, second] of passages) {
+  test(`walk both ways between ${name}`, () => {
+    for (const [from, to] of [[first, second], [second, first]]) {
+      const [x, z] = walk(from, to);
+      assert.ok(Math.hypot(x - to[0], z - to[1]) < .001, JSON.stringify({from, to, x, z}));
+    }
+  });
+}
+
+test('walls, glazing, and open door leaves still limit movement', () => {
+  assert.ok(walk([3.25, 3.56], [4.27, 3.56])[0] < 3.7);
+  assert.ok(walk([2.7, 9.95], [2.7, 10.7])[1] < 10.3);
+  assert.ok(walk([6.57, 4.91], [6.57, 3.8])[1] > 4.1);
+});
+
+test('a diagonal movement can slide along a wall', () => {
+  const [x, z] = walkStep(.29, 6.45, -.04, .04);
+  assert.equal(x, .29);
+  assert.ok(z > 6.45);
+});
+
+test('every calibrated camera can take a step', () => {
+  const steps = [[.04, 0], [-.04, 0], [0, .04], [0, -.04]];
+  for (const [room, shots] of Object.entries(viewpoints)) {
+    for (const {id, eye: [x, z]} of shots) {
+      assert.ok(steps.some(([dx, dz]) => {
+        const [nextX, nextZ] = walkStep(x, z, dx, dz);
+        return x !== nextX || z !== nextZ;
+      }), `${room}/${id}`);
+    }
+  }
+});
