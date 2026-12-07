@@ -5,8 +5,49 @@ import landscape from './media/view-from-video.jpg';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createApartment } from './model.js';
-import { center, inside, outline, roomById, viewpoints, cameraApproaches } from './plan.js';
+import { center, inside, outline, roomById, rooms, viewpoints, cameraApproaches } from './plan.js';
+
+function createStoneReflection() {
+  const stoneShapes=rooms.filter(room=>room.floor==='stone'||room.floor==='deck').map(room=>
+    new T.ShapeGeometry(new T.Shape(room.shape.map(([x,z])=>new T.Vector2(x,-z)))));
+  const geometry=mergeGeometries(stoneShapes);
+  for(const shape of stoneShapes) shape.dispose();
+  const shader=Reflector.ReflectorShader;
+  const floor=new Reflector(geometry,{
+    clipBias:.0015,
+    textureWidth:640,
+    textureHeight:640,
+    multisample:2,
+    shader:{
+      ...shader,
+      vertexShader:shader.vertexShader
+        .replace('varying vec4 vUv;', 'varying vec4 vUv; varying vec3 vFloorPosition;')
+        .replace('vUv = textureMatrix', 'vFloorPosition = (modelMatrix * vec4(position, 1.0)).xyz; vUv = textureMatrix'),
+      fragmentShader:shader.fragmentShader
+        .replace('varying vec4 vUv;', 'varying vec4 vUv; varying vec3 vFloorPosition;')
+        .replace('vec4 base = texture2DProj( tDiffuse, vUv );', `
+          vec2 uv = vUv.xy / vUv.w;
+          float facing = abs(normalize(cameraPosition - vFloorPosition).y);
+          float blur = mix(0.0033, 0.009, facing);
+          vec3 base = 0.56 * texture2D(tDiffuse, uv).rgb;
+          base += 0.11 * texture2D(tDiffuse, uv + vec2(blur,0.0)).rgb;
+          base += 0.11 * texture2D(tDiffuse, uv - vec2(blur,0.0)).rgb;
+          base += 0.11 * texture2D(tDiffuse, uv + vec2(0.0,blur)).rgb;
+          base += 0.11 * texture2D(tDiffuse, uv - vec2(0.0,blur)).rgb;
+          float fresnel = 0.035 + 0.29 * pow(1.0 - facing, 3.1);
+        `)
+        .replace('vec4( blendOverlay( base.rgb, color ), 1.0 )','vec4(base, fresnel)'),
+    },
+  });
+  floor.position.y=.0098;
+  floor.rotation.x=-Math.PI/2;
+  floor.material.transparent=true;
+  floor.material.depthWrite=false;
+  floor.visible=false;
+  return floor;
+}
 
 export function startViewer({element, onPick, onMeasure, onFrame}) {
   const renderer = new T.WebGLRenderer({antialias:true,alpha:false});
@@ -83,28 +124,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     element.dataset.assets='fallback';
     console.error(error);
   });
-  const reflectionShader=Reflector.ReflectorShader;
-  const floorReflection=new Reflector(new T.PlaneGeometry(4.76,6.04),{
-    clipBias:.002,
-    textureWidth:512,
-    textureHeight:512,
-    shader:{
-      ...reflectionShader,
-      fragmentShader:reflectionShader.fragmentShader.replace(
-        'vec4 base = texture2DProj( tDiffuse, vUv );',
-        `vec2 uv = vUv.xy / vUv.w;
-          vec4 base = 0.40 * texture2D( tDiffuse, uv );
-          base += 0.15 * texture2D( tDiffuse, uv + vec2(0.007,0.0) );
-          base += 0.15 * texture2D( tDiffuse, uv - vec2(0.007,0.0) );
-          base += 0.15 * texture2D( tDiffuse, uv + vec2(0.0,0.007) );
-          base += 0.15 * texture2D( tDiffuse, uv - vec2(0.0,0.007) );`
-      ).replace('vec4( blendOverlay( base.rgb, color ), 1.0 )','vec4( base.rgb, 0.21 )'),
-    },
-  });
-  floorReflection.position.set(2.44,.011,7.40);
-  floorReflection.rotation.x=-Math.PI/2;
-  floorReflection.material.transparent=true;
-  floorReflection.material.depthWrite=false;
+  const floorReflection=createStoneReflection();
   scene.add(floorReflection);
   const exterior=new T.OrthographicCamera(-8,8,8,-8,.03,105);
   const interior=new T.PerspectiveCamera(65,1,.035,55);
@@ -257,12 +277,14 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     backdrop.visible=!indoors;
     panorama.visible=indoors&&next.room!=='primary';
     panorama.position.y=next.room==='primary'||next.room==='bed'?3.12:4.28;
-    floorReflection.visible=indoors&&['living','dining','balcony'].includes(next.room);
+    const floor=roomById[next.room]?.floor;
+    floorReflection.visible=indoors&&(floor==='stone'||floor==='deck');
     const bedroom=indoors&&roomById[next.room]?.floor==='bedroom';
     const study=indoors&&next.room==='study';
     const secondary=indoors&&next.room==='bed';
     const warmInterior=indoors&&['entry','kitchen','hall','bath','suite'].includes(next.room);
     const warmPhoto=indoors&&next.compareAspect&&next.room==='living'&&(!next.shot||next.shot==='forward');
+    const wallPhoto=indoors&&next.compareAspect&&next.room==='living'&&next.shot==='wall';
     renderer.toneMappingExposure=bedroom?.73:warmInterior?.82:warmPhoto?.70:1.05;
     ambient.color.set(bedroom?'#f4e6d4':warmInterior?'#f9e8d6':warmPhoto?'#ffd9b6':'#f5f3ed');
     ambient.intensity=bedroom?.77:warmInterior?1.00:warmPhoto?.93:indoors?1.24:1.35;
@@ -284,6 +306,14 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       sun.intensity=.51;
       fill.intensity=.29;
       scene.environmentIntensity=.25;
+    }
+    if(wallPhoto) {
+      renderer.toneMappingExposure=.83;
+      ambient.color.set('#efebe1');
+      ambient.intensity=.88;
+      sun.intensity=.75;
+      fill.intensity=.37;
+      scene.environmentIntensity=.32;
     }
     if(indoors&&next.room==='dining') {
       renderer.toneMappingExposure=next.shot==='place-settings'?.91:.73;

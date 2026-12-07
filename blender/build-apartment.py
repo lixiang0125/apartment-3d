@@ -70,6 +70,11 @@ def make_material(name, recipe):
             emission = nodes.new("ShaderNodeEmission")
             links.new(image.outputs["Color"], emission.inputs["Color"])
             links.new(emission.outputs["Emission"], nodes.get("Material Output").inputs["Surface"])
+    if recipe.get("roughnessMap"):
+        roughness = nodes.new("ShaderNodeTexImage")
+        roughness.image = bpy.data.images.load(str(MEDIA / recipe["roughnessMap"]), check_existing=True)
+        roughness.image.colorspace_settings.name = "Non-Color"
+        links.new(roughness.outputs["Color"], surface.inputs["Roughness"])
     if recipe.get("normal"):
         image = nodes.new("ShaderNodeTexImage")
         image.image = bpy.data.images.load(str(MEDIA / recipe["normal"]), check_existing=True)
@@ -108,8 +113,10 @@ def make_material(name, recipe):
 
 materials = {name: make_material(name, recipe) for name, recipe in SURVEY["materials"].items()}
 materials["mirrorSurface"] = make_material("镜面", {"color": "#e5ded4", "roughness": .08, "metalness": 1})
-materials["floorStone"] = make_material("客餐厅与阳台石材", {
-    "color": "#ffffff", "image": "stone-from-video.jpg", "roughness": .39,
+materials["floorStone"] = make_material("客餐厅与阳台实拍灰褐石材", {
+    "color": "#746d65", "image": "public-stone-floor.jpg",
+    "roughness": .29, "roughnessMap": "public-stone-roughness.jpg",
+    "normal": "public-stone-normal.png", "normalStrength": .21, "coat": .12,
 })
 materials["floorBedroom"] = make_material("卧室地面", {
     "color": "#766859", "normal": "fabric_pattern_07-nor_gl.jpg", "normalStrength": .12, "roughness": .84,
@@ -444,10 +451,15 @@ for mount, spec in area_specs:
     add_object(lights, mount.name + " · Blender 面光源", data, mount)
 
 
-def polygon(collection, name, points, elevation, mat):
+def stone_floor_uv(x, z):
+    # Keep the same tile joints as the finish crosses the kitchen, hall, living room and balcony.
+    return ((x + .52) / 8.52, 1 - (z + .14) / 10.8)
+
+
+def polygon(collection, name, points, elevation, mat, coords=None):
     vertices = [(x, -z, elevation) for x, z in points]
     surface = surface_mesh(name, vertices, [tuple(range(len(vertices) - 1, -1, -1))], mat,
-                           coords=[(x * .63, -z * .48) for x, z in points])
+                           coords=coords if coords else [(x * .63, -z * .48) for x, z in points])
     return add_object(collection, name, surface)
 
 
@@ -461,7 +473,8 @@ for room in PLAN["rooms"]:
         "stone": "floorStone", "deck": "floorStone", "bedroom": "floorBedroom", "tile": "floorTile",
     }[room["floor"]]
     mat = {"study": "studyFloor", "bed": "secondaryFloor", "primary": "primaryFloor"}.get(room["id"], common_floor)
-    floor = polygon(floors, room["name"] + "地面", room["shape"], .007, materials[mat])
+    coords = [stone_floor_uv(x, z) for x, z in room["shape"]] if mat == "floorStone" else None
+    floor = polygon(floors, room["name"] + "地面", room["shape"], .007, materials[mat], coords)
     floor.parent = floor_root
     floor["roomSurface"] = room["id"]
     floor["noShadow"] = True
