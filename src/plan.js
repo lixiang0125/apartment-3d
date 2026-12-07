@@ -18,7 +18,7 @@ export const rooms = [
   { id:'hall', name:'卧室过道', icon:'door-open', floor:'stone', shape:rect(3.70,4.39,7.69,5.49), label:[5.73,4.91], eye:[3.62,4.96], look:[8.53,4.93], note:'沿石材地面依次经过公卫和多功能房。过道尽端的入门朝向与主卧、主卫相连。' },
   { id:'living', name:'客厅', icon:'couch', floor:'stone', shape:rect(-.01,5.49,4.89,8.80), label:[2.37,7.16], eye:[1.78,4.04], look:[3.21,8.84], frame:30, note:'图示客厅开间 5.0 米，石材地面连到阳台。可对照沙发、双茶几、背景墙和发光矮柜。' },
   { id:'balcony', name:'阳台', icon:'sun', floor:'stone', shape:rect(.10,8.80,4.89,10.48), label:[2.44,9.68], eye:[2.63,9.16], look:[2.63,11.30], frame:41, note:'图示进深 1.8 米。样板间石材与客厅相接，玻璃上段透明，下段磨砂。' },
-  { id:'study', name:'多功能房', icon:'desk', floor:'bedroom', shape:rect(5.81,1.81,9.60,4.29), label:[7.82,3.00], eye:[7.15,4.02], look:[8.23,2.17], frame:53, note:'平面图为多功能房，视频称阳光房。东墙靠床头，床尾朝书桌，西侧为带挂杆和下柜的开放衣帽区。' },
+  { id:'study', name:'多功能房', icon:'desk', floor:'bedroom', shape:rect(5.81,1.81,9.60,4.29), label:[7.82,3.00], eye:[7.15,4.02], look:[8.23,2.17], frame:53, note:'榻榻米连着北侧飘窗，床头靠窗对面的南墙，床尾朝窗。窗边是悬挑书桌，西侧是带挂杆和下柜的开放衣帽区。' },
   { id:'bed', name:'次卧', icon:'bed', floor:'bedroom', shape:rect(5.10,5.58,7.60,8.68), label:[6.32,7.30], eye:[6.91,5.88], look:[6.23,8.81], frame:57, note:'卧榻占据南窗凹位，西侧连续书桌和书架，床前留出绘画区和入门通道。' },
   { id:'primary', name:'主卧', icon:'bed', floor:'bedroom', shape:[[7.79,4.44],[9.69,4.44],[9.69,5.56],[10.67,5.56],[10.67,5.88],[11.53,5.88],[11.53,9.48],[7.79,9.48]], label:[9.45,7.63], eye:[8.71,6.34], look:[10.17,8.48], frame:82, note:'主卧床头靠西墙。转角窗的东段是玻璃展示柜，南段是软垫坐榻。入口旁有开放挂衣区。' },
   { id:'bath', name:'公卫', icon:'bathtub', floor:'tile', shape:rect(3.91,1.81,5.59,4.29), label:[4.77,3.22], eye:[5.23,4.08], look:[4.51,1.82], frame:49, note:'台盆和坐便沿西墙，黑框玻璃在淋浴区前，窗下和侧墙保留给淋浴。' },
@@ -123,7 +123,8 @@ export const viewpoints = {
     {id:'glass',label:'看窗玻璃和山景',alt:19,eye:[1.06,9.04],eyeHeight:1.615,look:[2.10,10.51],lookHeight:1.46,fov:64,sourceFov:89},
   ],
   study:[
-    {id:'bed',label:'地台和床',alt:39,eye:[7.068,4.29],eyeHeight:1.634,look:[8.108,2.643],lookHeight:1.178,roll:3.88,sourceFov:98.65},
+    {id:'bed',label:'飘窗与榻榻米',alt:39,eye:[7.068,4.29],eyeHeight:1.634,look:[8.108,2.643],lookHeight:1.178,roll:3.88,sourceFov:98.65},
+    {id:'headboard',label:'从窗边看床头',reference:false,eye:[7.48,2.752],eyeHeight:1.52,look:[8.87,3.538],lookHeight:.70,fov:67},
     {id:'storage',label:'挂衣区与书桌',alt:38,eye:[7.13,3.72],eyeHeight:1.45,look:[6.74,2.46],lookHeight:1.13,roll:.45,sourceFov:105},
   ],
   bed:[

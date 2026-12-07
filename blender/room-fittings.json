@@ -269,7 +269,6 @@
   "studyShadeHem": {"color":"#aba38e","roughness":0.9,"opacity":0.46,"twoSided":true},
   "studyCeiling": {"color":"#c5c3b8","roughness":0.92,"emission":0.055,"twoSided":true},
   "studyStraw": {"color":"#948167","image":"study-straw-from-video.jpg","roughness":0.83,"normal":"fabric_pattern_07-nor_gl.jpg","normalStrength":0.23},
-  "studyBedCloth": {"color":"#d9c7b3","image":"study-bed-fabric-from-video.jpg","roughness":0.88,"normal":"fabric_pattern_07-nor_gl.jpg","normalStrength":0.16},
   "studyFloor": {"color":"#6e5e4f","image":"study-floor-from-video.jpg","roughness":0.88},
   "studyLampEdge": {"color":"#f7c998","roughness":0.83,"emission":1.1},
   "studyBlueGlazing": {"color":"#6ab6d7","roughness":0.54,"opacity":0.95,"emission":0.81,"twoSided":true},
@@ -967,12 +966,14 @@
   ]},
   {"name":"study","layer":"moveable","children":[
     {"layer":"fixed","children":[
-      {"name":"地台内缩踢脚","position":[8.675,0.068,3.052],"shape":["box",1.81,0.119,1.466,0.012],"material":"studyJoinery"},
-      {"name":"地台实拍暖木饰面","position":[8.665,0.149,3.052],"shape":["box",1.86,0.062,1.53,0.012],"material":"studyPlatform"},
-      {"name":"地台下藏暖色灯带","position":[7.759,0.113,3.052],"shape":["box",0.011,0.014,1.45,0.003],"material":"studyLampEdge"},
-      {"position":[8.68,0.113,3.791],"shape":["box",1.82,0.014,0.017,0.003],"material":"studyLampEdge"},
-      {"position":[9.577,0.652,3.074],"shape":["box",0.04,0.59,1.4,0.019],"material":"wallFabric"},
-      {"position":[9.548,0.956,3.074],"shape":["box",0.015,0.023,1.36,0.003],"material":"glow"},
+      {"name":"与飘窗连成一体的榻榻米地台","children":[
+        {"name":"榻榻米内缩踢脚","position":[8.872,0.058,3.352],"shape":["box",1.427,0.102,1.73,0.01],"material":"studyJoinery"},
+        {"name":"榻榻米暖木立面","position":[8.851,0.217,3.352],"shape":["box",1.477,0.268,1.746,0.009],"material":"studyJoinery"},
+        {"name":"飘窗与榻榻米连续暖木台面","position":[8.84,0.379,3.013],"shape":["box",1.52,0.046,2.424,0.01],"material":"studyPlatform"},
+        {"name":"榻榻米走道侧内藏暖色灯带","position":[8.121,0.099,3.354],"shape":["box",0.012,0.012,1.703,0.003],"material":"studyLampEdge"},
+        {"name":"窗对面南墙榻榻米床头软包","position":[8.846,0.678,4.218],"shape":["box",1.48,0.537,0.053,0.016],"material":"wallFabric"},
+        {"name":"榻榻米床头上缘暖光","position":[8.846,0.95,4.203],"shape":["box",1.445,0.016,0.011,0.003],"material":"glow"}
+      ]},
       {"name":"窗下实拍暖木书桌","position":[7.09,0,2.30],"children":[
         {"position":[0,0.758,0],"shape":["box",1.92,0.036,0.655,0.011],"material":"studyDesktop"},
         {"position":[0,0.682,0.015],"shape":["box",1.89,0.093,0.625,0.007],"material":"studyJoinery"},
@@ -989,14 +990,7 @@
         {"name":"窗下插座","position":[0.05,0.332,0.287],"shape":["box",0.144,0.047,0.01,0.003],"material":"hardware"}
       ]}
     ]},
-    {"name":"地台床、米色床品和细条纹床尾毯","position":[8.74,0,3.08],"rotation":[0,-0.70711,0,0.70711],"children":[
-      {"position":[0,0.268,-0.113],"shape":["box",1.39,0.175,1.56,0.022],"material":"studyJoinery"},
-      {"position":[0,0.488,-0.127],"shape":["box",1.31,0.269,1.56,0.046],"material":"studyBedCloth"},
-      {"position":[0,0.61,-0.279],"shape":["box",1.333,0.057,1.295,0.025],"material":"studyBedCloth"},
-      {"asset":"Study_Throw"},
-      {"position":[-0.23,0.715,-0.724],"rotation":[0,0,-0.07194,0.99741],"shape":["box",0.44,0.16,0.355,0.068],"material":"studyBedCloth"},
-      {"position":[0.22,0.715,-0.724],"rotation":[0,0,0.06595,0.99782],"shape":["box",0.44,0.16,0.355,0.068],"material":"studyBedCloth"}
-    ]},
+    {"name":"南墙床头至北面飘窗的榻榻米床铺","position":[8.846,0,3.205],"asset":"Study_Tatami_Bedding"},
     {"name":"书桌前半圆软面旋转凳","position":[7.01,0,2.91],"rotation":[0,0.987,0,0.1607],"asset":"Study_Swivel_Stool"},
     {"name":"人头形摆件、小镜和器皿","position":[7.58,0.778,2.213],"asset":"Study_Desk_Display"},
     {"position":[7.28,0.797,2.104],"shape":["box",0.186,0.04,0.133,0.008],"material":"clay"},
@@ -1050,7 +1044,7 @@
         {"position":[0,0.218,0.003],"scale":[1,1,0.86],"shape":["cylinder",0.078,0.102,0.068],"material":"studyStraw"}
       ]}
     ]},
-    {"name":"靠床圆边桌与绳饰灯","position":[7.96,0,3.977],"children":[
+    {"name":"榻榻米床头旁圆边桌与绳饰灯","position":[7.803,0,3.961],"children":[
       {"position":[0,0.224,0],"shape":["cylinder",0.191,0.161,0.439],"material":"trim"},
       {"position":[0,0.463,0],"shape":["cylinder",0.22,0.212,0.051],"material":"ivory"},
       {"position":[0.01,0.489,-0.085],"asset":"Study_Beaded_Lamp"},
@@ -1631,6 +1625,7 @@
     {"name":"多功能房北窗透射天光","room":"study","position":[8.12,1.63,1.94],"areaLight":{"size":[2.72,1.29],"color":"#b8dafa","aim":[8.12,0.69,3.05],"watts":123,"intensity":0.66,"webShadow":[4.4,55,4.1]}},
     {"name":"多功能房东窗透射天光","room":"study","position":[9.54,1.64,2.32],"areaLight":{"size":[1.04,1.38],"color":"#d3ebff","aim":[7.91,1.03,2.51],"watts":45,"intensity":0.83}},
     {"name":"多功能房窗帘上方暖光","room":"study","position":[8.032,2.422,1.942],"areaLight":{"size":[3.02,0.12],"color":"#ffcb94","aim":[8.032,2.61,2.5],"watts":21,"intensity":2.9}},
+    {"name":"多功能房榻榻米沿走道地光","room":"study","layer":"interior-fixed","position":[8.108,0.094,3.354],"areaLight":{"size":[1.67,0.035],"color":"#ffd0a0","aim":[7.83,0.013,3.354],"watts":4.4,"intensity":1.75}},
     {"name":"多功能房衣柜层板暖光","room":"study","layer":"interior-fixed","position":[6.321,2.309,3.207],"areaLight":{"size":[1.51,0.045],"color":"#ffe1b0","aim":[6.69,1.2,3.207],"watts":19,"intensity":3.6}},
     {"name":"多功能房衣柜内缩踢脚暖光","room":"study","layer":"interior-fixed","position":[6.308,0.103,3.207],"areaLight":{"size":[1.53,0.036],"color":"#ffc58a","aim":[6.562,0.003,3.207],"watts":4.8,"intensity":2.1}},
     {"name":"主卧中部哑光吊顶","room":"primary","position":[9.55,2.746,7.20],"rotation":[0.70711,0,0,0.70711],"shape":["plane",3.31,3.15],"material":"primaryCeiling","noShadow":true},

@@ -125,6 +125,7 @@ function currentSource() {
   if(!room) return null;
   const list=viewpoints[room.id]??[];
   const shot=list.find(item=>item.id===state.shot)??list[0];
+  if(shot?.reference===false) return null;
   if(shot?.photo) {
     const {image,label}=photos[shot.photo];
     return {image,label,tab:'extra',key:shot.photo,stamp:'',aspect:4/3};

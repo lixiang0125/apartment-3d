@@ -766,10 +766,21 @@ def build_small_bedrooms():
     for x in (-.132,.139):
         plush(animal,"深棕刺绣小眼睛",(x,-.4,.156),(.021,.012,.018),wood,.82,1.27,segments=(12,18))
     plush(animal,"绒布鼻尖",(.006,-.448,.092),(.064,.022,.026),sand,.66,segments=(12,18))
-    study=asset("Study_Throw")
+    study=asset("Study_Tatami_Bedding")
+    bedding=photo_surface("MAT_多功能房榻榻米实拍米色床布","study-bed-fabric-from-video.jpg",.89,True)
+    rounded_block(study,"榻榻米薄床垫",(0,.006,.468),(1.383,1.972,.148),.044,bedding)
+    rounded_block(study,"榻榻米薄被面",(0,.095,.547),(1.398,1.753,.052),.023,bedding)
+    for i,x in enumerate((-.326,.326)):
+        plush(study,"榻榻米靠南墙枕套",(x,-.777,.612),(.56,.339,.159),bedding,.39,i*2.7,
+              tilts=(.22,0,(i-.5)*.14),piping=True,segments=(16,24))
     runner=photo_surface("MAT_多功能房实拍细条纹织物","study-runner-from-video.jpg",.91,True)
     runner.node_tree.nodes.get("Principled BSDF").inputs["Sheen Weight"].default_value=.22
-    drape(study,"多功能房实拍细条纹床尾毯",-.301,.92,.79,-.779,.655,.45,runner,edge=-.651,wave_scale=1.23)
+    throw=asset("榻榻米靠飘窗床尾毯")
+    throw.parent=study
+    throw.location.y=.535
+    throw.rotation_euler.z=pi/2
+    drape(throw,"多功能房实拍细条纹床尾毯",0,.67,-.676,.827,.602,.196,runner,
+          edge=.695,wave_scale=.81)
     child=asset("Secondary_Daybed_Throw")
     dotted=photo_surface("MAT_次卧实拍点线流苏织物","secondary-dotted-throw.jpg",.91)
     rust=photo_surface("MAT_次卧实拍砖红床旗","secondary-red-runner.jpg",.91,True)
@@ -1133,7 +1144,7 @@ for name, xy in {
     "Dining_Horseshoe_Chair":(.1,-3.8), "Dining_Banquette":(.1,-1.7), "Pebble_Ottoman":(2.0,-2),
     "Dining_Pendant":(4.7,-2), "Secondary_Desk_Chair":(2.6,-3.1), "Secondary_Bowl_Sconce":(5.4,-2.7),
     "Secondary_Stitched_Rug":(9.8,-3.4),
-    "Secondary_Animal_Ottoman":(4.1,-3.7), "Study_Throw":(6.1,-1), "Secondary_Daybed_Throw":(7.4,-1),
+    "Secondary_Animal_Ottoman":(4.1,-3.7), "Study_Tatami_Bedding":(6.1,-1), "Secondary_Daybed_Throw":(7.4,-1),
     "Study_Beaded_Lamp":(8.5,-.8), "Secondary_Daybed_Pillows":(6.9,-1.8),
     "Study_Swivel_Stool":(8.6,-1.75), "Study_Desk_Display":(9.25,-2.55),
     "Bedroom_Jacket":(6.0,1.3), "Bedroom_Hanging_Bag":(6.8,1.3), "Secondary_Ukulele":(7.6,1.3),

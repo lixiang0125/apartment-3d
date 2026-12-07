@@ -2,7 +2,7 @@
 
 用支持 WebGL 2 的浏览器打开 `户型导览.html`。Three.js、家具、材质、户型图节选以及两段视频和照片的参考画面已打包在 HTML 中，可离线使用。
 
-[Blender 客厅渲染](previews/blender-living.jpg) · [客厅实拍对照](previews/living-camera-comparison.png) · [电视背景墙实拍对照](previews/tv-wall-comparison.png) · [多功能房 00:39 同机位对照](previews/study-camera-comparison.png) · [主卧同机位对照](previews/primary-room-comparison.jpg) · [三个卧室的镜头对照](previews/bedroom-camera-comparison.jpg) · [玄关、厨房及两卫的镜头对照](previews/entry-kitchen-bath-comparison.jpg)
+[Blender 客厅渲染](previews/blender-living.jpg) · [客厅实拍对照](previews/living-camera-comparison.png) · [电视背景墙实拍对照](previews/tv-wall-comparison.png) · [多功能房榻榻米](previews/study-tatami-headboard.jpg) · [多功能房 00:39 同机位对照](previews/study-camera-comparison.png) · [主卧同机位对照](previews/primary-room-comparison.jpg) · [三个卧室的镜头对照](previews/bedroom-camera-comparison.jpg) · [玄关、厨房及两卫的镜头对照](previews/entry-kitchen-bath-comparison.jpg)
 
 - 默认进入客厅室内视角。可以从房间列表切换到其他空间和卧室过道。玄关、厨房、客餐厅、阳台、三个卧室和两间卫生间有可对照原片的室内机位。
 - 「镜头对照」会把当前 3D 场景和原片并排显示。可以拖动旋转或转头，滚轮缩放，室内按 WASD 移动。轴测和俯视可看全屋布局。
@@ -18,7 +18,7 @@
 | 餐厅、卧室过道 | 原视频 0:25、补充视频 0:22–0:30 和图纸。餐桌长边沿东侧墙，板脚餐桌靠圆背长凳，两把厚腿布艺餐椅在通道侧。过道尽端的主卧门向东开启。 |
 | 客厅、阳台 | 原视频 0:30–0:44，补充视频 0:16–0:25 和 HEIC 实拍。弧形沙发、落地灯、白色柱状空气设备、双茶几、软脚凳、异形地毯、窗边条纹椅、球底边几、画架和玻璃栏板。客厅石材地面连到阳台。 |
 | 电视背景墙 | IMG_7195.JPG。石纹取自实拍局部，按照片重算石材面和柜体长度，再布置书槽、图画、竖灯与两侧通顶护墙。 |
-| 多功能房 | 补充视频 0:37–0:39。东侧地台、床和垂绳罩床边灯，西侧带灯挂衣柜，北窗下悬挑书桌和半圆软凳。木饰面、床布、窗帘和地面纹理由 0:39 的可见局部取样。床尾毯沿原片条纹和垂褶建模，并在书桌台面下建出内退暗槽。窗光、帘上灯带和衣柜灯分别布置。[00:38 挂衣区同机位对照](previews/study-wardrobe-comparison.png) |
+| 多功能房 | 依据用户补充，床头靠北侧飘窗对面的南墙，床尾朝北，薄床垫铺在与飘窗相连的榻榻米地台上。补充视频 0:37–0:39 用于核对暖木饰面、床尾毯、悬挑书桌、半圆软凳与西墙开放衣柜。[窗边回看床头](previews/study-tatami-headboard.jpg) · [00:38 挂衣区同机位对照](previews/study-wardrobe-comparison.png) |
 | 次卧 | 补充视频 0:41–0:44 和原视频 0:59–1:00。南窗卧榻、米白点线流苏毯和砖红床旗、台阶灯带和四个储物格。西墙绘画桌上摆有三瓶静物画，书架旁放着提花椅、软凳、浅色琴和一叠画册。地毯沿补充视频的地面投影重画双线和绕圈，遮挡处按可见线迹补齐。[卧榻与绘画区对照](previews/secondary-room-comparison.jpg) |
 | 主卧 | 原视频 1:22、1:29 和补充视频 0:46–1:03。按 0:52 分别建模床侧的深棕铺巾和奶油色针织披毯，按 0:54–0:56 做展柜压纹玻璃、窄拉手和三联插座，按 0:57–0:58 做南窗软包、葡萄红披毯、床头板和蘑菇灯。木饰面、床品、软包和玻璃材质取样自视频可见部分。 |
 | 公卫、主卫 | 补充视频 0:31–0:34、1:04–1:06 和原视频 1:05–1:09。台盆和坐便分别布于公卫西墙、主卫东墙，两间淋浴都靠北窗。重建镜面柜门、黑色开放格、玻璃隔断及卫浴配件。 |
