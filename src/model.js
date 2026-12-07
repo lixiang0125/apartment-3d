@@ -121,7 +121,7 @@ function makeWall(parent,part) {
       span = top-sill;
     }
   }
-  return {segments,opening,panes,span,stiles,header,kind,sill,top,livingSlider};
+  return {segments,opening,panes,span,stiles,header,kind,sill,top,livingSlider,entryDoor:kind==='door'&&z1===0};
 }
 
 
@@ -176,6 +176,8 @@ export function createApartment(scene) {
   const bays=structuralBays.map(([x1,z1,x2,z2,top])=>
     box(shell,(x1+x2)/2,top/2,(z1+z2)/2,x2-x1,top,z2-z1,P.trim));
   const wallModels=walls.map(wall=>makeWall(shell,wall));
+  const entryOpening=wallModels.find(wall=>wall.entryDoor)?.opening;
+  let fittedEntryDoor=false;
   const layers=new Map();
   const mirrors=new Map();
   const roomPreviews=[];
@@ -186,6 +188,7 @@ export function createApartment(scene) {
     if(!settings) return;
     const {mode,room,showFurniture,showCabinetry}=settings;
     const interior=mode==='interior';
+    if(entryOpening) entryOpening.visible=interior&&!fittedEntryDoor;
     const visibility={
       moveable:showFurniture,
       fixed:showCabinetry,
@@ -207,6 +210,7 @@ export function createApartment(scene) {
     const lightMounts=[];
     fittings.traverse(node=>{
       if(node.userData.layer) layers.set(node.userData.layer,node);
+      if(node.userData.entryDoor) fittedEntryDoor=true;
       if(node.userData.mirrorRoom) mirrorSurfaces.push(node);
       if(node.userData.lightingRoom) lightMounts.push(node);
       if(node.userData.roomPreview) {
@@ -287,7 +291,7 @@ export function createApartment(scene) {
       }
       if(!opening) continue;
       if(kind==='door'||kind==='kitchen-track'){
-        opening.visible=interior;
+        if(opening!==entryOpening) opening.visible=interior;
         continue;
       }
       const openingHeight=Math.min(span,(interior||kind==='rail'?height:cut+.19)-sill);

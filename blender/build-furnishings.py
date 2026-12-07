@@ -1252,6 +1252,39 @@ def build_cover():
     drape(blanket,"床侧原片针织纹搭毯",.107,.99,.863,-1.133,.663,.552,knitted,edge=-.96,wave_scale=.78)
 
 
+def build_entry_sculpture():
+    sculpture=asset("Entry_Reading_Figure")
+    plaster=material("MAT_玄关暖白石膏摆件","dacfba",.82)
+    shadow=material("MAT_摆件浅纤维书脊","b3a590",.88,True)
+    vertices,uv,faces=[],[],[]
+    sides=24
+    # Follow the cast outside edge around to the inside of the open torso.
+    rings=[
+        (.083,.076,-.031,.081),(.089,.081,-.020,.081),(.091,.081,.018,.081),
+        (.084,.074,.030,.081),(.060,.057,.035,.080),(.050,.049,.028,.080),
+        (.047,.046,.011,.080),(.049,.047,-.025,.080),(.057,.053,-.035,.080),
+    ]
+    for radius_x,radius_z,depth,center_z in rings:
+        for i in range(sides):
+            angle=i*2*pi/sides
+            x=copysign(abs(cos(angle))**.49,cos(angle))*radius_x
+            z=center_z+copysign(abs(sin(angle))**.50,sin(angle))*radius_z
+            vertices.append((x,depth,z))
+            uv.append((.5+x/.182,z/.162))
+    for ring in range(len(rings)):
+        for i in range(sides):
+            following=(i+1)%sides
+            after=(ring+1)%len(rings)
+            faces.append((ring*sides+i,after*sides+i,after*sides+following,ring*sides+following))
+    mesh(sculpture,"SM_带内腔的坐姿石膏躯干",vertices,faces,uv,plaster)
+    head=lathe(sculpture,"不对称斜切头像",[(.139,.012),(.151,.021),(.169,.025),(.192,.032),
+                                         (.222,.036),(.235,.027),(.241,.007)],plaster,ratio=.59,sides=18)
+    head.location=(.018,-.024,0)
+    head.rotation_euler.y=.095
+    volume=rounded_block(sculpture,"内腔竖置书形",(-.016,.015,.065),(.021,.025,.090),.004,shadow)
+    volume.rotation_euler.y=.11
+
+
 def build_wet_room_details():
     porcelain=material("MAT_坐便器暖白釉面","dedbd1",.29)
     seam_grey=material("MAT_缓降座盖暗缝","858078",.55)
@@ -1508,6 +1541,7 @@ build_coffee_display()
 build_secondary_rug()
 build_small_bedrooms()
 build_bedroom_details()
+build_entry_sculpture()
 build_wet_room_details()
 build_kitchen_details()
 adopt_asset("potted_plant_01","Potted_Plant",14000)
@@ -1547,6 +1581,7 @@ for name, xy in {
     "Primary_Bay_Seat":(10.35,-2), "Primary_Mushroom_Lamp":(7.9,-3.6),
     "Bathroom_Toilet":(6.3,2.7), "Kitchen_Lidded_Pot":(7.3,2.7),
     "Bathroom_Window_Blind":(4.2,3.15), "Bathroom_Mat_And_Sandals":(4.9,3.15),
+    "Entry_Reading_Figure":(5.57,3.61),
     "Kitchen_Gas_Hob":(8,2.9), "Kitchen_Mixer_Tap":(8.9,2.9),
     "Kitchen_Soap_Pump":(9.08,2.9), "Kitchen_Venetian_Blind":(10.1,2.8),
     "Kitchen_Countertop_Flowers":(8.28,3.42),

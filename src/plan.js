@@ -12,7 +12,7 @@ export const outline = [
 ];
 
 export const rooms = [
-  { id:'entry', name:'玄关', icon:'door', floor:'stone', shape:[[-.01,.10],[1.70,.10],[1.70,2.67],[.47,2.67],[.47,2.93],[-.29,2.93],[-.29,1.91],[-.01,1.91]], label:[.92,1.45], eye:[1.14,.49], look:[1.31,5.05], frame:10, note:'入户门向内开，西侧是通顶鞋柜和石材开放格，可从门口或柜前看。' },
+ { id:'entry', name:'玄关', icon:'door', floor:'stone', shape:[[-.01,.10],[1.70,.10],[1.70,2.67],[.47,2.67],[.47,2.93],[-.29,2.93],[-.29,1.91],[-.01,1.91]], label:[.92,1.45], eye:[1.14,.49], look:[1.31,5.05], frame:10, note:'入户门向内开。石材开放格靠近门口，通顶柜沿西墙延伸到餐厅方向。' },
   { id:'kitchen', name:'厨房', icon:'cooking-pot', floor:'stone', shape:rect(1.70,.10,3.70,2.67), label:[2.77,1.30], eye:[1.98,2.35], look:[2.99,.43], frame:17, note:'U 形台面沿北、东、南布置，灶具靠北墙，水槽在东窗下，朝餐厅的一侧是石材半岛。' },
   { id:'dining', name:'餐厅', icon:'fork-knife', floor:'stone', shape:[[.47,2.67],[3.70,2.67],[3.70,5.49],[-.01,5.49],[-.01,4.42],[.47,4.42]], label:[2.42,3.74], eye:[2.47,5.33], look:[2.69,3.43], frame:14, note:'餐桌长边顺着墙，长凳贴东侧墙，两把布艺餐椅在通道一侧。' },
   { id:'hall', name:'卧室过道', icon:'door-open', floor:'stone', shape:rect(3.70,4.39,7.69,5.49), label:[5.73,4.91], eye:[3.62,4.96], look:[8.53,4.93], note:'沿石材地面依次经过公卫和多功能房。过道尽端的入门朝向与主卧、主卫相连。' },
@@ -91,8 +91,8 @@ export function inside(point, shape) {
 // Camera starts are aligned by matching the major edges in the source images.
 export const viewpoints = {
   entry:[
-    {id:'front',label:'从入户门看',alt:7,eye:[1.25,-.21],eyeHeight:1.555,look:[1.77,6.36],lookHeight:.87,sourceFov:83},
-    {id:'niche',label:'看玄关柜',video:11,eye:[1.36,1.47],eyeHeight:1.55,look:[.41,2.74],lookHeight:1.57,sourceFov:77},
+    {id:'front',label:'从入户门看',alt:7,eye:[1.064,-.09],eyeHeight:1.441,look:[1.232,2.834],lookHeight:.789,roll:2.89,sourceFov:94.66},
+    {id:'niche',label:'看玄关柜',video:11,eye:[1.398,.027],eyeHeight:1.585,look:[-.55,2.251],lookHeight:1.078,roll:-2.11,sourceFov:89.23},
   ],
   kitchen:[
     {id:'worktop',label:'灶台与窗下水槽',alt:10,eye:[.75,2.259],eyeHeight:1.588,look:[2.514,1.439],lookHeight:1.124,roll:.45,sourceFov:82.63},

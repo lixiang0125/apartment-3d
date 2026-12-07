@@ -449,6 +449,48 @@ def insert_fitting(spec, room, layer, parent=None):
     return obj
 
 
+def install_entry_door(architectural_mount, width, opening_top, hinge_side, swing):
+    collection, room = get_room_group("interior", "entry")
+    frame = add_object(collection, "入户门及原位门套", parent=room)
+    frame.location = architectural_mount.location
+    frame.rotation_euler = architectural_mount.rotation_euler
+    frame["entryDoor"] = True
+
+    def piece(parent, name, center, dimensions, bevel, finish):
+        return insert_fitting({
+            "name": name, "position": center, "shape": ["box", *dimensions, bevel],
+            "material": finish,
+        }, "entry", "interior", parent)
+
+    for side in (-1, 1):
+        edge = side * (width/2 - .023)
+        piece(frame, "深棕门套竖框", (edge, opening_top/2, 0), (.046, opening_top, .146), .004, "entryDoorTrim")
+        piece(frame, "门框内侧密封条", (edge - side*.019, opening_top/2, -.047),
+              (.008, opening_top - .035, .012), .002, "entryLockHardware")
+    piece(frame, "门套上框", (0, opening_top - .019, 0), (width, .042, .147), .004, "entryDoorTrim")
+    piece(frame, "门槛压条", (0, .014, -.009), (width - .072, .013, .083), .003, "entryDoorTrim")
+
+    pivot = add_object(collection, "入户门轴", parent=frame)
+    pivot.location.x = hinge_side * (width/2 - .034)
+    pivot.rotation_euler.z = swing
+    leaf_width, leaf_height = width - .07, opening_top - .057
+    piece(pivot, "深棕饰面实拍门扇", (-hinge_side*leaf_width/2, leaf_height/2+.017, 0),
+          (leaf_width, leaf_height, .048), .005, "entryDoorVeneer")
+    piece(pivot, "门扇锁舌侧金属边", (-hinge_side*(leaf_width-.006), leaf_height/2+.017, 0),
+          (.009, leaf_height-.018, .048), .002, "entryDoorTrim")
+    edge = -hinge_side * (leaf_width-.065)
+    for side in (-1, 1):
+        piece(pivot, "智能锁低反光金属面板", (edge, 1.122, side*.034),
+              (.060, .322, .024), .007, "entryLockHardware")
+        piece(pivot, "上部黑色触控窗", (edge, 1.222, side*.048),
+              (.046, .099, .004), .001, "entryLockGlass")
+        for y in (1.013, 1.154):
+            piece(pivot, "拉手连接座", (edge+hinge_side*.008, y, side*.054),
+                  (.031, .018, .034), .004, "entryLockHardware")
+        piece(pivot, "离板式竖向拉手", (edge+hinge_side*.008, 1.085, side*.074),
+              (.026, .172, .021), .005, "entryLockHardware")
+
+
 area_specs = []
 for room in SURVEY["rooms"]:
     layer = room.get("layer", "moveable")
@@ -542,6 +584,9 @@ for number, data in enumerate(PLAN["walls"], start=1):
             stile = add_object(architecture, "竖框", box_mesh("竖框", .024, opening_top - sill, .045, materials["hardware"]), mount)
             stile.location = ((unit - .5) * length, 0, panel.location.z)
     if kind == "door":
+        if z1 == 0:
+            install_entry_door(mount, length, opening_top, data["hinge"], data["angle"])
+            continue
         for side in (-1, 1):
             post = add_object(architecture, "门套竖边", box_mesh("门套", .041, opening_top, .148, materials["walnut"]), mount)
             post.location = (side * (length / 2 - .021), 0, opening_top / 2)
