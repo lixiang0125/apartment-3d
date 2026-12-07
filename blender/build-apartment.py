@@ -472,6 +472,8 @@ def insert_fitting(spec, room, layer, parent=None):
             obj["mirrorFinish"] = spec.get("mirrorFinish", "mirror")
         if spec.get("roomPreview"):
             obj["roomPreview"] = spec["roomPreview"]
+        if "renderOrder" in spec:
+            obj["renderOrder"] = spec["renderOrder"]
     elif "areaLight" in spec:
         lamp_spec = spec["areaLight"]
         obj = add_object(collection, name, parent=mount)
@@ -497,8 +499,8 @@ def insert_fitting(spec, room, layer, parent=None):
     bind_transform(obj, spec)
     if spec.get("balconyFront"):
         obj["balconyFront"] = True
-    if spec.get("secondaryWindow"):
-        obj["secondaryWindow"] = True
+    if spec.get("windowFinish"):
+        obj["windowFinish"] = spec["windowFinish"]
     if spec.get("hideForShot"):
         obj["hideForShot"] = spec["hideForShot"]
         obj["shotRoom"] = room
@@ -624,6 +626,7 @@ for i, (x1, z1, x2, z2, top) in enumerate(PLAN["structuralBays"], start=1):
     bay = add_object(architecture, name, box_mesh(name, x2 - x1, top, z2 - z1, materials["trim"]))
     bay.location = ((x1 + x2) / 2, -(z1 + z2) / 2, top / 2)
 
+fitted_windows = {"balcony-front", "secondary-window", "study-window"}
 for number, data in enumerate(PLAN["walls"], start=1):
     x1, x2, z1, z2 = (data[k] for k in ("x1", "x2", "z1", "z2"))
     kind = data["kind"]
@@ -645,7 +648,7 @@ for number, data in enumerate(PLAN["walls"], start=1):
         data_mesh = box_mesh(mount.name, length + .01, top - bottom, data["thickness"], mat)
         segment = add_object(architecture, mount.name + " 墙段", data_mesh, mount)
         segment.location.z = (top + bottom) / 2
-    if kind in {"window", "balcony-upper", "rail"} and data.get("finish") not in {"balcony-front", "secondary-window"}:
+    if kind in {"window", "balcony-upper", "rail"} and data.get("finish") not in fitted_windows:
         mat = materials["frostedGlass" if kind == "rail" else "frameGlass"]
         panel = add_object(architecture, "玻璃", box_mesh("玻璃", length, opening_top-sill, .014, mat), mount)
         panel.location.z = (opening_top + sill) / 2

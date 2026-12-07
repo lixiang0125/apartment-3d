@@ -1218,8 +1218,8 @@ def build_small_bedrooms():
     throw.parent=study
     throw.location.y=.535
     throw.rotation_euler.z=pi/2
-    drape(throw,"多功能房实拍细条纹床尾毯",0,.67,-.676,.827,.602,.196,runner,
-          edge=.695,wave_scale=.81)
+    drape(throw,"多功能房实拍细条纹床尾毯",0,.69,-.676,.854,.620,.220,runner,
+          edge=.700,wave_scale=1.16)
     child=asset("Secondary_Daybed_Throw")
     dotted=photo_surface("MAT_次卧实拍点线流苏织物","secondary-dotted-throw.jpg",.91)
     rust=photo_surface("MAT_次卧实拍砖红床旗","secondary-red-runner.jpg",.91,True)
@@ -1236,31 +1236,49 @@ def build_small_bedrooms():
 
     lamp=asset("Study_Beaded_Lamp")
     base=material("MAT_多功能房灯座哑光陶瓷","b4a18b",.55)
-    lamp_fabric=material("MAT_多功能房灯罩透光亚麻","e4d5b5",.86,True)
+    lamp_fabric=material("MAT_多功能房灯罩透光亚麻","e4d0ac",.86,True)
     surface=lamp_fabric.node_tree.nodes.get("Principled BSDF")
-    surface.inputs["Emission Color"].default_value=(*rgb("ffe4b2"),1)
-    surface.inputs["Emission Strength"].default_value=.8
-    lathe(lamp,"灯具陶瓷底座",[(0,.092),(.025,.101),(.145,.082),(.171,.061),(.195,.037),(.255,.022)],base)
-    lathe(lamp,"收腰米色织物灯罩",[(.205,.181),(.214,.182),(.289,.156),(.451,.128),(.468,.128)],lamp_fabric)
-    for height,radius in ((.213,.182),(.466,.128)):
-        pipe(lamp,"灯罩滚边",[(radius*cos(i*pi/24),radius*sin(i*pi/24),height) for i in range(48)],.003,wood)
-    for i in range(6):
-        points=[]
-        for j in range(15):
-            t=j/14
-            angle=(i+t)*pi/3
-            z=.464-.154*sin(t*pi)
-            radius=.135+(.464-z)*.22
-            points.append((radius*cos(angle),radius*sin(angle),z))
-        pipe(lamp,"灯罩垂弧绳饰",points,.0028,wood_rim,False)
+    surface.inputs["Emission Color"].default_value=(*rgb("ffe5bd"),1)
+    surface.inputs["Emission Strength"].default_value=.97
+    lathe(lamp,"灯具陶瓷底座",[(0,.077),(.011,.083),(.095,.079),(.124,.067),(.146,.036),(.204,.023)],base,sides=40)
+    profile=[(.152,.154),(.171,.163),(.205,.163),(.242,.150),
+             (.308,.129),(.380,.120),(.431,.124),(.448,.130)]
+    lathe(lamp,"收腰米色织物灯罩",profile,lamp_fabric,sides=44)
+    for height,radius in ((.170,.163),(.448,.130)):
+        pipe(lamp,"灯罩滚边",[(radius*cos(i*pi/18),radius*sin(i*pi/18),height) for i in range(36)],.0024,wood)
+    lathe(lamp,"上部纱面柔光片",[(.441,.126),(.445,.126)],lamp_fabric,sides=32)
+    lathe(lamp,"乳白灯罩中心的黄铜帽",[(.445,.008),(.452,.008),(.458,.005)],bronze,sides=12)
+    vertices,faces=[],[]
+    for loop in range(5):
+        strand=[]
+        for bead in range(15):
+            t=bead/14
+            angle=(loop+t)*2*pi/5
+            height=.438-.181*sin(t*pi)
+            for (z0,r0),(z1,r1) in zip(profile,profile[1:]):
+                if z0<=height<=z1:
+                    radius=r0+(r1-r0)*(height-z0)/(z1-z0)+.007
+                    break
+            center=Vector((radius*cos(angle),radius*sin(angle),height))
+            strand.append(tuple(center))
+            first=len(vertices)
+            vertices.extend(tuple(center+Vector(offset)*.0041) for offset in [
+                (0,0,1),(0,0,-1),(1,0,0),(0,1,0),(-1,0,0),(0,-1,0),
+            ])
+            for edge in range(4):
+                a,b=first+2+edge,first+2+(edge+1)%4
+                faces.extend([(first,a,b),(first+1,b,a)])
+        thread=pipe(lamp,"串珠下的细绳",strand,.0018,wood_rim,False)
+        thread.data.bevel_resolution=0
+    mesh(lamp,"SM_弧垂串珠",vertices,faces,[(0,0)]*len(vertices),wood_rim)
 
     stool=asset("Study_Swivel_Stool")
     upholstery=photo_surface("MAT_多功能房浅米布面","study-bed-fabric-from-video.jpg",.89)
-    lathe(stool,"圆柱凳体",[(.013,.142),(.023,.158),(.282,.178),(.337,.181)],upholstery,.87,sides=32)
-    outline=[(-.187,.087),(-.179,.121),(.179,.121),(.187,.087),(.178,-.057),
-             (.124,-.137),(0,-.168),(-.124,-.139),(-.176,-.058)]
-    upholstered_outline(stool,"前部半圆弧坐面",outline,[(.301,.95),(.324,1),(.386,1),(.399,.968)],upholstery)
-    pipe(stool,"圆凳底部纵向暗缝",[(.018,-.141,.035),(.018,-.145,.147),(.018,-.151,.239)],.0037,wood,False)
+    lathe(stool,"内收圆柱凳体",[(.012,.147),(.023,.155),(.228,.175),(.331,.175)],upholstery,.92,sides=32)
+    outline=[(-.211,.077),(-.197,.115),(-.093,.115),(.093,.115),(.197,.115),(.211,.077),
+             (.193,-.069),(.131,-.148),(0,-.190),(-.131,-.148),(-.193,-.069)]
+    upholstered_outline(stool,"平后沿的半圆弧坐面",outline,[(.303,.93),(.328,1),(.386,1),(.403,.97)],upholstery)
+    pipe(stool,"圆凳底部纵向暗缝",[(.016,-.147,.028),(.016,-.154,.144),(.016,-.161,.245)],.0041,wood,False)
 
     display=asset("Study_Desk_Display")
     trim=material("MAT_桌面陈设深褐底座","544740",.58)
@@ -1279,6 +1297,137 @@ def build_small_bedrooms():
     rounded_block(display,"盘内分格",(.201,-.087,.023),(.008,.09,.01),.002,wood_rim)
 
 
+def build_study_jacket():
+    jacket=asset("Study_Linen_Jacket")
+    linen=photo_surface("MAT_多功能房原片米白外套","study-jacket-from-video.jpg",.85,True)
+    facing=material("MAT_多功能房外套软翻领","cbbfac",.89,True)
+    hanger=material("MAT_小衣架深色实木","78503c",.53)
+    pipe(jacket,"镀色开口衣钩",[(.004,0,-.092),(.002,0,-.052),(.024,.0,-.017),
+                              (.024,.020,.015),(.002,.035,.017),(-.014,.032,.008)],.004,bronze,False)
+    rounded_block(jacket,"宽扁木衣架中心",(0,.019,-.089),(.149,.038,.067),.008,hanger)
+    for sign in (-1,1):
+        shoulder=rounded_block(jacket,"木衣架斜肩",(sign*.092,.021,-.116),(.135,.033,.027),.006,hanger)
+        shoulder.rotation_euler.y=sign*.28
+    rounded_block(jacket,"衣架浅色小标",(0,-.001,-.089),(.044,.002,.014),.001,ceramic)
+
+    body_rows=[(-.099,.060,-.017),(-.131,.156,-.030),(-.168,.222,-.044),(-.221,.224,-.061),
+               (-.300,.208,-.061),(-.376,.205,-.051),(-.452,.203,-.050),(-.526,.211,-.054),
+               (-.608,.215,-.053),(-.684,.214,-.064),(-.704,.207,-.063)]
+    sleeve_rows=[(-.182,.207,.056,.034),(-.23,.249,.065,.042),(-.305,.263,.059,.048),
+                 (-.419,.270,.047,.044),(-.523,.266,.041,.039),(-.631,.255,.037,.033),
+                 (-.697,.251,.035,.030),(-.716,.249,.034,.030)]
+    cols=10
+    for sign in (-1,1):
+        vertices,faces,uv=[],[],[]
+        for row,(z,width,depth) in enumerate(body_rows):
+            t=row/(len(body_rows)-1)
+            gap=max(.004,.047-.075*t)
+            for col in range(cols+1):
+                u=col/cols
+                x=sign*(gap+(width-gap)*u)
+                hang=.017*sin(2*pi*u+.6*sign)+.010*sin(8.2*pi*u-.68*t+sign)
+                vertices.append((x,depth+hang*(.49+.51*t),z+.012*sin(u*6.7+sign)*t**3))
+                uv.append((u,t))
+                if row and col:
+                    a=row*(cols+1)+col
+                    face=(a-cols-2,a-cols-1,a,a-1)
+                    faces.append(face if sign>0 else tuple(reversed(face)))
+        front=mesh(jacket,"SM_亚麻外套前襟与自然纵折",vertices,faces,uv,linen)
+        front.modifiers.new("亚麻薄边","SOLIDIFY").thickness=.002
+
+        vertices,faces,uv=[],[],[]
+        count=12
+        for row,(z,x,radius,depth) in enumerate(sleeve_rows):
+            for col in range(count):
+                a=2*pi*col/count
+                ripple=1+.085*sin(3*a+row*.32)+.050*cos(5*a-row*.24)
+                vertices.append((sign*(x+radius*cos(a)*ripple),-.003+depth*sin(a)*ripple,
+                                 z+.009*cos(a)*(row/(len(sleeve_rows)-1))**3))
+                uv.append((col/count,row/(len(sleeve_rows)-1)))
+                if row:
+                    previous=(row-1)*count
+                    after=(col+1)%count
+                    face=(previous+col,previous+after,previous+count+after,previous+count+col)
+                    faces.append(face if sign>0 else tuple(reversed(face)))
+        sleeve=mesh(jacket,"SM_外套袖管与露出的薄袖口",vertices,faces,uv,linen)
+        sleeve.modifiers.new("袖口包边","SOLIDIFY").thickness=.0024
+
+        lapel=[(sign*.045,-.044,-.113),(sign*.103,-.057,-.139),(sign*.117,-.083,-.193),
+               (sign*.083,-.093,-.260),(sign*.021,-.081,-.367),(sign*.018,-.071,-.343),
+               (sign*.042,-.070,-.248),(sign*.063,-.055,-.185)]
+        edge=mesh(jacket,"SM_软翻领折面",lapel,[(0,1,7,6),(1,2,3,6,7),(3,4,5,6)],
+                  [(abs(x)/.12,(-z-.11)/.26) for x,_,z in lapel],facing)
+        edge.modifiers.new("领缘薄层","SOLIDIFY").thickness=.0022
+
+    vertices,uv,faces=[],[],[]
+    for row,(z,width,_) in enumerate(body_rows):
+        for col in range(cols+1):
+            u=col/cols
+            vertices.append(((u-.5)*2*width,.040+.013*sin(pi*u)+.01*cos(u*5*pi+.34*row),z))
+            uv.append((u,row/(len(body_rows)-1)))
+            if row and col:
+                a=row*(cols+1)+col
+                faces.append((a-1,a,a-cols-1,a-cols-2))
+    mesh(jacket,"SM_外套连续背幅",vertices,faces,uv,linen)
+
+
+def build_study_tabletop():
+    bouquet=asset("Study_Window_Bouquet")
+    vessel=material("MAT_多功能房砂釉花器","a69883",.58)
+    leaf=material("MAT_窗边花叶深绿","5e6e40",.60)
+    streak=material("MAT_窗边花叶浅绿纹","939864",.62)
+    petal=material("MAT_窗边花瓣暖白","e4e3c8",.58)
+    lathe(bouquet,"高脚渐缩米色花瓶",[(.001,.044),(.014,.054),(.096,.051),(.17,.038),(.205,.035),(.207,.030),(.191,.028)],vessel,sides=28)
+    anchors=[(-.167,-.034,.352),(-.123,.083,.460),(-.061,-.021,.538),
+             (.047,.075,.511),(.134,-.018,.429),(.192,.067,.404),(.124,-.088,.326)]
+    for i,(x,y,z) in enumerate(anchors):
+        pipe(bouquet,"弯向窗边的细花枝",[(0,0,.149),(x*.22,y*.32,.257),(x*.64,y*.75,z-.048),(x,y,z)],.0035,leaf,False)
+        side=Vector((cos(i*1.9),sin(i*1.9),-.1))*.045
+        stem=Vector((x,y,z-.09))
+        for j,weight in enumerate((.67,.86)):
+            top=Vector((x*(1.1+.08*j),y+.038*(-1)**j,z+.017))
+            vertices,faces=[],[]
+            for row in range(7):
+                t=row/6
+                core=stem.lerp(top,t)
+                core.z+=.025*sin(pi*t)*weight
+                for col in range(3):
+                    bulge=sin(pi*t)
+                    point=core+side*(col-1)*bulge*weight
+                    point.z-=.015*abs(col-1)*bulge
+                    vertices.append(tuple(point))
+                    if row and col:
+                        k=row*3+col
+                        faces.append((k-4,k-3,k,k-1))
+            mesh(bouquet,"SM_翻折带浅脉的叶片",vertices,faces,[(0,0)]*len(vertices),[leaf,streak],[int((n+i+j)%3==0) for n in range(len(faces))])
+        if i in (1,2,4,6):
+            front=Vector((x,y,z))
+            vertices=[]
+            for row in range(5):
+                t=row/4
+                radius=.008+.051*sin(t*pi*.74)
+                for col in range(11):
+                    a=-2.58+5.16*col/10
+                    vertices.append(tuple(front+Vector((radius*cos(a),radius*sin(a),t*.057+.021*cos(a)*t))))
+            faces=[(j,j+1,j+12,j+11) for j in range(44) if j%11!=10]
+            mesh(bouquet,"SM_奶白色杯形苞片",vertices,faces,[(0,0)]*len(vertices),petal)
+
+    magazine=asset("Study_Open_Book")
+    pages=material("MAT_书桌画册纸张","d6d1c7",.90)
+    printed=material("MAT_画册上的灰褐图版","878175",.86)
+    rounded_block(magazine,"打开的浅色画册封底",(0,0,.008),(.305,.195,.013),.006,pages)
+    for sign in (-1,1):
+        points=[]
+        for i in range(8):
+            t=i/7
+            for y in (-.092,.092):
+                points.append((sign*t*.146,y,.012+.016*sin(pi*t)+.004*t))
+        quads=[(i,i+2,i+3,i+1) for i in range(0,14,2)]
+        mesh(magazine,"SM_翻开弧起的纸页",points,quads,[(0,0)]*len(points),pages)
+        print_page=rounded_block(magazine,"纸页的方形图版",(sign*.077,.027,.032),(.086,.076,.001),.001,printed)
+        print_page.rotation_euler.y=sign*.024
+
+
 def build_bedroom_details():
     jacket=asset("Bedroom_Jacket")
     tailoring=material("MAT_挂衣米灰色织物","b4a99a",.85,True)
@@ -1292,7 +1441,7 @@ def build_bedroom_details():
         mesh(jacket,"外套翻驳领",points,[(3,2,1,0)] if side>0 else [(0,1,2,3)],[(0,1),(1,1),(1,0),(0,0)],facing)
         pipe(jacket,"驳领边缘",points,.003,tailoring,False)
     for z in (-.362,-.421,-.481,-.541):
-        plush(jacket,"棕色衣扣",(.025,-.053,z),(.012,.007,.012),wood,.84)
+        plush(jacket,"棕色衣扣",(.025,-.053,z),(.012,.007,.012),wood,.84,segments=(8,12))
 
     bag=asset("Bedroom_Hanging_Bag")
     leather=material("MAT_手袋焦糖皮革","94724f",.52)
@@ -1918,6 +2067,8 @@ build_balcony_planter()
 build_coffee_display()
 build_secondary_rug()
 build_small_bedrooms()
+build_study_jacket()
+build_study_tabletop()
 build_bedroom_details()
 build_primary_bed_frame()
 build_primary_window_garment()
@@ -1956,6 +2107,7 @@ for name, xy in {
     "Secondary_Animal_Ottoman":(4.1,-3.7), "Study_Tatami_Bedding":(6.1,-1), "Secondary_Daybed_Throw":(7.4,-1),
     "Study_Beaded_Lamp":(8.5,-.8), "Secondary_Daybed_Pillows":(6.9,-1.8),
     "Study_Swivel_Stool":(8.6,-1.75), "Study_Desk_Display":(9.25,-2.55),
+    "Study_Linen_Jacket":(9.7,-1.2), "Study_Window_Bouquet":(10.2,-2.5), "Study_Open_Book":(10.4,-1.62),
     "Bedroom_Jacket":(6.0,1.3), "Bedroom_Hanging_Bag":(6.8,1.3), "Secondary_Ukulele":(7.6,1.3),
     "Primary_Bay_Throw":(7.9,-2.3), "Primary_Bay_Pillows":(8.0,-3.0), "Primary_Display_Tray":(6.55,-2.8),
     "Primary_Bay_Seat":(10.35,-2), "Primary_Mushroom_Lamp":(7.9,-3.6),

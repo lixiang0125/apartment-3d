@@ -47,8 +47,8 @@ export const walls = [
   opening(4.55,1.70,5.24,1.70,'window',1.34,2.31), structure(5.24,1.70,5.71,1.70),
   structure(5.71,1.70,5.71,4.30), wall(3.80,4.32,4.66,4.32),
   door(4.66,4.32,5.55,4.32,1,-1.51,false), wall(5.55,4.32,5.71,4.32),
-  wall(5.71,1.70,6.39,1.70), {...opening(6.39,1.70,9.70,1.70,'window',.37,2.48),stops:[0,.185,1]},
-  opening(9.70,1.70,9.70,2.89,'window',.37,2.48),
+  wall(5.71,1.70,6.39,1.70), {...opening(6.39,1.70,9.70,1.70,'window',.37,2.48),stops:[0,.185,1],finish:'study-window'},
+  {...opening(9.70,1.70,9.70,2.89,'window',.37,2.48),stops:[0,.39,1],finish:'study-window'},
   structure(9.70,2.89,9.70,4.32), structure(5.71,4.32,6.39,4.32),
   door(6.39,4.32,7.45,4.32,-1,1.51), wall(7.45,4.32,9.70,4.32),
   {...door(7.70,4.41,7.70,5.51,-1,1.588),top:2.43,finish:'primary-entry'},
@@ -126,7 +126,7 @@ export const viewpoints = {
   study:[
     {id:'bed',label:'飘窗与榻榻米',alt:39,eye:[7.068,4.29],eyeHeight:1.634,look:[8.108,2.643],lookHeight:1.178,roll:3.88,sourceFov:98.65},
     {id:'headboard',label:'从窗边看床头',reference:false,eye:[7.48,2.752],eyeHeight:1.52,look:[8.87,3.538],lookHeight:.70,fov:67},
-    {id:'storage',label:'挂衣区与书桌',alt:38,eye:[7.13,3.72],eyeHeight:1.45,look:[6.74,2.46],lookHeight:1.13,roll:.45,sourceFov:105},
+    {id:'storage',label:'挂衣区与书桌',alt:38,eye:[7.15,3.67],eyeHeight:1.58,look:[6.716,2.32],lookHeight:1.175,roll:.57,sourceFov:108},
   ],
   bed:[
     {id:'daybed',label:'窗边卧榻',alt:41,eye:[7.009,5.63],eyeHeight:1.416,look:[7.043,7.61],lookHeight:1.050,roll:1.36,sourceFov:100},
