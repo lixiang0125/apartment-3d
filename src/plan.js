@@ -65,7 +65,7 @@ export const walls = [
   wall(0,10.48,.38,10.48), wall(4.74,10.48,5.0,10.48),
   opening(5.0,9.60,5.0,10.48,'rail',.10,1.14),
   structure(5.10,8.80,5.10,9.60,.34), structure(7.70,8.80,7.70,9.60,.30),
-  opening(5.30,9.59,7.52,9.59,'window',.55,2.43),
+  {...opening(5.30,9.59,7.52,9.59,'window',.55,2.43),stops:[0,.60,1],finish:'secondary-window'},
   {...opening(7.85,9.59,11.60,9.59,'window',.38,2.48),stops:[0,.13,1]},
   {...opening(11.60,5.84,11.60,9.59,'window',.38,2.48),stops:[0,.24,1]},
 ];
@@ -130,6 +130,7 @@ export const viewpoints = {
   ],
   bed:[
     {id:'daybed',label:'窗边卧榻',alt:41,eye:[7.009,5.63],eyeHeight:1.416,look:[7.043,7.61],lookHeight:1.050,roll:1.36,sourceFov:100},
+    {id:'window-open',label:'升起百叶看窗边',video:57,eye:[6.801,5.62],eyeHeight:1.493,look:[6.24,7.501],lookHeight:1.108,roll:-2.8,sourceFov:94.37},
     {id:'desk',label:'绘画桌与书架',alt:43,eye:[7.079,6.15],eyeHeight:1.446,look:[5.861,7.22],lookHeight:1.194,roll:-1.01,sourceFov:98.83},
   ],
   primary:[

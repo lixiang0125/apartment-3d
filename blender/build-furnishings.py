@@ -1115,8 +1115,8 @@ def build_secondary_rug():
             dx,dz=x1-x0,z1-z0
             t=np.clip(((xx-x0)*dx+(zz-z0)*dz)/(dx*dx+dz*dz),0,1)
             line_distance=np.minimum(line_distance,(xx-x0-t*dx)**2+(zz-z0-t*dz)**2)
-    stitch=np.clip((.012+thread_edge-np.sqrt(line_distance))/.004+.5,0,1)[...,None]
-    albedo=np.array(rgb("d4c7ac"))*(1-stitch)+np.array(rgb("a86f58"))*stitch
+    stitch=np.clip((.0105+thread_edge-np.sqrt(line_distance))/.004+.5,0,1)[...,None]
+    albedo=np.array(rgb("ded6c5"))*(1-stitch)+np.array(rgb("bd8977"))*stitch
     source=bpy.data.images.load(str(MEDIA/"secondary-rug-yarn.jpg"),check_existing=True)
     sw,sh=source.size[:]
     sample=np.array(source.pixels[:],dtype=np.float32).reshape(sh,sw,4)[...,0]
@@ -1129,7 +1129,7 @@ def build_secondary_rug():
     woven.colorspace_settings.name="Linear Rec.709"
     woven.pixels.foreach_set(pixels.ravel())
     woven.pack()
-    fiber=material("MAT_次卧暖棕双线绒毯","d4c7ac",.92,True)
+    fiber=material("MAT_次卧暖棕双线绒毯","ded6c5",.92,True)
     node=fiber.node_tree.nodes.new("ShaderNodeTexImage")
     node.image=woven
     fiber.node_tree.links.new(node.outputs["Color"],fiber.node_tree.nodes.get("Principled BSDF").inputs["Base Color"])
@@ -1226,8 +1226,10 @@ def build_small_bedrooms():
     drape(child,"次卧米白点线流苏搭毯",.0,.438,-.46,.703,.851,.332,dotted,edge=.603,wave_scale=.65)
     drape(child,"次卧暖棕床旗",.389,.278,-.486,.641,.851,.204,rust,edge=.601,fringe=False,wave_scale=.47)
     pillows=asset("Secondary_Daybed_Pillows")
+    sage_linen=material("MAT_次卧雾灰绿亚麻靠枕","b0b9b2",.91,True)
+    pale_linen=material("MAT_次卧窗边浅灰提纹靠枕","c7c9bd",.93,True)
     for i,(depth,height,tilt,mat) in enumerate([
-        (.26,.932,-.26,linen_wrap),(.052,.934,.14,off_white),(-.138,.922,-.16,sand),
+        (.26,.932,-.26,pale_linen),(.052,.934,.14,sage_linen),(-.138,.922,-.16,linen_wrap),
     ]):
         plush(pillows,"次卧窗榻软靠枕",(.015,depth,height),(.155,.33,.325),mat,.37,i*3,
               tilts=(tilt,-.21,0),piping=True,segments=(16,24))

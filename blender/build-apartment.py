@@ -497,6 +497,11 @@ def insert_fitting(spec, room, layer, parent=None):
     bind_transform(obj, spec)
     if spec.get("balconyFront"):
         obj["balconyFront"] = True
+    if spec.get("secondaryWindow"):
+        obj["secondaryWindow"] = True
+    if spec.get("hideForShot"):
+        obj["hideForShot"] = spec["hideForShot"]
+        obj["shotRoom"] = room
     if "areaLight" in spec:
         direction = Vector(xyz(lamp_spec["aim"])) - obj.location
         obj.rotation_mode = "QUATERNION"
@@ -640,7 +645,7 @@ for number, data in enumerate(PLAN["walls"], start=1):
         data_mesh = box_mesh(mount.name, length + .01, top - bottom, data["thickness"], mat)
         segment = add_object(architecture, mount.name + " 墙段", data_mesh, mount)
         segment.location.z = (top + bottom) / 2
-    if kind in {"window", "balcony-upper", "rail"} and data.get("finish") != "balcony-front":
+    if kind in {"window", "balcony-upper", "rail"} and data.get("finish") not in {"balcony-front", "secondary-window"}:
         mat = materials["frostedGlass" if kind == "rail" else "frameGlass"]
         panel = add_object(architecture, "玻璃", box_mesh("玻璃", length, opening_top-sill, .014, mat), mount)
         panel.location.z = (opening_top + sill) / 2

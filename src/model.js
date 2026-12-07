@@ -182,20 +182,24 @@ export function createApartment(scene) {
   const wallModels=walls.map(wall=>makeWall(shell,wall));
   const entryOpening=wallModels.find(wall=>wall.entryDoor)?.opening;
   const balconyOpenings=wallModels.filter(wall=>wall.finish==='balcony-front');
+  const secondaryOpening=wallModels.find(wall=>wall.finish==='secondary-window')?.opening;
   let fittedEntryDoor=false;
   let fittedBalconyFront=false;
+  let fittedSecondaryWindow=false;
   const layers=new Map();
   const mirrors=new Map();
   const roomPreviews=[];
+  const shotAlternates=[];
   const roomLights=[];
   let settings;
 
   function syncFittings() {
     if(!settings) return;
-    const {mode,room,showFurniture,showCabinetry}=settings;
+    const {mode,room,shot,showFurniture,showCabinetry}=settings;
     const interior=mode==='interior';
     if(entryOpening) entryOpening.visible=interior&&!fittedEntryDoor;
     if(interior&&fittedBalconyFront) for(const wall of balconyOpenings) wall.opening.visible=false;
+    if(secondaryOpening) secondaryOpening.visible=!(interior&&fittedSecondaryWindow);
     const visibility={
       moveable:showFurniture,
       fixed:showCabinetry,
@@ -209,6 +213,9 @@ export function createApartment(scene) {
       mesh.visible=!reflector.visible;
     }
     for(const mesh of roomPreviews) mesh.visible=interior&&mesh.userData.roomPreview===room;
+    for(const alternate of shotAlternates) {
+      alternate.visible=shot!==alternate.userData.hideForShot||room!==alternate.userData.shotRoom;
+    }
     for(const light of roomLights) light.visible=interior&&light.userData.room===room;
   }
 
@@ -219,6 +226,8 @@ export function createApartment(scene) {
       if(node.userData.layer) layers.set(node.userData.layer,node);
       if(node.userData.entryDoor) fittedEntryDoor=true;
       if(node.userData.balconyFront) fittedBalconyFront=true;
+      if(node.userData.secondaryWindow) fittedSecondaryWindow=true;
+      if(node.userData.hideForShot) shotAlternates.push(node);
       if(node.userData.mirrorRoom) mirrorSurfaces.push(node);
       if(node.userData.lightingRoom) lightMounts.push(node);
       if(node.userData.roomPreview) {

@@ -320,9 +320,9 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       scene.environmentIntensity=.23;
     }
     if(secondary) {
-      renderer.toneMappingExposure=.68;
+      renderer.toneMappingExposure=next.shot==='window-open'?.78:.73;
       ambient.color.set('#eeebe1');
-      ambient.intensity=.54;
+      ambient.intensity=next.shot==='window-open'?.65:.58;
       sun.intensity=.51;
       fill.intensity=.29;
       scene.environmentIntensity=.25;
