@@ -2,7 +2,7 @@
 
 用支持 WebGL 2 的浏览器打开 `户型导览.html`。Three.js、家具、材质、户型图节选以及两段视频和照片的参考画面已打包在 HTML 中，可离线使用。
 
-[Blender 客厅渲染](previews/blender-living.jpg) · [客厅实拍对照](previews/living-camera-comparison.png) · [餐厅双机位对照](previews/dining-camera-comparison.jpg) · [厨房双机位对照](previews/kitchen-camera-comparison.jpg) · [电视背景墙实拍对照](previews/tv-wall-comparison.png) · [石材地面实拍对照](previews/stone-floor-comparison.jpg) · [多功能房榻榻米](previews/study-tatami-headboard.jpg) · [多功能房 00:39 同机位对照](previews/study-camera-comparison.png) · [主卧同机位对照](previews/primary-room-comparison.jpg) · [三个卧室的镜头对照](previews/bedroom-camera-comparison.jpg) · [玄关、厨房及两卫的镜头对照](previews/entry-kitchen-bath-comparison.jpg)
+[Blender 客厅渲染](previews/blender-living.jpg) · [客厅实拍对照](previews/living-camera-comparison.png) · [餐厅双机位对照](previews/dining-camera-comparison.jpg) · [厨房双机位对照](previews/kitchen-camera-comparison.jpg) · [电视背景墙实拍对照](previews/tv-wall-comparison.png) · [石材地面实拍对照](previews/stone-floor-comparison.jpg) · [多功能房榻榻米](previews/study-tatami-headboard.jpg) · [多功能房 00:39 同机位对照](previews/study-camera-comparison.png) · [主卧同机位对照](previews/primary-room-comparison.jpg) · [三个卧室的镜头对照](previews/bedroom-camera-comparison.jpg) · [公卫与主卫镜头对照](previews/bathroom-camera-comparison.jpg) · [玄关及其他机位对照](previews/entry-kitchen-bath-comparison.jpg)
 
 - 默认进入客厅室内视角。可以从房间列表切换到其他空间和卧室过道。玄关、厨房、客餐厅、阳台、三个卧室和两间卫生间有可对照原片的室内机位。
 - 「镜头对照」会把当前 3D 场景和原片并排显示。可以拖动旋转或转头，滚轮缩放，室内按 WASD 移动。轴测和俯视可看全屋布局。
@@ -22,9 +22,9 @@
 | 多功能房 | 依据用户补充，床头靠北侧飘窗对面的南墙，床尾朝北，薄床垫铺在与飘窗相连的榻榻米地台上。补充视频 0:37–0:39 用于核对暖木饰面、床尾毯、悬挑书桌、半圆软凳与西墙开放衣柜。[窗边回看床头](previews/study-tatami-headboard.jpg) · [00:38 挂衣区同机位对照](previews/study-wardrobe-comparison.png) |
 | 次卧 | 补充视频 0:41–0:44 和原视频 0:59–1:00。南窗卧榻、米白点线流苏毯和砖红床旗、台阶灯带和四个储物格。西墙绘画桌上摆有三瓶静物画，书架旁放着提花椅、软凳、浅色琴和一叠画册。地毯沿补充视频的地面投影重画双线和绕圈，遮挡处按可见线迹补齐。[卧榻与绘画区对照](previews/secondary-room-comparison.jpg) |
 | 主卧 | 原视频 1:22、1:29 和补充视频 0:46–1:03。按 0:52 分别建模床侧的深棕铺巾和奶油色针织披毯，按 0:54–0:56 做展柜压纹玻璃、窄拉手和三联插座，按 0:57–0:58 做南窗软包、葡萄红披毯、床头板和蘑菇灯。木饰面、床品、软包和玻璃材质取样自视频可见部分。 |
-| 公卫、主卫 | 补充视频 0:31–0:34、1:04–1:06 和原视频 1:05–1:09。台盆和坐便分别布于公卫西墙、主卫东墙，两间淋浴都靠北窗。重建镜面柜门、黑色开放格、玻璃隔断及卫浴配件。 |
+| 公卫、主卫 | 补充视频 0:31–0:34、1:04–1:06 和原视频 0:48–0:51、1:05–1:09。悬空台盆柜和坐便分别沿公卫西墙、主卫东墙布置，淋浴隔断靠北窗。镜柜由两面镜子和内嵌黑色护理格组成，公卫灯条在格子左侧，主卫灯条在右侧。墙砖、地砖、台盆前沿和浴垫的织面来自实拍取样。按视频重做北窗百叶、交叉带拖鞋和层板上的物品。 |
 
-室内网页使用接触阴影表现家具底部、床沿、橱柜和墙角的遮光。客厅用阳台窗光、暖色灯槽和落地灯照亮沙发墙。餐厅用来自客厅一侧的天光和上方的吊灯。厨房保留东窗冷光、顶面灯线及吊柜下的暖光。多功能房、次卧和主卧也有带投影的窗光，并保留 Blender 工程中的窗光和暖灯布置。
+室内网页使用接触阴影表现家具底部、床沿、橱柜和墙角的遮光。客厅用阳台窗光、暖色灯槽和落地灯照亮沙发墙。餐厅用来自客厅一侧的天光和上方的吊灯。厨房保留东窗冷光、顶面灯线及吊柜下的暖光。两间卫生间使用北窗冷光、台盆筒灯和镜侧灯条。三个卧室也有带投影的窗光，并保留 Blender 工程中的窗光和暖灯布置。
 
 公共区地面在 Blender 中分别使用色彩、粗糙度和法线贴图。网页沿实际石材边界显示视角相关的反射。电视矮柜前的条状高光来自柜体灯带的倒影。
 

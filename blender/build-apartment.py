@@ -121,9 +121,7 @@ materials["floorStone"] = make_material("客餐厅与阳台实拍灰褐石材", 
 materials["floorBedroom"] = make_material("卧室地面", {
     "color": "#766859", "normal": "fabric_pattern_07-nor_gl.jpg", "normalStrength": .12, "roughness": .84,
 })
-materials["floorTile"] = make_material("卫生间底面", {
-    "color": "#bcb2a5", "image": "stone-from-video.jpg", "roughness": .43,
-})
+materials["floorTile"] = materials["bathFloor"]
 materials["wallShell"] = make_material("墙体底材", {"color": "#ddd7cb"})
 materials["concrete"] = make_material("结构混凝土", {"color": "#c5b9a7"})
 materials["frameGlass"] = make_material("窗玻璃", {
@@ -275,6 +273,15 @@ def create_surface(collection, parent, name, shape, mat):
                 following = (i + 1) % 4
                 faces.append((start+i, start+following, start+4+following, start+4+i))
         data = surface_mesh(name, vertices, faces, mat)
+    elif kind == "cabinet-mirror":
+        width, height, opening_center, opening_width = args
+        left = opening_center - opening_width / 2
+        right = opening_center + opening_width / 2
+        vertices = [(x, 0, z) for first, last in [(-width/2, left), (right, width/2)]
+                    for x, z in [(first, -height/2), (last, -height/2),
+                                 (last, height/2), (first, height/2)]]
+        coords = [(x/width + .5, z/height + .5) for x, _, z in vertices]
+        data = surface_mesh(name, vertices, [(0, 1, 2, 3), (4, 5, 6, 7)], mat, coords=coords)
     elif kind in {"plane", "mirror"}:
         data = plane_mesh(name, *args, mat)
     elif kind == "counter":
@@ -457,10 +464,11 @@ environment = add_collection("07 · 窗外影像")
 
 for mount, spec in area_specs:
     data = bpy.data.lights.new(mount.name, "AREA")
-    data.shape = "RECTANGLE"
+    data.shape = "DISK" if spec.get("disk") else "RECTANGLE"
     data.size, data.size_y = spec["size"]
     data.energy = spec["watts"]
     data.color = color(spec["color"])
+    data.specular_factor = spec.get("specular", 1)
     add_object(lights, mount.name + " · Blender 面光源", data, mount)
 
 

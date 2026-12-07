@@ -325,6 +325,15 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       fill.intensity=.29;
       scene.environmentIntensity=.31;
     }
+    if(indoors&&(next.room==='bath'||next.room==='suite')) {
+      const commonBath=next.room==='bath';
+      renderer.toneMappingExposure=commonBath?.84:.83;
+      ambient.color.set(commonBath?'#ffdfbd':'#e7e9e3');
+      ambient.intensity=commonBath?.66:.69;
+      sun.intensity=.43;
+      fill.intensity=.30;
+      scene.environmentIntensity=.39;
+    }
     if(wallPhoto) {
       renderer.toneMappingExposure=.83;
       ambient.color.set('#efebe1');

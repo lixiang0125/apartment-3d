@@ -103,11 +103,11 @@ export const viewpoints = {
   ],
   bath:[
     {id:'doorway',label:'从过道看公卫',alt:32,eye:[5.19,4.73],eyeHeight:1.60,look:[4.79,2.95],lookHeight:1.09,roll:-2.63,sourceFov:94},
-    {id:'vanity',label:'镜柜与淋浴',alt:33,eye:[5.23,4.36],eyeHeight:1.52,look:[4.44,2.68],lookHeight:1.11,sourceFov:91},
+    {id:'vanity',label:'镜柜与淋浴',alt:33,eye:[5.29,4.37],eyeHeight:1.697,look:[4.025,2.681],lookHeight:1.029,roll:-2.20,sourceFov:98.65},
   ],
   suite:[
     {id:'doorway',label:'从主卧看主卫',video:65,eye:[9.451,5.203],eyeHeight:1.665,look:[11.21,4.413],lookHeight:1.253,roll:1.68,sourceFov:98.69},
-    {id:'vanity',label:'镜柜与护理收纳',video:68,eye:[10.49,4.90],eyeHeight:1.57,look:[11.39,4.45],lookHeight:1.69,fov:58,sourceFov:91},
+    {id:'vanity',label:'镜柜与护理收纳',video:68,eye:[10.815,4.769],eyeHeight:1.692,look:[11.597,4.08],lookHeight:1.663,fov:67,roll:2.16,sourceFov:100.42},
   ],
   living:[
     {id:'forward',label:'看向阳台',photo:'living',eye:[1.783,4.036],eyeHeight:1.622,look:[3.199,8.821],lookHeight:1.306,fov:85.07},

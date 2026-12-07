@@ -1291,6 +1291,66 @@ def build_wet_room_details():
     pipe(toilet,"坐盖分体缝",[(-.144,-.237,.444),(-.107,-.231,.447),(.107,-.231,.447),(.144,-.237,.444)],.0027,seam_grey,False)
     pipe(toilet,"侧置冲洗旋钮",[(.163,-.158,.281),(.179,-.158,.281)],.011,rim,False)
 
+    blind=asset("Bathroom_Window_Blind")
+    aluminum=material("MAT_卫浴百叶暖灰铝","9f9d93",.44)
+    aluminum.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.32
+    dark=material("MAT_卫浴窗把手及中梃","393737",.39)
+    blind_cord=material("MAT_卫浴百叶织绳","c4bcb0",.79)
+    rounded_block(blind,"灰色金属百叶上梁",(0,0,.941),(.632,.043,.032),.002,aluminum)
+    rounded_block(blind,"窗扇中横梃",(0,.016,.213),(.645,.029,.032),.002,dark)
+    rounded_block(blind,"底部夹片",(0,-.015,.035),(.621,.021,.016),.002,aluminum)
+    for index in range(24):
+        blade=rounded_block(blind,"透光薄铝片",(0,0,.064 + index*.036),
+                            (.621,.029,.003),0,aluminum)
+        blade.rotation_euler.x=-.26
+    for x in [-.243,.239]:
+        pipe(blind,"铝百叶升降梯绳",[(x,-.016,.038),(x,-.016,.926)],.0014,blind_cord,False)
+
+    mat=asset("Bathroom_Mat_And_Sandals")
+    cotton=material("MAT_卫浴棉边地垫","ded4bb",.91,True)
+    weave=photo_surface("MAT_地垫实拍编织内场","bath-mat-weave-from-video.jpg",.88,True,repeat=(3,2))
+    sandal_weave=photo_surface("MAT_交叉鞋带亚麻织面","bath-mat-weave-from-video.jpg",.88,True)
+    cork=material("MAT_拖鞋麻布与浅棕软底","ad9273",.84,True)
+    rounded_block(mat,"浅色棉绒宽边浴垫",(0,0,.008),(.678,.391,.015),.006,cotton)
+    mesh(mat,"SM_实拍编织浴垫内场",[(-.279,-.135,.016),(.279,-.135,.016),(.279,.135,.016),(-.279,.135,.016)],
+         [(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)],weave)
+    for side in (-1,1):
+        shoe=asset("交叉带拖鞋左" if side<0 else "交叉带拖鞋右")
+        shoe.parent=mat
+        shoe.location=(side*.059,.027,.016)
+        shoe.rotation_euler.z=side*.11
+        vertices,uv,faces=[],[],[]
+        sides=24
+        for height, shrink in [(0,.94),(.006,1),(.017,1),(.020,.95)]:
+            for i in range(sides):
+                angle=i*2*pi/sides
+                x=.045*cos(angle)*(1+.20*sin(angle))*shrink+side*.006*sin(angle)
+                y=.105*sin(angle)*shrink
+                vertices.append((x,y,height))
+                uv.append((.5+x/.104,.5+y/.214))
+        for ring in range(3):
+            base=ring*sides
+            for i in range(sides):
+                after=(i+1)%sides
+                faces.append((base+i,base+after,base+sides+after,base+sides+i))
+        faces.append(tuple(range(3*sides,4*sides)))
+        mesh(shoe,"SM_拖鞋圆头软底",vertices,faces,uv,cork)
+        for direction in (-1,1):
+            vertices,uv,faces=[],[],[]
+            for row in range(11):
+                t=row/10
+                lift=sin(pi*t)
+                x=.085*(t-.5)+side*.003
+                y=.035+direction*(.071*(t-.5))
+                height=.018+(.039+direction*.003)*lift
+                vertices.extend([(x,y-.013,height),(x,y+.013,height)])
+                uv.extend([(t,0),(t,1)])
+                if row:
+                    faces.append((2*row-2,2*row,2*row+1,2*row-1))
+            strap=mesh(shoe,"SM_拖鞋交叉织带",vertices,faces,uv,sandal_weave)
+            thickness=strap.modifiers.new("织带厚度","SOLIDIFY")
+            thickness.thickness=.003
+
 def build_kitchen_details():
     pot_glaze=material("MAT_奶白色搪瓷锅面","e3d7bc",.24)
     rim=material("MAT_枪灰色压制金属","605b52",.24)
@@ -1486,6 +1546,7 @@ for name, xy in {
     "Primary_Bay_Throw":(7.9,-2.3), "Primary_Bay_Pillows":(8.0,-3.0), "Primary_Display_Tray":(6.55,-2.8),
     "Primary_Bay_Seat":(10.35,-2), "Primary_Mushroom_Lamp":(7.9,-3.6),
     "Bathroom_Toilet":(6.3,2.7), "Kitchen_Lidded_Pot":(7.3,2.7),
+    "Bathroom_Window_Blind":(4.2,3.15), "Bathroom_Mat_And_Sandals":(4.9,3.15),
     "Kitchen_Gas_Hob":(8,2.9), "Kitchen_Mixer_Tap":(8.9,2.9),
     "Kitchen_Soap_Pump":(9.08,2.9), "Kitchen_Venetian_Blind":(10.1,2.8),
     "Kitchen_Countertop_Flowers":(8.28,3.42),
