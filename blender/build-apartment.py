@@ -497,6 +497,19 @@ def insert_fitting(spec, room, layer, parent=None):
     else:
         obj = add_object(collection, name, parent=mount)
     bind_transform(obj, spec)
+    if spec.get("ceilingOpening"):
+        # Trim the living-room soffit where the corridor's level ceiling passes through it.
+        x1, z1, x2, z2 = spec["ceilingOpening"]
+        cutter = add_object(collection, "过道与客餐厅平顶交界开口",
+                            box_mesh("吊顶开口", x2-x1, .72, z2-z1, mat))
+        cutter.location = xyz(((x1+x2)/2, 2.58, (z1+z2)/2))
+        bpy.context.view_layer.update()
+        trim = obj.modifiers.new("过道平顶开口", "BOOLEAN")
+        trim.operation = "DIFFERENCE"
+        trim.object = cutter
+        with bpy.context.temp_override(object=obj, active_object=obj):
+            bpy.ops.object.modifier_apply(modifier=trim.name)
+        bpy.data.objects.remove(cutter, do_unlink=True)
     if spec.get("balconyFront"):
         obj["balconyFront"] = True
     if spec.get("windowFinish"):
@@ -555,6 +568,55 @@ def install_entry_door(architectural_mount, width, opening_top, hinge_side, swin
                   (.031, .018, .034), .004, "entryLockHardware")
         piece(pivot, "离板式竖向拉手", (edge+hinge_side*.008, 1.085, side*.074),
               (.026, .172, .021), .005, "entryLockHardware")
+
+
+def install_hall_door(architectural_mount, width, opening_top, spec):
+    door_id = spec["doorId"]
+    collection, room = get_room_group("interior", "hall")
+    frame = add_object(collection, room_names[door_id] + " · 浅木门套", parent=room)
+    frame.location = architectural_mount.location
+    frame.rotation_euler = architectural_mount.rotation_euler
+    frame["doorId"] = door_id
+
+    def piece(parent, name, position, size, finish="hallOak", bevel=.003):
+        return insert_fitting({
+            "name": name, "position": position, "shape": ["box", *size, bevel], "material": finish,
+        }, "hall", "interior", parent)
+
+    for edge in (-1, 1):
+        inside = edge * (width / 2 - .022)
+        outside = edge * (width / 2 + .015)
+        piece(frame, "与通行净宽平齐的门框", (inside, opening_top/2, 0), (.044, opening_top, .149))
+        for face in (-1, 1):
+            piece(frame, "浅木门套正面压边", (outside, opening_top/2, face*.087),
+                  (.052, opening_top, .032))
+            piece(frame, "门套内凹细缝", (inside-edge*.013, opening_top/2, face*.063),
+                  (.005, opening_top-.020, .007), "hallReveal", .001)
+            piece(frame, "窄收口木线", (edge*(width/2-.007), opening_top/2, face*.092),
+                  (.016, opening_top, .016), "hallOakEdge")
+    piece(frame, "浅木通长上框", (0, opening_top-.016, 0), (width+.075, .042, .153))
+    for face in (-1, 1):
+        piece(frame, "门套顶饰面", (0, opening_top+.014, face*.087), (width+.082, .048, .030))
+        piece(frame, "上框内凹纤细密封缝", (0, opening_top-.033, face*.062),
+              (width-.079, .006, .009), "hallReveal", .001)
+    threshold = "hallWetThreshold" if door_id in {"bath", "suite"} else "hallStoneThreshold"
+    piece(frame, "齐平石材过门板", (0, .0015, .017), (width-.037, .013, .173), threshold, .001)
+
+    if not spec["withLeaf"]:
+        return
+    hinge = spec["hinge"]
+    pivot = add_object(collection, "实拍内开门合页", parent=frame)
+    pivot.location.x = hinge * (width/2-.034)
+    pivot.rotation_euler.z = spec["angle"]
+    leaf_width, leaf_height = width-.070, opening_top-.071
+    piece(pivot, "暖浅木皮平开门扇", (-hinge*leaf_width/2, leaf_height/2+.011, 0),
+          (leaf_width, leaf_height, .038), "hallOak", .005)
+    latch = -hinge * (leaf_width-.075)
+    for face in (-1, 1):
+        piece(pivot, "哑灰门锁竖向底板", (latch, 1.020, face*.022),
+              (.039, .120, .008), "hallLatch", .005)
+        piece(pivot, "短柄水平执手", (latch+hinge*.036, 1.037, face*.045),
+              (.092, .020, .028), "hallLatch", .006)
 
 
 area_specs = []
@@ -663,20 +725,19 @@ for number, data in enumerate(PLAN["walls"], start=1):
         if z1 == 0:
             install_entry_door(mount, length, opening_top, data["hinge"], data["angle"])
             continue
-        flush_entry = data.get("finish") == "primary-entry"
-        frame_mat = materials["primaryEntryWall" if flush_entry else "walnut"]
+        if data.get("doorId"):
+            install_hall_door(mount, length, opening_top, data)
+            continue
         for side in (-1, 1):
-            post = add_object(architecture, "门套竖边", box_mesh("门套", .041, opening_top, .148, frame_mat), mount)
+            post = add_object(architecture, "门套竖边",
+                              box_mesh("门套", .041, opening_top, .148, materials["walnut"]), mount)
             post.location = (side * (length / 2 - .021), 0, opening_top / 2)
-        if flush_entry:
-            header = add_object(architecture, "主卧门套顶边", box_mesh("平口门套", length, .058, .15, frame_mat), mount)
-            header.location.z = opening_top
         if data.get("withLeaf", True):
             pivot = add_object(architecture, "门扇转轴", parent=mount)
             pivot.location.x = data["hinge"] * (length / 2 - .034)
             pivot.rotation_euler.z = data["angle"]
-            leaf_height = opening_top - .047 if flush_entry else 2.08
-            leaf_mat = frame_mat if flush_entry else materials["foyerJoinery"]
+            leaf_height = 2.08
+            leaf_mat = materials["foyerJoinery"]
             leaf = add_object(architecture, "门扇", box_mesh("门扇", length - .07, leaf_height, .038, leaf_mat), pivot)
             leaf.location = (-data["hinge"] * (length - .07) / 2, 0, leaf_height / 2)
 

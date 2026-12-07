@@ -16,7 +16,7 @@ export const rooms = [
  { id:'entry', name:'玄关', icon:'door', floor:'stone', shape:[[-.01,.10],[1.70,.10],[1.70,2.67],[.47,2.67],[.47,2.93],[-.29,2.93],[-.29,1.91],[-.01,1.91]], label:[.92,1.45], eye:[1.14,.49], look:[1.31,5.05], frame:10, note:'入户门向内开。石材开放格靠近门口，通顶柜沿西墙延伸到餐厅方向。' },
   { id:'kitchen', name:'厨房', icon:'cooking-pot', floor:'stone', shape:rect(1.70,.10,3.70,2.67), label:[2.77,1.30], eye:[1.98,2.35], look:[2.99,.43], frame:17, note:'U 形台面沿北、东、南布置，灶具靠北墙，水槽在东窗下，朝餐厅的一侧是石材半岛。' },
   { id:'dining', name:'餐厅', icon:'fork-knife', floor:'stone', shape:[[.47,2.67],[3.70,2.67],[3.70,5.49],[-.01,5.49],[-.01,4.42],[.47,4.42]], label:[2.42,3.74], eye:[2.47,5.33], look:[2.69,3.43], frame:14, note:'餐桌长边顺着墙，长凳贴东侧墙，两把布艺餐椅在通道一侧。' },
-  { id:'hall', name:'卧室过道', icon:'door-open', floor:'stone', shape:rect(3.70,4.39,7.69,5.49), label:[5.73,4.91], eye:[3.62,4.96], look:[8.53,4.93], note:'沿石材地面依次经过公卫和多功能房。过道尽端的入门朝向与主卧、主卫相连。' },
+  { id:'hall', name:'卧室过道', icon:'door-open', floor:'stone', shape:rect(3.70,4.39,7.69,5.49), label:[5.73,4.91], eye:[3.62,4.96], look:[8.53,4.93], note:'浅木门套沿石材过道依次通向公卫和多功能房。尽端是主卧入口，左侧挂橙白色画，正对主卫。' },
   { id:'living', name:'客厅', icon:'couch', floor:'stone', shape:rect(-.01,5.49,4.89,8.80), label:[2.37,7.16], eye:[1.78,4.04], look:[3.21,8.84], frame:30, note:'图示客厅开间 5.0 米，石材地面连到阳台。可对照沙发、双茶几、背景墙和发光矮柜。' },
   { id:'balcony', name:'阳台', icon:'sun', floor:'stone', shape:rect(.10,8.80,4.89,10.48), label:[2.44,9.68], eye:[2.63,9.16], look:[2.63,11.30], frame:41, note:'图示进深 1.8 米。样板间石材与客厅相接，玻璃上段透明，下段磨砂。' },
   { id:'study', name:'多功能房', icon:'desk', floor:'bedroom', shape:rect(5.81,1.81,9.60,4.29), label:[7.82,3.00], eye:[7.15,4.02], look:[8.23,2.17], frame:53, note:'榻榻米连着北侧飘窗，床头靠窗对面的南墙，床尾朝窗。窗边是悬挑书桌，西侧是带挂杆和下柜的开放衣帽区。' },
@@ -33,6 +33,7 @@ const wall = (x1,z1,x2,z2,kind='wall',thickness=.14) => ({x1,z1,x2,z2,kind,thick
 const structure = (x1,z1,x2,z2,thickness=.20) => wall(x1,z1,x2,z2,'structure',thickness);
 const opening = (x1,z1,x2,z2,kind,sill,top) => ({...wall(x1,z1,x2,z2,kind),sill,top});
 const door=(x1,z1,x2,z2,hinge,angle,withLeaf=true)=>({...opening(x1,z1,x2,z2,'door'),hinge,angle,withLeaf});
+const hallDoor=(doorId,top,...coordinates)=>({...door(...coordinates),doorId,top});
 
 export const walls = [
   structure(-.10,0,.55,0), door(.55,0,1.65,0,1,1.53),
@@ -46,17 +47,18 @@ export const walls = [
   structure(3.80,1.59,3.80,4.30), structure(3.80,1.70,4.55,1.70),
   opening(4.55,1.70,5.24,1.70,'window',1.34,2.31), structure(5.24,1.70,5.71,1.70),
   structure(5.71,1.70,5.71,4.30), wall(3.80,4.32,4.66,4.32),
-  door(4.66,4.32,5.55,4.32,1,-1.51,false), wall(5.55,4.32,5.71,4.32),
+  hallDoor('bath',2.58,4.66,4.32,5.55,4.32,1,-1.51,false), wall(5.55,4.32,5.71,4.32),
   wall(5.71,1.70,6.39,1.70), {...opening(6.39,1.70,9.70,1.70,'window',.37,2.48),stops:[0,.185,1],finish:'study-window'},
   {...opening(9.70,1.70,9.70,2.89,'window',.37,2.48),stops:[0,.39,1],finish:'study-window'},
   structure(9.70,2.89,9.70,4.32), structure(5.71,4.32,6.39,4.32),
-  door(6.39,4.32,7.45,4.32,-1,1.51), wall(7.45,4.32,9.70,4.32),
-  {...door(7.70,4.41,7.70,5.51,-1,1.588),top:2.43,finish:'primary-entry'},
+  hallDoor('study',2.58,6.39,4.32,7.45,4.32,-1,1.51), wall(7.45,4.32,9.70,4.32),
+  hallDoor('primary',2.57,7.70,4.41,7.70,5.51,-1,1.588),
   structure(9.70,2.89,10.15,2.89), opening(10.15,2.89,10.84,2.89,'window',1.30,2.35),
   structure(10.84,2.89,11.60,2.89), structure(11.60,2.89,11.60,5.61),
-  door(9.70,4.44,9.70,5.38,1,-1.50), wall(9.70,5.52,10.69,5.52),
+  hallDoor('suite',2.52,9.70,4.44,9.70,5.38,1,-1.50),
+  wall(9.70,5.38,9.70,5.52), wall(9.70,5.52,10.69,5.52),
   structure(10.69,5.66,11.60,5.66,.34),
-  wall(5.0,5.51,6.55,5.51), door(6.55,5.51,7.55,5.51,1,1.51), wall(7.55,5.51,7.70,5.51),
+  wall(5.0,5.51,6.55,5.51), hallDoor('bed',2.55,6.55,5.51,7.55,5.51,1,1.51), wall(7.55,5.51,7.70,5.51),
   wall(5.0,5.51,5.0,8.80), wall(7.70,5.51,7.70,6.88), structure(7.70,6.88,7.70,9.58),
   structure(0,8.80,.31,8.80), wall(.31,8.80,.75,8.80),
   opening(.75,8.80,4.70,8.80,'sliding',.015,2.48), wall(4.70,8.80,5.0,8.80),
@@ -100,7 +102,9 @@ export const viewpoints = {
     {id:'peninsula',label:'从厨房看餐厅',video:14,eye:[.61,1.576],eyeHeight:1.687,look:[3.062,3.653],lookHeight:1.198,roll:.72,sourceFov:86.14},
   ],
   hall:[
-    {id:'toward-bedrooms',label:'看向卧室',alt:30,eye:[4.21,4.96],eyeHeight:1.625,look:[6.63,4.11],lookHeight:1.24,sourceFov:87},
+    {id:'toward-bedrooms',label:'从餐厅看卧室过道',video:47,eye:[3.163,5.410],eyeHeight:1.537,look:[5.062,4.821],lookHeight:1.326,roll:.88,sourceFov:100.49},
+    {id:'at-bath',label:'公卫门口看过道',alt:29,eye:[3.451,5.408],eyeHeight:1.513,look:[5.203,4.586],lookHeight:1.007,roll:1.03,sourceFov:97.90},
+    {id:'at-study',label:'看向多功能房与主卧',alt:36,eye:[5.470,5.260],eyeHeight:1.371,look:[7.055,4.097],lookHeight:1.006,roll:-1.98,sourceFov:82.81},
   ],
   bath:[
     {id:'doorway',label:'从过道看公卫',alt:32,eye:[5.19,4.73],eyeHeight:1.60,look:[4.79,2.95],lookHeight:1.09,roll:-2.63,sourceFov:94},

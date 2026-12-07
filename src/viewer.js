@@ -23,21 +23,22 @@ function createStoneReflection() {
     multisample:2,
     shader:{
       ...shader,
+      uniforms:{...shader.uniforms,polish:{value:1}},
       vertexShader:shader.vertexShader
         .replace('varying vec4 vUv;', 'varying vec4 vUv; varying vec3 vFloorPosition;')
         .replace('vUv = textureMatrix', 'vFloorPosition = (modelMatrix * vec4(position, 1.0)).xyz; vUv = textureMatrix'),
       fragmentShader:shader.fragmentShader
-        .replace('varying vec4 vUv;', 'varying vec4 vUv; varying vec3 vFloorPosition;')
+        .replace('varying vec4 vUv;', 'varying vec4 vUv; varying vec3 vFloorPosition; uniform float polish;')
         .replace('vec4 base = texture2DProj( tDiffuse, vUv );', `
           vec2 uv = vUv.xy / vUv.w;
           float facing = abs(normalize(cameraPosition - vFloorPosition).y);
-          float blur = mix(0.0033, 0.009, facing);
+          float blur = mix(0.0033, 0.009, facing) / polish;
           vec3 base = 0.56 * texture2D(tDiffuse, uv).rgb;
           base += 0.11 * texture2D(tDiffuse, uv + vec2(blur,0.0)).rgb;
           base += 0.11 * texture2D(tDiffuse, uv - vec2(blur,0.0)).rgb;
           base += 0.11 * texture2D(tDiffuse, uv + vec2(0.0,blur)).rgb;
           base += 0.11 * texture2D(tDiffuse, uv - vec2(0.0,blur)).rgb;
-          float fresnel = 0.035 + 0.29 * pow(1.0 - facing, 3.1);
+          float fresnel = polish * (0.035 + 0.29 * pow(1.0 - facing, 3.1));
         `)
         .replace('vec4( blendOverlay( base.rgb, color ), 1.0 )','vec4(base, fresnel)'),
     },
@@ -282,6 +283,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     panorama.position.y=next.room==='primary'||next.room==='bed'?3.12:4.28;
     const floor=roomById[next.room]?.floor;
     floorReflection.visible=indoors&&(floor==='stone'||floor==='deck');
+    floorReflection.material.uniforms.polish.value=indoors&&next.room==='hall'?1.35:1;
     const bedroom=indoors&&roomById[next.room]?.floor==='bedroom';
     const study=indoors&&next.room==='study';
     const secondary=indoors&&next.room==='bed';
@@ -326,6 +328,11 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       sun.intensity=.51;
       fill.intensity=.29;
       scene.environmentIntensity=.25;
+    }
+    if(indoors&&next.room==='hall') {
+      renderer.toneMappingExposure=.93;
+      ambient.color.set('#f1ede7');
+      ambient.intensity=1.03;
     }
     if(indoors&&next.room==='entry') {
       renderer.toneMappingExposure=.81;

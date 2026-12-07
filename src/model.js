@@ -91,11 +91,11 @@ function makeWall(parent,part) {
   if (!solid) {
     opening=group(host);
     if (kind==='door') {
-      const flushEntry=part.finish==='primary-entry';
+      const flushEntry=part.doorId==='primary';
       const jamb=flushEntry?P.primaryEntry:P.walnut;
       [-1,1].forEach(sign=>box(opening,sign*(length/2-.022),top/2,0,.044,top,.15,jamb));
       box(opening,0,top,0,length,.058,.15,jamb);
-      if(!part.withLeaf) return {segments,opening,kind};
+      if(!part.withLeaf) return {segments,opening,kind,doorId:part.doorId};
       const hinge=part.hinge;
       const leafMaterial=flushEntry?P.primaryEntry:z1===0?P.entryDoor:P.foyerJoinery;
       const leafHeight=flushEntry?top-.047:2.08;
@@ -125,7 +125,8 @@ function makeWall(parent,part) {
       span = top-sill;
     }
   }
-  return {segments,opening,panes,span,stiles,header,kind,sill,top,livingSlider,entryDoor:kind==='door'&&z1===0,finish:part.finish};
+  return {segments,opening,panes,span,stiles,header,kind,sill,top,livingSlider,
+    entryDoor:kind==='door'&&z1===0,doorId:part.doorId,finish:part.finish};
 }
 
 
@@ -183,9 +184,11 @@ export function createApartment(scene) {
   const entryOpening=wallModels.find(wall=>wall.entryDoor)?.opening;
   const balconyOpenings=wallModels.filter(wall=>wall.finish==='balcony-front');
   const roomWindows=wallModels.filter(wall=>wall.finish==='secondary-window'||wall.finish==='study-window');
+  const roomDoors=wallModels.filter(wall=>wall.doorId);
   let fittedEntryDoor=false;
   let fittedBalconyFront=false;
   const fittedWindows=new Set();
+  const fittedDoors=new Set();
   const layers=new Map();
   const mirrors=new Map();
   const roomPreviews=[];
@@ -200,6 +203,7 @@ export function createApartment(scene) {
     if(entryOpening) entryOpening.visible=interior&&!fittedEntryDoor;
     if(interior&&fittedBalconyFront) for(const wall of balconyOpenings) wall.opening.visible=false;
     for(const {opening,finish} of roomWindows) opening.visible=!(interior&&fittedWindows.has(finish));
+    for(const {opening,doorId} of roomDoors) opening.visible=interior&&!fittedDoors.has(doorId);
     const visibility={
       moveable:showFurniture,
       fixed:showCabinetry,
@@ -227,6 +231,7 @@ export function createApartment(scene) {
       if(node.userData.entryDoor) fittedEntryDoor=true;
       if(node.userData.balconyFront) fittedBalconyFront=true;
       if(node.userData.windowFinish) fittedWindows.add(node.userData.windowFinish);
+      if(node.userData.doorId) fittedDoors.add(node.userData.doorId);
       if(node.userData.hideForShot) shotAlternates.push(node);
       if(node.userData.mirrorRoom) mirrorSurfaces.push(node);
       if(node.userData.lightingRoom) lightMounts.push(node);
@@ -295,7 +300,7 @@ export function createApartment(scene) {
     bays.forEach(bay=>bay.material=showStructure?P.bay:P.trim);
     selections.forEach(mesh=>mesh.visible=!interior&&mesh.userData.room===room);
     for(const wall of wallModels) {
-      const {kind,segments,opening,panes,stiles,header,span,sill,livingSlider,finish}=wall;
+      const {kind,segments,opening,panes,stiles,header,span,sill,livingSlider,finish,doorId}=wall;
       for(const {mesh,cap,low,high} of segments) {
         const above=Math.min(cut,high);
         mesh.visible=above>low;
@@ -310,10 +315,10 @@ export function createApartment(scene) {
       }
       if(!opening) continue;
       if(kind==='door'||kind==='kitchen-track'){
-        if(opening!==entryOpening) opening.visible=interior;
+        if(opening!==entryOpening) opening.visible=interior&&!fittedDoors.has(doorId);
         continue;
       }
-      if(interior&&fittedBalconyFront&&finish==='balcony-front') {
+      if(interior&&(fittedWindows.has(finish)||(fittedBalconyFront&&finish==='balcony-front'))) {
         opening.visible=false;
         continue;
       }
