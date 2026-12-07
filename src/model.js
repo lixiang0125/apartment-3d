@@ -16,6 +16,7 @@ const P = {
   rail:standard('#c1d7d9',{transparent:true,opacity:.81,depthWrite:false,roughness:.42,side:T.DoubleSide}),
   trim:standard('#c9c1b5'), walnut:standard('#77604f'), metal:standard('#a29478',{metalness:.55}),
   entryDoor:standard('#574337',{roughness:.63}), foyerJoinery:standard('#a89e90',{roughness:.58}),
+  primaryEntry:standard('#aea18f',{roughness:.73}),
   ceiling:standard('#e6e3dc',{side:T.DoubleSide,emissive:'#d9d5ca',emissiveIntensity:.29}),
 };
 
@@ -90,13 +91,16 @@ function makeWall(parent,part) {
   if (!solid) {
     opening=group(host);
     if (kind==='door') {
-      [-1,1].forEach(sign=>box(opening,sign*(length/2-.022),top/2,0,.044,top,.15,P.walnut));
-      box(opening,0,top,0,length,.058,.15,P.walnut);
+      const flushEntry=part.finish==='primary-entry';
+      const jamb=flushEntry?P.primaryEntry:P.walnut;
+      [-1,1].forEach(sign=>box(opening,sign*(length/2-.022),top/2,0,.044,top,.15,jamb));
+      box(opening,0,top,0,length,.058,.15,jamb);
       if(!part.withLeaf) return {segments,opening,kind};
       const hinge=part.hinge;
-      const leafMaterial=z1===0?P.entryDoor:P.foyerJoinery;
+      const leafMaterial=flushEntry?P.primaryEntry:z1===0?P.entryDoor:P.foyerJoinery;
+      const leafHeight=flushEntry?top-.047:2.08;
       const hinged=group(opening,hinge*(length/2-.034),0,part.angle);
-      box(hinged,-hinge*(length-.07)/2,1.04,0,length-.07,2.08,.038,leafMaterial,.009);
+      box(hinged,-hinge*(length-.07)/2,leafHeight/2,0,length-.07,leafHeight,.038,leafMaterial,.009);
       for(const side of [-1,1]) {
         const edge=-hinge*(length-.15);
         if(z1===0) {

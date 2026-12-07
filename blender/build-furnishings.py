@@ -457,8 +457,22 @@ def build_rug():
     pipe(rug,"SM_地毯织物锁边",points[-count:],.004,rug_edge)
 
 
+DRAPE_GRID = 27
+
+
+def drape_shell(parent, name, vertices, faces, uv, mat, fringe, direction):
+    obj=mesh(parent,"SM_"+name,vertices,faces,uv,mat)
+    hems=obj.modifiers.new("织物包边厚度","SOLIDIFY")
+    hems.thickness=.008
+    if fringe:
+        for x,y,z in vertices[-DRAPE_GRID-1::2]:
+            pipe(parent,"SM_"+name+"_流苏",[(x,y,z),(x+.004,y+direction*.014,z-.024),
+                 (x+.006,y+direction*.018,z-.049)],.0019,seam,False)
+    return obj
+
+
 def drape(parent, name, center_x, width, head, tail, level, drop, mat, edge=None, fringe=True, wave_scale=1):
-    rows, cols=27,27
+    rows=cols=DRAPE_GRID
     vertices=[]
     uv=[]
     edge_ratio=.68
@@ -482,14 +496,28 @@ def drape(parent, name, center_x, width, head, tail, level, drop, mat, edge=None
             i=row*(cols+1)+col
             quad=(i,i+cols+1,i+cols+2,i+1)
             faces.append(quad if direction==-1 else tuple(reversed(quad)))
-    obj=mesh(parent,"SM_"+name,vertices,faces,uv,mat)
-    hems=obj.modifiers.new("织物包边厚度","SOLIDIFY")
-    hems.thickness=.008
-    if fringe:
-        for i in range(0,cols+1,2):
-            x,y,z=vertices[rows*(cols+1)+i]
-            pipe(parent,"SM_"+name+"_流苏",[(x,y,z),(x+.004,y+direction*.014,z-.024),(x+.006,y+direction*.018,z-.049)],.0019,seam,False)
-    return obj
+    return drape_shell(parent,name,vertices,faces,uv,mat,fringe,direction)
+
+
+def layer_knit_over_runner(parent, runner, mat):
+    vertices,uv=[],[]
+    samples=DRAPE_GRID
+    stride=samples+1
+    for row in range(stride):
+        v=row/samples
+        hanging=max(0,(v-.68)/.32)
+        for col in range(stride):
+            u=col/samples
+            # Follow the same folds as the runner wherever the two textiles overlap.
+            column=(.023+u*.846)*samples
+            index=row*stride+int(column)
+            point=runner.data.vertices[index].co.lerp(runner.data.vertices[index+1].co,column%1)
+            point.y-=.021*hanging
+            point.z+=.019-.004*hanging
+            vertices.append(tuple(point))
+            uv.append((u,v))
+    faces=[tuple(poly.vertices) for poly in runner.data.polygons]
+    drape_shell(parent,"床侧原片针织纹搭毯",vertices,faces,uv,mat,True,-1)
 
 
 def lathe(parent,name,rings,mat,ratio=1,fluting=0,turn=0,sides=64):
@@ -1364,12 +1392,11 @@ def build_bedroom_details():
     bay=asset("Primary_Bay_Pillows")
     geometric=photo_surface("MAT_主卧坐榻实拍曲线靠垫","primary-bay-pillow.jpg",.86,True)
     for i,(x,y,z,width,height,mat) in enumerate([
-        (-1.25,.12,.738,.38,.325,sand),(-1.04,-.043,.714,.36,.33,geometric),
-        (1.05,.16,.744,.385,.335,linen_wrap),(1.31,.065,.726,.365,.313,sand),
-        (1.03,-.046,.675,.331,.224,off_white),
+        (-1.29,-.105,.732,.385,.306,linen_wrap),(-.905,-.018,.718,.328,.289,geometric),
+        (1.07,-.124,.728,.381,.314,linen_wrap),(1.31,-.032,.708,.35,.276,off_white),
     ]):
-        plush(bay,"窗榻靠枕",(x,y,z),(width,.167,height),mat,.39,i*2,
-              tilts=(.24,(i%3-1)*.18,-.077),piping=True,front_uv=True,segments=(16,24))
+        plush(bay,"窗榻方靠枕",(x,y,z),(width,.137,height),mat,.27,i*2,
+              tilts=(-.16,(i%3-1)*.16,-.077),piping=True,front_uv=True,segments=(16,24))
 
     tray=asset("Primary_Display_Tray")
     lining=material("MAT_展柜深棕色绒布底","50443d",.91,True)
@@ -1388,11 +1415,77 @@ def build_bedroom_details():
         face.location.xy=(x,y)
 
 
+def build_primary_bed_frame():
+    bed=asset("Primary_Bed_Frame")
+    canvas=photo_surface("MAT_主卧床框米灰布艺","primary-nightstand-cloth.jpg",.91,True,repeat=(2.5,2))
+    ticking=photo_surface("MAT_主卧浅米色床垫拼边","primary-duvet-cloth.jpg",.83,True,repeat=(3,4))
+    base=material("MAT_内缩床架木质底座","69554a",.73)
+    edge=material("MAT_床框同色包边线","b5aaa0",.87)
+    rounded_block(bed,"内缩的床架底座",(0,-.013,.085),(1.71,1.984,.149),.025,base)
+    upholstered_outline(bed,"软包床框米灰色下段",[(.876,.940),(-.876,.940),(-.951,.833),
+        (-.950,-.851),(-.883,-.986),(.883,-.986),(.950,-.851),(.951,.833)],
+        [(.149,.954),(.166,.992),(.198,1),(.312,.993),(.335,.969)],canvas)
+    mattress=rounded_block(bed,"奶油织物床垫和圆角包边",(0,-.010,.448),(1.85,2.033,.228),.062,ticking)
+    mattress.rotation_euler.z=.001
+    for y,height,width,depth in [(-.012,.405,1.842,2.026),(-.012,.347,1.827,2.005)]:
+        corners=[(-width/2+.057,y-depth/2),(width/2-.057,y-depth/2),(width/2,y-depth/2+.057),
+                 (width/2,y+depth/2-.057),(width/2-.057,y+depth/2),(-width/2+.057,y+depth/2),
+                 (-width/2,y+depth/2-.057),(-width/2,y-depth/2+.057)]
+        points=[(x,z,height) for x,z in smooth_closed_path(corners,4)]
+        pipe(bed,"床箱贴合的水平拼缝",points,.0023,edge)
+    rounded_block(bed,"床头贴墙软托背",(0,1.027,.579),(2.005,.102,.585),.044,canvas)
+
+    table=asset("Primary_Bedside_Table")
+    finish=material("MAT_主卧床头柜暖灰肤感饰面","c6beb1",.68)
+    ribbing=material("MAT_主卧床头柜灰棕波纹柱脚","8c7c69",.76)
+    dark=material("MAT_主卧床头柜半月拉手阴影","55483b",.72)
+    foot=[(.006,.109),(.013,.123),(.027,.124)]
+    for i in range(16):
+        z=.032+i*.013
+        foot.extend([(z,.119),(z+.004,.126),(z+.008,.122)])
+    foot.extend([(.255,.123),(.276,.118),(.281,.11)])
+    lathe(table,"细密横向叠纹鼓形柱脚",foot,ribbing,ratio=.91,sides=40)
+    rounded_block(table,"圆角柜体底壳",(0,.018,.357),(.426,.421,.16),.043,finish)
+    rounded_block(table,"床头柜浅灰薄面板",(0,.014,.482),(.447,.453,.034),.018,finish)
+    notch=[(-.178,.348),(.176,.348),(.195,.371),(.195,.446),(.173,.457),(.045,.457)]
+    notch.extend([(.043*cos(i*pi/14),.456-.029*sin(i*pi/14)) for i in range(1,14)])
+    notch += [(-.045,.457),(-.173,.457),(-.195,.445),(-.195,.371)]
+    end=len(notch)
+    vertices=[(x,y,z) for y in (-.220,-.199) for x,z in notch]
+    faces=[tuple(range(end)),tuple(reversed(range(end,2*end)))]
+    for i in range(end):
+        j=(i+1)%end
+        faces.append((j,i,end+i,end+j))
+    drawer=mesh(table,"SM_半月形指槽的圆角抽屉",vertices,faces,[(x/.395+.5,(z-.348)/.109) for x,_,z in vertices],finish)
+    for polygon in drawer.data.polygons:
+        polygon.use_smooth=False
+    edge_bevel=drawer.modifiers.new("抽屉绕边倒角","BEVEL")
+    edge_bevel.width=.005
+    edge_bevel.segments=3
+    rounded_block(table,"半月拉手深色内衬",(0,-.204,.443),(.102,.022,.033),.014,dark)
+
+
+def build_primary_window_garment():
+    trousers=asset("Primary_Window_Garment")
+    twill=material("MAT_窗侧挂架米驼色斜纹布","a98d71",.9,True)
+    facing=material("MAT_阔腿裤压边深米线","796451",.86)
+    pipe(trousers,"黄铜裤架挂钩",[(0,0,-.091),(0,0,-.029),(.018,0,-.004),
+         (.018,.019,.010),(0,.026,.010),(-.012,.021,.001)],.0038,bronze,False)
+    pipe(trousers,"裤架平直浅木横杆",[(-.183,0,-.128),(0,0,-.074),(.183,0,-.128)],.007,wood,False)
+    rounded_block(trousers,"素色阔腿裤腰头",(0,0,-.147),(.352,.086,.064),.016,twill)
+    for side in (-1,1):
+        plush(trousers,"自然下垂的阔腿裤管",(side*.089,.003,-.516),(.177,.096,.754),twill,.32,side*1.8,
+              tilts=(.021,side*.045,side*.007),segments=(19,22))
+        pipe(trousers,"裤管折线与缝边",[(side*.098,-.044,-.192),(side*.102,-.054,-.353),
+             (side*.106,-.052,-.530),(side*.108,-.045,-.704),(side*.111,-.034,-.874)],.002,facing,False)
+        rounded_block(trousers,"裤腰金属夹",(side*.143,-.022,-.137),(.039,.032,.061),.005,bronze)
+
+
 def build_cover():
     cover=asset("Primary_Duvet")
     duvet=photo_surface("MAT_主卧被面实拍织纹","primary-duvet-cloth.jpg",.9,True,repeat=(3,4))
     runner=photo_surface("MAT_主卧可可棕铺巾实拍织纹","primary-bed-runner.jpg",.91,True,repeat=(4,5))
-    knitted=photo_surface("MAT_主卧奶油针织搭毯实拍织纹","primary-knit-from-bed.jpg",.92,True,repeat=(3.5,5.6))
+    knitted=photo_surface("MAT_主卧奶油针织搭毯实拍织纹","primary-knit-from-bed.jpg",.92,True,repeat=(6.7,10.1))
     binding=material("MAT_主卧被套实际压线","c4b3a1",.91)
     embossed=photo_surface("MAT_主卧双靠枕实拍织纹","primary-pillow-embroidered.jpg",.87,True)
     lumbar=photo_surface("MAT_主卧条纹腰枕实拍织纹","primary-lumbar-stripes.jpg",.86,True)
@@ -1410,7 +1503,7 @@ def build_cover():
             foot=max(0,(-y-1.025)/.245)
             bend=max(side**1.7,foot**1.38)
             z=.589-.25*bend
-            z+=.015*cos(u*61+v*3)*(.18+.8*bend)+.008*sin(v*46+u*9)
+            z+=.012*cos(u*61+v*3)*(.18+.8*bend)+.006*sin(v*46+u*9)
             vertices.append((x,y+.015*sin(u*38)*foot,z))
             uv.append((u,v))
     for row in range(rows):
@@ -1424,18 +1517,18 @@ def build_cover():
     ends=vertices[:cols+1]
     pipe(cover,"SM_被面折边",ends,.014,off_white,False)
     for i,x in enumerate((-.40,.42)):
-        plush(cover,f"枕套_{i+1}",(x,.66,.743),(.68,.239,.355),off_white,.41,i*2,tilts=(.24,.02,0),piping=True)
-        plush(cover,f"纹样靠枕_{i+1}",(x,.468,.718),(.47,.165,.282),embossed,.42,i*4,
-              tilts=(.27,.025,0),piping=True,front_uv=True)
-    bolster=plush(cover,"条纹腰枕",(0,.296,.688),(.62,.166,.224),lumbar,.43,1.6,
-                  tilts=(.20,.0,0),piping=True,front_uv=True)
+        plush(cover,f"枕套_{i+1}",(x,.653,.765),(.735,.196,.361),off_white,.25,i*2,tilts=(.18,.02,0),piping=True)
+        plush(cover,f"纹样靠枕_{i+1}",(x,.463,.732),(.497,.134,.277),embossed,.26,i*4,
+              tilts=(.22,.025,0),piping=True,front_uv=True)
+    bolster=plush(cover,"条纹腰枕",(0,.281,.707),(.624,.13,.228),lumbar,.26,1.6,
+                  tilts=(.17,.0,0),piping=True,front_uv=True)
     bolster.rotation_euler.z=-.05
     blanket=asset("床侧搭毯组合")
     blanket.parent=cover
-    blanket.location.y=-.279
+    blanket.location.y=-.318
     blanket.rotation_euler.z=pi/2
-    drape(blanket,"深褐色床侧铺巾",-.072,1.32,.952,-1.106,.622,.551,runner,edge=-.944,fringe=False,wave_scale=.66)
-    drape(blanket,"床侧原片针织纹搭毯",.107,.99,.863,-1.133,.663,.552,knitted,edge=-.96,wave_scale=.78)
+    base=drape(blanket,"深褐色床侧铺巾",0,1.43,.992,-1.11,.614,.552,runner,edge=-.952,fringe=False,wave_scale=.84)
+    layer_knit_over_runner(blanket,base,knitted)
 
 
 def build_entry_sculpture():
@@ -1824,6 +1917,8 @@ build_coffee_display()
 build_secondary_rug()
 build_small_bedrooms()
 build_bedroom_details()
+build_primary_bed_frame()
+build_primary_window_garment()
 build_entry_sculpture()
 build_wet_room_details()
 build_kitchen_details()
@@ -1862,6 +1957,8 @@ for name, xy in {
     "Bedroom_Jacket":(6.0,1.3), "Bedroom_Hanging_Bag":(6.8,1.3), "Secondary_Ukulele":(7.6,1.3),
     "Primary_Bay_Throw":(7.9,-2.3), "Primary_Bay_Pillows":(8.0,-3.0), "Primary_Display_Tray":(6.55,-2.8),
     "Primary_Bay_Seat":(10.35,-2), "Primary_Mushroom_Lamp":(7.9,-3.6),
+    "Primary_Bed_Frame":(12.2,-1.8), "Primary_Bedside_Table":(10.97,-3.61),
+    "Primary_Window_Garment":(11.35,-3.73),
     "Bathroom_Toilet":(6.3,2.7), "Kitchen_Lidded_Pot":(7.3,2.7),
     "Bathroom_Window_Blind":(4.2,3.15), "Bathroom_Mat_And_Sandals":(4.9,3.15),
     "Entry_Reading_Figure":(5.57,3.61),

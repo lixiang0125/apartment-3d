@@ -51,7 +51,7 @@ export const walls = [
   opening(9.70,1.70,9.70,2.89,'window',.37,2.48),
   structure(9.70,2.89,9.70,4.32), structure(5.71,4.32,6.39,4.32),
   door(6.39,4.32,7.45,4.32,-1,1.51), wall(7.45,4.32,9.70,4.32),
-  door(7.70,4.41,7.70,5.51,-1,1.55),
+  {...door(7.70,4.41,7.70,5.51,-1,1.588),top:2.43,finish:'primary-entry'},
   structure(9.70,2.89,10.15,2.89), opening(10.15,2.89,10.84,2.89,'window',1.30,2.35),
   structure(10.84,2.89,11.60,2.89), structure(11.60,2.89,11.60,5.61),
   door(9.70,4.44,9.70,5.38,1,-1.50), wall(9.70,5.52,10.69,5.52),
@@ -134,10 +134,10 @@ export const viewpoints = {
   ],
   primary:[
     {id:'bay',label:'床铺与转角飘窗',alt:52,eye:[8.541,5.141],eyeHeight:1.284,look:[9.282,6.944],lookHeight:.836,fov:70,roll:.38,sourceFov:104.79},
-    {id:'display',label:'玻璃展柜和挂架',alt:54,eye:[9.48,6.33],eyeHeight:1.58,look:[11.04,8.30],lookHeight:1.17,sourceFov:92},
+    {id:'display',label:'玻璃展柜和挂架',alt:54,eye:[9.031,5.871],eyeHeight:1.456,look:[10.429,7.402],lookHeight:1.128,sourceFov:92.21,roll:.59},
     {id:'bench',label:'南侧软垫坐榻',alt:57,eye:[10.403,6.645],eyeHeight:1.498,look:[9.309,8.312],lookHeight:1.333,roll:.5,sourceFov:82.06},
-    {id:'headboard',label:'床头与挂衣区',alt:58,eye:[10.49,7.35],look:[7.99,6.48],lookHeight:1.21,fov:67,sourceFov:93},
-    {id:'closet',label:'主卫入口与饰面',alt:59,eye:[9.87,7.45],look:[8.82,4.67],lookHeight:1.32,fov:65,sourceFov:91},
+    {id:'headboard',label:'床头与挂衣区',alt:58,eye:[10.136,8.176],eyeHeight:1.451,look:[8.284,7.126],lookHeight:1.173,fov:67,sourceFov:91.5,roll:2.52},
+    {id:'closet',label:'入口过道与饰面',alt:59,eye:[10.205,8.190],eyeHeight:1.203,look:[9.398,6.198],lookHeight:1.103,fov:65,sourceFov:94.8,roll:-1.2},
   ],
 
 };

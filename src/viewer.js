@@ -380,12 +380,15 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       scene.environmentIntensity=.29;
     }
     if(indoors&&next.room==='primary') {
-      renderer.toneMappingExposure=.75;
-      ambient.color.set('#e8e6de');
-      ambient.intensity=.53;
-      sun.intensity=.66;
-      fill.intensity=.32;
-      scene.environmentIntensity=.28;
+      renderer.toneMappingExposure=.76;
+      ambient.color.set('#e7dccb');
+      ambient.groundColor.set('#8e7e6b');
+      ambient.intensity=.48;
+      sun.position.set(17.1,10.8,19.1);
+      sun.target.position.set(9.32,.24,7.17);
+      sun.intensity=1.03;
+      fill.intensity=.24;
+      scene.environmentIntensity=.27;
     }
     renderer.shadowMap.needsUpdate=true;
     invalidate();

@@ -655,15 +655,22 @@ for number, data in enumerate(PLAN["walls"], start=1):
         if z1 == 0:
             install_entry_door(mount, length, opening_top, data["hinge"], data["angle"])
             continue
+        flush_entry = data.get("finish") == "primary-entry"
+        frame_mat = materials["primaryEntryWall" if flush_entry else "walnut"]
         for side in (-1, 1):
-            post = add_object(architecture, "门套竖边", box_mesh("门套", .041, opening_top, .148, materials["walnut"]), mount)
+            post = add_object(architecture, "门套竖边", box_mesh("门套", .041, opening_top, .148, frame_mat), mount)
             post.location = (side * (length / 2 - .021), 0, opening_top / 2)
+        if flush_entry:
+            header = add_object(architecture, "主卧门套顶边", box_mesh("平口门套", length, .058, .15, frame_mat), mount)
+            header.location.z = opening_top
         if data.get("withLeaf", True):
             pivot = add_object(architecture, "门扇转轴", parent=mount)
             pivot.location.x = data["hinge"] * (length / 2 - .034)
             pivot.rotation_euler.z = data["angle"]
-            leaf = add_object(architecture, "门扇", box_mesh("门扇", length - .07, 2.08, .038, materials["foyerJoinery"]), pivot)
-            leaf.location = (-data["hinge"] * (length - .07) / 2, 0, 1.04)
+            leaf_height = opening_top - .047 if flush_entry else 2.08
+            leaf_mat = frame_mat if flush_entry else materials["foyerJoinery"]
+            leaf = add_object(architecture, "门扇", box_mesh("门扇", length - .07, leaf_height, .038, leaf_mat), pivot)
+            leaf.location = (-data["hinge"] * (length - .07) / 2, 0, leaf_height / 2)
 
 for room_id, shots in PLAN["viewpoints"].items():
     for shot in shots:
