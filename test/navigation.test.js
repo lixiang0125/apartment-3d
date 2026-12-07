@@ -61,6 +61,18 @@ test('a glancing approach slides past the open entry door into the kitchen', () 
   assert.ok(x > 2.17 && z >= 1.16 && z < 1.30, JSON.stringify({x, z}));
 });
 
+test('walking from the kitchen clears the corner beside the open entry door', () => {
+  for (const z of [.91, 1.072]) {
+    const [x, finalZ] = walk([2.14, z], [.67, z - .235]);
+    assert.ok(x < 1.2 && finalZ > 1, JSON.stringify({x, finalZ}));
+  }
+});
+
+test('a diagonal approach clears the hallway side of the bathroom door frame', () => {
+  const [x, z] = walk([5.414, 4.66], [5.929, 3.19]);
+  assert.ok(x < 5.55 && z < 3.75, JSON.stringify({x, z}));
+});
+
 test('walking near the inside corner crosses from the entry to the dining room', () => {
   const [x, z] = walk([.53, 2.35], [.53, 3.85]);
   assert.ok(x >= .63 && z > 3.45, JSON.stringify({x, z}));

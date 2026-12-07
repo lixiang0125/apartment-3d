@@ -6,6 +6,7 @@ const contactDistanceSquared = (radius - 1e-6) ** 2;
 const portalKinds = new Set(['door', 'kitchen-track', 'sliding']);
 const walkable = rooms.map(room => room.shape);
 const obstacles = [];
+const openings = [];
 
 function segment(x, z, heading, length, thickness) {
   return {x, z, cos: Math.cos(heading), sin: Math.sin(heading), length, halfWidth: thickness / 2};
@@ -20,6 +21,7 @@ for (const wall of walls) {
     obstacles.push(edge);
     continue;
   }
+  openings.push(edge);
 
   // Finish-floor polygons end at the wall faces. Cover the gap only at openings.
   const depth = z1 === 0 && z2 === 0 ? .52 : thickness / 2 + .12;
@@ -100,13 +102,44 @@ function moveAlongObstacles(x, z, dx, dz) {
   return [x, z];
 }
 
+function slideIntoOpening(x, z, dx, dz, next) {
+  const stride = Math.hypot(dx, dz);
+  for (const {x: edgeX, z: edgeZ, cos, sin, length} of openings) {
+    const across = (z - edgeZ) * cos - (x - edgeX) * sin;
+    const crossing = dz * cos - dx * sin;
+    const direction = Math.sign(crossing);
+    if (Math.abs(across) > radius * 2.2 || direction * across > radius ||
+        Math.abs(crossing) < .75 * stride) continue;
+    const progress = (next[1] - z) * cos - (next[0] - x) * sin;
+    if (progress * direction >= Math.abs(crossing) / 2) continue;
+
+    const along = (x - edgeX) * cos + (z - edgeZ) * sin;
+    if (along < 0 || along > length) continue;
+    // When a forward stride catches a jamb, steer the same stride away from its edge.
+    const margin = Math.min(radius * 2.4, length / 2);
+    const correction = Math.max(margin, Math.min(length - margin, along)) - along;
+    if (!correction) continue;
+    const slide = Math.sign(correction) * Math.min(Math.abs(correction), Math.abs(crossing));
+    const scale = Math.abs(crossing) / Math.hypot(crossing, slide);
+    const guided = moveAlongObstacles(x, z, (slide * cos - crossing * sin) * scale,
+      (slide * sin + crossing * cos) * scale);
+    const shift = (guided[0] - next[0]) * cos + (guided[1] - next[1]) * sin;
+    if (shift * Math.sign(correction) > 0 && onFloor(...guided)) return guided;
+  }
+  return next;
+}
+
 export function walkStep(x, z, dx, dz) {
   const strides = Math.ceil(Math.hypot(dx, dz) / maxStride);
   for (let i = 0; i < strides; i++) {
     const strideX = dx / strides;
     const strideZ = dz / strides;
-    const next = moveAlongObstacles(x, z, strideX, strideZ);
-    if (onFloor(...next)) [x, z] = next;
+    let next = moveAlongObstacles(x, z, strideX, strideZ);
+    if (!onFloor(...next)) next = [x, z];
+    if (next[0] !== x + strideX || next[1] !== z + strideZ) {
+      next = slideIntoOpening(x, z, strideX, strideZ, next);
+    }
+    [x, z] = next;
   }
   return [x, z];
 }
