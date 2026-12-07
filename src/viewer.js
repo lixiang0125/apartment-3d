@@ -317,6 +317,14 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       fill.intensity=.29;
       scene.environmentIntensity=.25;
     }
+    if(indoors&&next.room==='kitchen') {
+      renderer.toneMappingExposure=.80;
+      ambient.color.set('#eee3d1');
+      ambient.intensity=.67;
+      sun.intensity=.54;
+      fill.intensity=.29;
+      scene.environmentIntensity=.31;
+    }
     if(wallPhoto) {
       renderer.toneMappingExposure=.83;
       ambient.color.set('#efebe1');

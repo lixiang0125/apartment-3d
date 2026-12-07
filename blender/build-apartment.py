@@ -262,6 +262,19 @@ def create_surface(collection, parent, name, shape, mat):
         data = mesh_cylinder(name, *args, mat)
     elif kind == "sphere":
         data = mesh_sphere(mat)
+    elif kind == "faceted-front":
+        w, h, d = args
+        corners = [(-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2)]
+        face = [(-w/2+.021, -h/2+.015), (w/2-.022, -h/2+.015),
+                (w/2-.060, h/2-.056), (-w/2+.068, h/2-.056)]
+        vertices = [(x, depth, z) for cross_section, depth in
+                    [(corners, d/2), (corners, 0), (face, -d/2)] for x, z in cross_section]
+        faces = [(3, 2, 1, 0), (8, 9, 10, 11)]
+        for start in (0, 4):
+            for i in range(4):
+                following = (i + 1) % 4
+                faces.append((start+i, start+following, start+4+following, start+4+i))
+        data = surface_mesh(name, vertices, faces, mat)
     elif kind in {"plane", "mirror"}:
         data = plane_mesh(name, *args, mat)
     elif kind == "counter":

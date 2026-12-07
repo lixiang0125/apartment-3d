@@ -1255,11 +1255,8 @@ def build_cover():
 def build_wet_room_details():
     porcelain=material("MAT_坐便器暖白釉面","dedbd1",.29)
     seam_grey=material("MAT_缓降座盖暗缝","858078",.55)
-    pot_glaze=material("MAT_奶白色搪瓷锅面","d4d0bd",.27)
-    rim=material("MAT_锅盖金属包边","99978a",.28)
+    rim=material("MAT_坐便侧边冲洗旋钮","99978a",.28)
     rim.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.72
-    grip=material("MAT_灶具黑色把手","322f2c",.45)
-
     toilet=asset("Bathroom_Toilet")
     profiles=[
         (.009,.139,.222,-.284),(.026,.150,.244,-.292),(.090,.152,.251,-.295),
@@ -1294,6 +1291,14 @@ def build_wet_room_details():
     pipe(toilet,"坐盖分体缝",[(-.144,-.237,.444),(-.107,-.231,.447),(.107,-.231,.447),(.144,-.237,.444)],.0027,seam_grey,False)
     pipe(toilet,"侧置冲洗旋钮",[(.163,-.158,.281),(.179,-.158,.281)],.011,rim,False)
 
+def build_kitchen_details():
+    pot_glaze=material("MAT_奶白色搪瓷锅面","e3d7bc",.24)
+    rim=material("MAT_枪灰色压制金属","605b52",.24)
+    rim.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.68
+    grip=material("MAT_灶具黑色铸铁","252320",.53)
+    glass=material("MAT_黑色玻璃灶面","201f20",.15)
+    glass.node_tree.nodes.get("Principled BSDF").inputs["Coat Weight"].default_value=.6
+
     pot=asset("Kitchen_Lidded_Pot")
     lathe(pot,"锅身搪瓷",[(.0,.084),(.007,.099),(.018,.118),(.043,.128),(.079,.130),(.099,.126),(.103,.119)],pot_glaze)
     lathe(pot,"锅沿卷边",[(.099,.125),(.101,.131),(.104,.132),(.107,.130)],rim)
@@ -1301,6 +1306,108 @@ def build_wet_room_details():
     lathe(pot,"锅盖提手",[(.146,.012),(.164,.020),(.174,.025),(.181,.017)],grip)
     for side in (-1,1):
         pipe(pot,"搪瓷锅侧耳",[(side*.115,-.037,.074),(side*.161,-.032,.079),(side*.169,0,.080),(side*.161,.032,.079),(side*.115,.037,.074)],.0095,grip,False)
+
+    hob=asset("Kitchen_Gas_Hob")
+    rounded_block(hob,"烟黑钢化玻璃底板",(0,0,.007),(.787,.508,.014),.007,glass)
+    for x, size in [(-.207,1),(.251,.81)]:
+        burner=asset("双环燃烧器")
+        burner.parent=hob
+        burner.location=(x,-.002,.014)
+        burner.scale=(size,size,1)
+        lathe(burner,"火盖及分气盘",[(0,.086),(.010,.086),(.011,.069),(.019,.069),(.022,.064),
+                                       (.023,.043),(.027,.036),(.027,.001)],rim,sides=28)
+        lathe(burner,"铸铁圆环",[(.004,.125),(.017,.125),(.018,.113),(.007,.113),(.004,.125)],grip,sides=36)
+        for quarter in range(4):
+            angle=(quarter+.5)*pi/2
+            radius=.117
+            support=rounded_block(burner,"锅架承托角",(radius*cos(angle),radius*sin(angle),.028),
+                                  (.086,.016,.022),.003,grip)
+            support.rotation_euler.z=angle
+        knob=lathe(hob,"燃气旋钮",[(.013,.020),(.019,.020),(.022,.015),(.034,.015),(.037,.012),(.037,.0005)],
+                   grip,sides=24)
+        knob.location=(x,-.185,0)
+        rounded_block(hob,"旋钮定位刻度",(x,-.172,.037),(.002,.008,.001),0,pot_glaze)
+
+    faucet=asset("Kitchen_Mixer_Tap")
+    lathe(faucet,"拉丝龙头底座",[(0,.028),(.005,.028),(.008,.025),(.022,.024),(.028,.020)],rim,sides=32)
+    bend=[(0,0,.024),(0,0,.215)]
+    for step in range(1,19):
+        angle=pi*step/18
+        bend.append((0,-.064*(1-cos(angle)),.215+.064*sin(angle)))
+    bend.append((0,-.128,.180))
+    pipe(faucet,"弧形一体出水管",bend,.014,rim,False)
+    aerator=lathe(faucet,"末端起泡器",[(.172,.013),(.175,.016),(.196,.016)],grip,sides=24)
+    aerator.location.y=-.128
+    pipe(faucet,"侧向调节阀",[(.011,0,.050),(.041,0,.050)],.010,rim,False)
+    pipe(faucet,"细杆把手",[(.041,0,.044),(.041,-.002,.100)],.005,rim,False)
+    pump=asset("Kitchen_Soap_Pump")
+    lathe(pump,"深色皂液器瓶体",[(0,.018),(.006,.020),(.094,.020),(.103,.016),(.11,.014)],glass,sides=28)
+    lathe(pump,"皂液器金属泵杆",[(.104,.010),(.131,.010),(.134,.008)],rim,sides=20)
+    pipe(pump,"泵头短嘴",[(0,.007,.134),(0,-.017,.134),(0,-.025,.129)],.0045,rim,False)
+
+    blind=asset("Kitchen_Venetian_Blind")
+    slat=material("MAT_厨房百叶灰色铝片","888685",.46)
+    slat.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.25
+    cord=material("MAT_百叶梯绳","b4aca0",.77)
+    rounded_block(blind,"百叶上梁",(0,0,2.283),(.774,.046,.034),.002,slat)
+    rounded_block(blind,"百叶下梁",(0,-.004,1.211),(.767,.028,.019),.002,slat)
+    for index in range(26):
+        blade=rounded_block(blind,"微倾薄铝百叶",(0,0,1.239+.0397*index),(.764,.029,.004),0,slat)
+        blade.rotation_euler.x=-.26
+    for x in [-.25,.245]:
+        pipe(blind,"室内侧梯绳",[(x,-.018,1.211),(x,-.018,2.279)],.0015,cord,False)
+        pipe(blind,"靠窗侧梯绳",[(x,.015,1.211),(x,.015,2.279)],.0013,cord,False)
+
+    vase=asset("Kitchen_Countertop_Flowers")
+    bronze_glass=material("MAT_厨房花瓶烟棕玻璃","947257",.2)
+    vase_surface=bronze_glass.node_tree.nodes.get("Principled BSDF")
+    vase_surface.inputs["Transmission Weight"].default_value=.38
+    vase_surface.inputs["Coat Weight"].default_value=.47
+    lathe(vase,"烟棕玻璃锥形花瓶",[(0,.049),(.012,.053),(.149,.033),(.191,.043),
+                                    (.194,.044),(.194,.039),(.183,.036),(.043,.031)],bronze_glass,sides=36)
+    leaves=material("MAT_厨房花束橄榄绿叶","677348",.82)
+    petals=material("MAT_厨房花束奶白花瓣","e8e4c9",.84)
+    centers=material("MAT_厨房花束黄色花蕊","b8a74f",.84)
+    leaf_vertices, leaf_faces = [], []
+    flower_vertices, flower_faces, flower_slots = [], [], []
+    for branch in range(13):
+        angle=branch*2.40
+        radial=Vector((cos(angle),sin(angle),0))
+        across=Vector((-sin(angle),cos(angle),0))
+        tip=radial*(.033+(branch%5)*.014)+Vector((0,0,.358+.038*sin(branch*1.91)))
+        root=Vector((0,0,.131))
+        mid=root.lerp(tip,.5)
+        pipe(vase,"花束细枝",[root,mid,tip],.0013,leaves,False)
+        for side in (-1,1):
+            base=root.lerp(tip,.53+side*.13)
+            length=radial*.04+across*(side*.041)+Vector((0,0,.017))
+            ridge=base+.59*length+Vector((0,0,.006))
+            index=len(leaf_vertices)
+            leaf_vertices.extend((base,base+.48*length+radial*.013,base+length,
+                                  base+.48*length-radial*.013,ridge))
+            leaf_faces.extend((index+j,index+(j+1)%4,index+4) for j in range(4))
+        normal=Vector((.45*cos(angle),.65*sin(angle),1)).normalized()
+        axis=across
+        width_axis=normal.cross(axis)
+        for petal in range(7):
+            phase=petal*2*pi/7
+            length=axis*cos(phase)+width_axis*sin(phase)
+            width=normal.cross(length)
+            index=len(flower_vertices)
+            flower_vertices.extend((tip+length*.002,tip+length*.010+width*.005,
+                                    tip+length*.018+normal*.003,tip+length*.010-width*.005,
+                                    tip+length*.010+normal*.004))
+            flower_faces.extend((index+j,index+4,index+(j+1)%4) for j in range(4))
+            flower_slots.extend([0]*4)
+        index=len(flower_vertices)
+        flower_vertices.extend(tip+normal*.005+.0055*(axis*cos(j*pi/3)+width_axis*sin(j*pi/3)) for j in range(6))
+        flower_faces.append(tuple(index+j for j in range(6)))
+        flower_slots.append(1)
+    # Thin leaves and petals need to remain visible from either side of the worktop.
+    leaves.use_backface_culling=petals.use_backface_culling=False
+    mesh(vase,"SM_花束薄叶",leaf_vertices,leaf_faces,[(0,0)]*len(leaf_vertices),leaves)
+    mesh(vase,"SM_十三枝白花和花蕊",flower_vertices,flower_faces,[(0,0)]*len(flower_vertices),
+         [petals,centers],flower_slots)
 
 
 def adopt_asset(key, name, triangle_budget=18000):
@@ -1342,6 +1449,7 @@ build_secondary_rug()
 build_small_bedrooms()
 build_bedroom_details()
 build_wet_room_details()
+build_kitchen_details()
 adopt_asset("potted_plant_01","Potted_Plant",14000)
 adopt_asset("potted_plant_04","Small_Plant",8000)
 adopt_asset("tea_set_01","Tea_Set",7500)
@@ -1378,6 +1486,9 @@ for name, xy in {
     "Primary_Bay_Throw":(7.9,-2.3), "Primary_Bay_Pillows":(8.0,-3.0), "Primary_Display_Tray":(6.55,-2.8),
     "Primary_Bay_Seat":(10.35,-2), "Primary_Mushroom_Lamp":(7.9,-3.6),
     "Bathroom_Toilet":(6.3,2.7), "Kitchen_Lidded_Pot":(7.3,2.7),
+    "Kitchen_Gas_Hob":(8,2.9), "Kitchen_Mixer_Tap":(8.9,2.9),
+    "Kitchen_Soap_Pump":(9.08,2.9), "Kitchen_Venetian_Blind":(10.1,2.8),
+    "Kitchen_Countertop_Flowers":(8.28,3.42),
     "Balcony_Drink_Table":(8.30,1.35), "Living_Floor_Tower":(8.98,1.34),
     "Living_Botanical_Frame":(9.87,1.38), "Living_Sofa_Floor_Lamp":(9.45,2.21),
     "Living_Coffee_Display":(6.75,3.55),
