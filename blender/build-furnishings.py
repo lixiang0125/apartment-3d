@@ -1579,6 +1579,102 @@ def build_kitchen_details():
          [petals,centers],flower_slots)
 
 
+def build_tv_console_display():
+    bouquet = asset("TV_Console_Bouquet")
+    terracotta = material("MAT_长颈陶瓶暖灰棕釉", "917365", .62)
+    stems = material("MAT_伞形花细枝", "747354", .86)
+    blooms = [material("MAT_伞形碎花" + str(i), tone, .82) for i, tone in
+              enumerate(("ebe4ca", "ded3a7", "b1a96d", "827e48"))]
+    profile = [(0,.051),(.008,.057),(.019,.056)]
+    for index in range(14):
+        height = .040 + index * .0053
+        radius = .054 - index * .00059
+        profile.extend([(height,radius), (height+.0017,radius+.0014)])
+    profile.extend([(.131,.048),(.240,.038),(.308,.029),(.330,.031),(.341,.042),
+                    (.354,.042),(.363,.033),(.389,.037),(.409,.049),(.415,.048),
+                    (.415,.042),(.408,.040),(.361,.024),(.338,.024)])
+    lathe(bouquet, "照片中有环耳的长颈陶瓶", profile, terracotta, sides=64)
+    for side in (-1,1):
+        path = []
+        for index in range(34):
+            angle = index / 33 * pi * 2.43
+            radius = .024 - index / 33 * .014
+            path.append((side * (.050 + cos(angle)*radius), -.002, .339 + sin(angle)*radius))
+        pipe(bouquet, "陶瓶卷曲环耳", path, .0037, terracotta, False)
+
+    rng = np.random.default_rng(7195)
+    vertices, faces, uv, ids = [], [], [], []
+    stalks = bpy.data.curves.new("陶瓶花束的枝条与花梗", "CURVE")
+    stalks.dimensions = "3D"
+    stalks.bevel_depth = .002
+    stalks.bevel_resolution = 1
+    stalks.materials.append(stems)
+    branches = bpy.data.objects.new(stalks.name, stalks)
+    scene.collection.objects.link(branches)
+    branches.parent = bouquet
+
+    def add_stem(points, radius):
+        branch = stalks.splines.new("POLY")
+        branch.points.add(len(points) - 1)
+        for point, coord in zip(branch.points, points):
+            point.co = (*coord, 1)
+            point.radius = radius / stalks.bevel_depth
+
+    spray = [(-.32,.715),(-.28,.811),(-.251,.898),(-.198,.779),(-.149,.93),(-.110,.847),
+             (-.038,.966),(.036,.874),(.070,1.03),(.114,.771),(.166,.917),(.219,.991),
+             (.262,.818),(.317,.907),(-.171,.710),(-.088,.686),(.038,.723),(.206,.744),
+             (-.15,.806),(-.067,.781),(-.036,.828),(.033,.814),(.108,.849),(.176,.778)]
+    for index, (x, z) in enumerate(spray):
+        depth = float(rng.uniform(-.115,.125))
+        origin = Vector((x*.045, depth*.08, .395))
+        crown = Vector((x,depth,z))
+        bend = origin.lerp(crown, .46) + Vector((x*.13,-.019,.037))
+        add_stem([origin, bend, crown], .0014 + index % 3 * .00025)
+        extent = float(rng.uniform(.032,.065))
+        for flower in range(12):
+            angle = flower * 2.39996
+            width = extent * (.29 + .71 * (flower/11)**.5)
+            tip = crown + Vector((cos(angle)*width, sin(angle)*width, float(rng.uniform(-.022,.030))))
+            fork = crown.lerp(bend, .105)
+            add_stem([fork, tip], .00058)
+            size = float(rng.uniform(.007,.014))
+            pigment = int(rng.choice(4,p=(.43,.37,.15,.05)))
+            for petal in range(5):
+                turn = petal * 2*pi/5 + angle
+                direction = Vector((cos(turn),sin(turn),.32 + .26*cos(turn+index)))
+                side = Vector((-direction.y,direction.x,.19))
+                i = len(vertices)
+                vertices.extend([tip,tip+direction*size*.68+side*size*.36,
+                                 tip+direction*size,tip+direction*size*.67-side*size*.33])
+                faces.append((i,i+1,i+2,i+3))
+                uv.extend([(.5,0),(0,.68),(.5,1),(1,.68)])
+                ids.append(pigment)
+        for step, side in [(.53,-1),(.72,1)]:
+            pivot = bend.lerp(crown,step)
+            direction = Vector((.039*side,-.016,.026))
+            edge = Vector((.006,.012,0))
+            i = len(vertices)
+            vertices.extend([pivot,pivot+direction*.54-edge,pivot+direction,pivot+direction*.54+edge])
+            faces.append((i,i+1,i+2,i+3))
+            uv.extend([(.5,0),(0,.54),(.5,1),(1,.54)])
+            ids.append(3)
+    mesh(bouquet, "SM_白绿碎花花冠和细叶", vertices, faces, uv, blooms, ids)
+
+    figure = asset("TV_Console_Figurine")
+    glaze = material("MAT_摆件浅灰绿陶衣", "959689", .58)
+    shell = material("MAT_摆件哑米白陶釉", "d2c5aa", .51)
+    peach = material("MAT_摆件脸和发丝", "b18867", .67)
+    charcoal = material("MAT_摆件墨灰手持花束", "59534b", .74)
+    lathe(figure, "带垂直褶线的陶裙", [(0,.030),(.010,.039),(.046,.038),(.111,.033),
+          (.151,.023),(.165,.023)], glaze, ratio=.81, fluting=.085, sides=64)
+    lathe(figure, "米白上衣与束腰", [(.151,.023),(.170,.024),(.198,.029),(.220,.030),(.228,.015)],
+          shell, ratio=.78, sides=28)
+    plush(figure, "陶塑脸和头发", (-.003,-.001,.247), (.052,.047,.063), peach, .81, segments=(12,18))
+    plush(figure, "奶白色花饰头冠", (-.005,.002,.266), (.053,.047,.023), shell, .65, segments=(10,18))
+    plush(figure, "收拢的右袖", (.034,-.009,.202), (.032,.029,.053), shell, .64, segments=(10,14))
+    plush(figure, "深灰小花团", (.047,-.017,.216), (.032,.031,.044), charcoal, .68, segments=(10,14))
+
+
 def adopt_asset(key, name, triangle_budget=18000):
     if not SUPPLIED:
         return
@@ -1621,6 +1717,7 @@ build_bedroom_details()
 build_entry_sculpture()
 build_wet_room_details()
 build_kitchen_details()
+build_tv_console_display()
 adopt_asset("potted_plant_04","Small_Plant",8000)
 adopt_asset("tea_set_01","Tea_Set",7500)
 
@@ -1664,6 +1761,7 @@ for name, xy in {
     "Balcony_Drink_Table":(8.30,1.35), "Living_Floor_Tower":(8.98,1.34),
     "Living_Botanical_Frame":(9.87,1.38), "Living_Sofa_Floor_Lamp":(9.45,2.21),
     "Living_Coffee_Display":(6.75,3.55),
+    "TV_Console_Bouquet":(10.12,3.62), "TV_Console_Figurine":(10.66,3.62),
 }.items():
     item=bpy.data.objects.get(name)
     if item:

@@ -112,7 +112,7 @@ export const viewpoints = {
   ],
   living:[
     {id:'forward',label:'看向阳台',photo:'living',eye:[1.783,4.036],eyeHeight:1.622,look:[3.199,8.821],lookHeight:1.306,fov:85.07},
-    {id:'wall',label:'电视背景墙',photo:'wall',eye:[3.448,6.723],eyeHeight:1.645,look:[.15,6.25],lookHeight:1.645,fov:85.71},
+    {id:'wall',label:'电视背景墙',photo:'wall',eye:[4.059,7.049],eyeHeight:1.613,look:[.911,6.473],lookHeight:1.588,fov:75.31,roll:-1.19},
     {id:'reverse',label:'看向餐厅',alt:22,eye:[1.39,8.95],eyeHeight:1.486,look:[1.927,7.06],lookHeight:1.111,fov:70,sourceFov:103,roll:2.85},
   ],
   dining:[

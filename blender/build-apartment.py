@@ -3,7 +3,7 @@ import bpy
 import json
 import subprocess
 import runpy
-from math import atan2, cos, hypot, pi, sin
+from math import atan2, cos, hypot, pi, sin, sqrt
 from pathlib import Path
 from mathutils import Quaternion, Vector
 
@@ -236,6 +236,36 @@ def bands(name, rings, material, smooth=False, closed=False, cap=False):
     return surface_mesh(name, vertices, faces, material, smooth, uv)
 
 
+def rounded_outline(points, radius):
+    corners = [Vector((x, -z)) for x, z in reversed(points)]
+    outline = []
+    for index, corner in enumerate(corners):
+        previous = corners[index - 1]
+        following = corners[(index + 1) % len(corners)]
+        start = corner.lerp(previous, min(radius / (previous - corner).length, .45))
+        end = corner.lerp(following, min(radius / (following - corner).length, .45))
+        for step in range(9):
+            t = step / 8
+            outline.append(tuple(start.lerp(corner, t).lerp(corner.lerp(end, t), t)))
+    return outline
+
+
+def curved_wall_panel(name, width, height, return_width, reveal, radius, top_drop, mat):
+    vertices, uv = [], []
+    # The veining continues around both shallow returns on the same UV strip.
+    columns = 100
+    for index in range(columns + 1):
+        u = index / columns
+        x = width * (u - .5)
+        edge = max(0, (abs(x) - (width / 2 - return_width)) / return_width)
+        turn = 1 - sqrt(max(0, 1 - edge * edge))
+        for z in (0, height - top_drop * (1 - turn)):
+            vertices.append((x, -reveal - radius * turn, z))
+            uv.append((u, z / height))
+    faces = [(i, i + 2, i + 3, i + 1) for i in range(0, columns * 2, 2)]
+    return surface_mesh(name, vertices, faces, mat, True, uv)
+
+
 def bind_transform(obj, recipe):
     if "position" in recipe:
         obj.location = xyz(recipe["position"])
@@ -284,6 +314,26 @@ def create_surface(collection, parent, name, shape, mat):
                                  (last, height/2), (first, height/2)]]
         coords = [(x/width + .5, z/height + .5) for x, _, z in vertices]
         data = surface_mesh(name, vertices, [(0, 1, 2, 3), (4, 5, 6, 7)], mat, coords=coords)
+    elif kind == "curved-wall-panel":
+        data = curved_wall_panel(name, *args, mat)
+    elif kind == "ceiling-field":
+        path = rounded_outline(*args)
+        vertices = [(*point, 0) for point in path]
+        data = surface_mesh(name, vertices, [tuple(reversed(range(len(path))))], mat)
+    elif kind in {"soffit-ring", "cove-wash"}:
+        outside, inside, radius = args[:3]
+        outer_path = rounded_outline(outside, radius)
+        inner_path = rounded_outline(inside, radius)
+        if kind == "soffit-ring":
+            thickness = args[3]
+            data = bands(name, [(outer_path, 0), (outer_path, thickness),
+                                (inner_path, thickness), (inner_path, 0)], mat, closed=True)
+        else:
+            size = len(outer_path)
+            vertices = [(*point, 0) for path in (outer_path, inner_path) for point in path]
+            faces = [(i, size + i, size + (i + 1) % size, (i + 1) % size) for i in range(size)]
+            uv = [(.5, float(ring)) for ring in range(2) for _ in range(size)]
+            data = surface_mesh(name, vertices, faces, mat, coords=uv)
     elif kind in {"plane", "mirror"}:
         data = plane_mesh(name, *args, mat)
     elif kind == "counter":
@@ -340,6 +390,9 @@ def create_surface(collection, parent, name, shape, mat):
         bevel.width = min(args[3], min(args[:3]) * .40)
         bevel.segments = 2
         bevel.harden_normals = True
+    if kind == "curved-wall-panel":
+        slab = obj.modifiers.new("岩板厚度", "SOLIDIFY")
+        slab.thickness = .023
     return obj
 
 

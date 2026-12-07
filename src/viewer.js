@@ -355,10 +355,11 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       scene.environmentIntensity=.39;
     }
     if(wallPhoto) {
-      renderer.toneMappingExposure=.83;
-      ambient.color.set('#efebe1');
-      ambient.intensity=.88;
-      sun.intensity=.75;
+      renderer.toneMappingExposure=.88;
+      ambient.color.set('#e7eef0');
+      ambient.groundColor.set('#99918b');
+      ambient.intensity=.89;
+      sun.intensity=.78;
       fill.intensity=.37;
       scene.environmentIntensity=.32;
     }
