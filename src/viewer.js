@@ -285,6 +285,14 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       fill.intensity=.29;
       scene.environmentIntensity=.25;
     }
+    if(indoors&&next.room==='dining') {
+      renderer.toneMappingExposure=next.shot==='place-settings'?.91:.73;
+      ambient.color.set('#ecede8');
+      ambient.intensity=.71;
+      sun.intensity=.69;
+      fill.intensity=.35;
+      scene.environmentIntensity=.29;
+    }
     if(indoors&&next.room==='primary') {
       renderer.toneMappingExposure=.75;
       ambient.color.set('#e8e6de');

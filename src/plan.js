@@ -115,8 +115,8 @@ export const viewpoints = {
     {id:'reverse',label:'看向餐厅',alt:22,eye:[1.39,8.95],eyeHeight:1.486,look:[1.927,7.06],lookHeight:1.111,fov:70,sourceFov:103,roll:2.85},
   ],
   dining:[
-    {id:'bench',label:'餐桌和靠墙长凳',alt:26,eye:[1.423,7.302],eyeHeight:1.592,look:[2.55,5.752],lookHeight:1.017,fov:64,sourceFov:95.68,roll:.52},
-    {id:'place-settings',label:'从厨房看桌面',video:25,eye:[1.33,2.74],eyeHeight:1.565,look:[2.73,3.94],lookHeight:1.12,fov:67,sourceFov:90},
+    {id:'bench',label:'餐桌和靠墙长凳',alt:26,eye:[.532,7.932],eyeHeight:1.413,look:[1.77,6.421],lookHeight:.986,fov:64,sourceFov:80.94,roll:3.57},
+    {id:'place-settings',label:'从厨房看桌面',video:25,eye:[1.291,2.700],eyeHeight:1.612,look:[2.922,3.745],lookHeight:1.114,fov:67,sourceFov:97.23,roll:2.20},
   ],
   balcony:[
     {id:'armchair',label:'窗边单椅和边几',alt:18,eye:[1.34,7.95],eyeHeight:1.595,look:[2.30,9.80],lookHeight:1.19,fov:67,sourceFov:95},
@@ -146,6 +146,7 @@ export const viewpoints = {
 export const cameraApproaches = {
   entry: rect(.55,-.51,1.70,.33),
   kitchen: rect(.56,.83,2.21,2.61),
+  dining: rect(.53,2.04,1.69,2.69),
   bath: rect(4.72,4.01,5.53,5.22),
   suite: rect(9.07,4.56,10.08,5.55),
   primary: rect(7.33,4.47,8.14,5.44),
