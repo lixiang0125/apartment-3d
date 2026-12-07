@@ -59,12 +59,17 @@ def make_material(name, recipe):
     surface.inputs["Roughness"].default_value = recipe.get("roughness", .7)
     surface.inputs["Metallic"].default_value = recipe.get("metalness", 0)
     surface.inputs["Coat Weight"].default_value = recipe.get("coat", 0)
+    surface.inputs["Transmission Weight"].default_value = recipe.get("transmission", 0)
     surface.inputs["Alpha"].default_value = recipe.get("opacity", 1)
 
     if recipe.get("image"):
         image = nodes.new("ShaderNodeTexImage")
         image.image = bpy.data.images.load(str(MEDIA / recipe["image"]), check_existing=True)
         links.new(image.outputs["Color"], surface.inputs["Base Color"])
+        if recipe.get("unlit"):
+            emission = nodes.new("ShaderNodeEmission")
+            links.new(image.outputs["Color"], emission.inputs["Color"])
+            links.new(emission.outputs["Emission"], nodes.get("Material Output").inputs["Surface"])
     if recipe.get("normal"):
         image = nodes.new("ShaderNodeTexImage")
         image.image = bpy.data.images.load(str(MEDIA / recipe["normal"]), check_existing=True)
@@ -380,6 +385,9 @@ def insert_fitting(spec, room, layer, parent=None):
             obj["noShadow"] = True
         if spec.get("mirror"):
             obj["mirrorRoom"] = spec["mirror"]
+            obj["mirrorFinish"] = spec.get("mirrorFinish", "mirror")
+        if spec.get("roomPreview"):
+            obj["roomPreview"] = spec["roomPreview"]
     elif "light" in spec:
         lamp_spec = spec["light"]
         light = bpy.data.lights.new("筒灯和灯带", "POINT")
@@ -426,7 +434,9 @@ solidify.thickness = .24
 floor_root = add_object(floors, "Layer_floor")
 floor_root["layer"] = "floor"
 for room in PLAN["rooms"]:
-    mat = {"stone": "floorStone", "deck": "floorStone", "bedroom": "floorBedroom", "tile": "floorTile"}[room["floor"]]
+    mat = "studyFloor" if room["id"] == "study" else {
+        "stone": "floorStone", "deck": "floorStone", "bedroom": "floorBedroom", "tile": "floorTile",
+    }[room["floor"]]
     floor = polygon(floors, room["name"] + "地面", room["shape"], .007, materials[mat])
     floor.parent = floor_root
     floor["roomSurface"] = room["id"]

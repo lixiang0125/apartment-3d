@@ -58,35 +58,6 @@ linen_wrap = material("MAT_主卧床品", "d8c9ae", .84, True)
 
 
 
-def patterned(name, base, kind, repeat=(1,1)):
-    mat=material(name,base,.83,True)
-    nodes=mat.node_tree.nodes
-    links=mat.node_tree.links
-    im=bpy.data.images.new(name+" 织纹",width=224,height=224)
-    pixels=[]
-    a=rgb(base)
-    for y in range(224):
-        for x in range(224):
-            if kind=="band":
-                value=(.64+.37*(sin(y/224*pi*7)**8)) if 42<y<189 else 1.10
-            else:
-                value=.78+.17*cos(x*pi/5)
-            wave=(sin(x*pi)*.015) + (cos(y*2.31)*.021)+(sin(x*5.135+y*4.931)*.015)
-            pixels.extend([min(1,c*(value+wave)) for c in a]+[1])
-    im.pixels.foreach_set(pixels)
-    im.pack()
-    tex=nodes.new("ShaderNodeTexImage")
-    tex.image=im
-    tex.image.colorspace_settings.name="Linear Rec.709"
-    uv=nodes.new("ShaderNodeTexCoord")
-    mapping=nodes.new("ShaderNodeMapping")
-    mapping.inputs["Scale"].default_value=(*repeat,1)
-    links.new(uv.outputs["UV"],mapping.inputs["Vector"])
-    links.new(mapping.outputs["Vector"],tex.inputs["Vector"])
-    links.new(tex.outputs["Color"],nodes.get("Principled BSDF").inputs["Base Color"])
-    return mat
-
-
 def photo_surface(name, filename, roughness, fabric=False, repeat=(1, 1)):
     mat=material(name,"ffffff",roughness,fabric)
     tree=mat.node_tree
@@ -109,7 +80,6 @@ table_pedestal=photo_surface("MAT_实拍茶几柱脚","coffee-surface-from-photo
 
 sofa_pillow_near=photo_surface("MAT_沙发方靠枕实拍刺绣","sofa-pillow-near-from-photo.jpg",.86,True)
 sofa_pillow_far=photo_surface("MAT_沙发长靠枕实拍刺绣","sofa-pillow-far-from-photo.jpg",.86,True)
-bed_stripes = patterned("MAT_床头装饰靠枕","baa38a","band")
 wood_rim=material("MAT_茶几暖色木边","b59672",.42)
 oak_pale=material("MAT_浅米色木皮","bc9c76",.48)
 ceramic=material("MAT_哑光陶板","e1d3ba",.34)
@@ -172,9 +142,9 @@ def pipe(parent, name, points, radius, mat, closed=True):
     return body
 
 
-def plush(parent, name, center, size, mat, roundness=.39, phase=0, tilts=(0,0,0), piping=False, front_uv=False):
+def plush(parent, name, center, size, mat, roundness=.39, phase=0, tilts=(0,0,0), piping=False, front_uv=False, segments=(28,40)):
     """An upholstered volume with irregular compression, stitched where the panels meet."""
-    n, m = 28, 40
+    n, m = segments
     rx, ry, rz = (step/2 for step in size)
     signed_power = lambda x, power: copysign(abs(x)**power, x)
     def point(latitude, longitude):
@@ -467,7 +437,7 @@ def build_rug():
     pipe(rug,"SM_地毯织物锁边",points[-count:],.004,rug_edge)
 
 
-def drape(parent, name, center_x, width, head, tail, level, drop, mat, edge=None):
+def drape(parent, name, center_x, width, head, tail, level, drop, mat, edge=None, fringe=True):
     rows, cols=27,27
     vertices=[]
     uv=[]
@@ -495,17 +465,17 @@ def drape(parent, name, center_x, width, head, tail, level, drop, mat, edge=None
     obj=mesh(parent,"SM_"+name,vertices,faces,uv,mat)
     hems=obj.modifiers.new("织物包边厚度","SOLIDIFY")
     hems.thickness=.008
-    for i in range(0,cols+1,2):
-        x,y,z=vertices[rows*(cols+1)+i]
-        pipe(parent,"SM_"+name+"_流苏",[(x,y,z),(x+.004,y+direction*.014,z-.024),(x+.006,y+direction*.018,z-.049)],.0019,seam,False)
+    if fringe:
+        for i in range(0,cols+1,2):
+            x,y,z=vertices[rows*(cols+1)+i]
+            pipe(parent,"SM_"+name+"_流苏",[(x,y,z),(x+.004,y+direction*.014,z-.024),(x+.006,y+direction*.018,z-.049)],.0019,seam,False)
     return obj
 
 
-def lathe(parent,name,rings,mat,ratio=1,fluting=0,turn=0):
+def lathe(parent,name,rings,mat,ratio=1,fluting=0,turn=0,sides=64):
     points=[]
     uv=[]
     faces=[]
-    sides=64
     for row,(height,rad) in enumerate(rings):
         for i in range(sides):
             a=i/sides*2*pi
@@ -699,15 +669,68 @@ def build_small_bedrooms():
         plush(animal,"纽扣小眼睛",(x,-.347,.169),(.026,.024,.024),wood,.83,1.27)
     plush(animal,"软包鼻尖",(.029,-.426,.105),(.101,.031,.037),sand,.69)
     study=asset("Study_Throw")
-    drape(study,"多功能房床尾搭毯",.01,.64,.24,-1.10,.705,.31,knit,edge=-.982)
+    runner=photo_surface("MAT_多功能房实拍细条纹织物","study-runner-from-video.jpg",.91)
+    runner.node_tree.nodes.get("Principled BSDF").inputs["Sheen Weight"].default_value=.22
+    drape(study,"多功能房实拍细条纹床尾毯",-.322,.79,.91,-.74,.647,.435,runner,edge=-.648)
     child=asset("Secondary_Daybed_Throw")
     drape(child,"次卧米白流苏搭毯",.0,.43,-.377,.705,.857,.37,knit,edge=.57)
+    drape(child,"次卧暖棕床旗",-.49,.29,-.391,.612,.846,.22,clay,edge=.538,fringe=False)
+    pillows=asset("Secondary_Daybed_Pillows")
+    for i,(depth,height,tilt,mat) in enumerate([
+        (.26,.932,-.26,linen_wrap),(.052,.934,.14,off_white),(-.138,.922,-.16,sand),
+    ]):
+        plush(pillows,"次卧窗榻软靠枕",(.015,depth,height),(.155,.33,.325),mat,.37,i*3,
+              tilts=(tilt,-.21,0),piping=True,segments=(16,24))
+
+    lamp=asset("Study_Beaded_Lamp")
+    base=material("MAT_多功能房灯座哑光陶瓷","b4a18b",.55)
+    lamp_fabric=material("MAT_多功能房灯罩透光亚麻","e4d5b5",.86,True)
+    surface=lamp_fabric.node_tree.nodes.get("Principled BSDF")
+    surface.inputs["Emission Color"].default_value=(*rgb("ffe4b2"),1)
+    surface.inputs["Emission Strength"].default_value=.8
+    lathe(lamp,"灯具陶瓷底座",[(0,.092),(.025,.101),(.145,.082),(.171,.061),(.195,.037),(.255,.022)],base)
+    lathe(lamp,"收腰米色织物灯罩",[(.205,.181),(.214,.182),(.289,.156),(.451,.128),(.468,.128)],lamp_fabric)
+    for height,radius in ((.213,.182),(.466,.128)):
+        pipe(lamp,"灯罩滚边",[(radius*cos(i*pi/24),radius*sin(i*pi/24),height) for i in range(48)],.003,wood)
+    for i in range(6):
+        points=[]
+        for j in range(15):
+            t=j/14
+            angle=(i+t)*pi/3
+            z=.464-.154*sin(t*pi)
+            radius=.135+(.464-z)*.22
+            points.append((radius*cos(angle),radius*sin(angle),z))
+        pipe(lamp,"灯罩垂弧绳饰",points,.0028,wood_rim,False)
+
+    stool=asset("Study_Swivel_Stool")
+    upholstery=photo_surface("MAT_多功能房浅米布面","study-bed-fabric-from-video.jpg",.89)
+    lathe(stool,"圆柱凳体",[(.013,.142),(.023,.158),(.282,.178),(.337,.181)],upholstery,.87,sides=32)
+    outline=[(-.187,.087),(-.179,.121),(.179,.121),(.187,.087),(.178,-.057),
+             (.124,-.137),(0,-.168),(-.124,-.139),(-.176,-.058)]
+    upholstered_outline(stool,"前部半圆弧坐面",outline,[(.301,.95),(.324,1),(.386,1),(.399,.968)],upholstery)
+    pipe(stool,"圆凳底部纵向暗缝",[(.018,-.141,.035),(.018,-.145,.147),(.018,-.151,.239)],.0037,wood,False)
+
+    display=asset("Study_Desk_Display")
+    trim=material("MAT_桌面陈设深褐底座","544740",.58)
+    glare=material("MAT_桌面小镜面","879298",.2)
+    glare.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.81
+    oval=plush(display,"实拍浅色人头形案上摆件",(-.07,.06,.236),(.108,.098,.151),off_white,.57,
+               2.4,tilts=(.16,.02,0),segments=(13,18))
+    lathe(display,"摆件深色底部立柱",[(0,.058),(.023,.056),(.062,.029),(.127,.025),(.16,.039)],trim,.89,sides=24).location.xy=oval.location.xy
+    carved=rounded_block(display,"倾斜化妆镜底架",(.108,.065,.069),(.104,.035,.139),.009,wood)
+    carved.rotation_euler.x=-.23
+    mirror=rounded_block(display,"化妆镜玻璃",(.108,.039,.075),(.081,.006,.102),.003,glare)
+    mirror.rotation_euler.x=-.23
+    for x,y,height,radius,mat in [(-.171,-.039,.071,.016,ceramic),(.026,-.095,.075,.012,wood),(.167,.02,.063,.017,off_white)]:
+        lathe(display,"定妆瓶和刷筒",[(.002,radius),(.012,radius),(height,radius*.81),(height+.005,radius*.71)],mat,sides=16).location.xy=(x,y)
+    rounded_block(display,"长条首饰盘",(.209,-.086,.012),(.153,.101,.021),.014,ceramic)
+    rounded_block(display,"盘内分格",(.201,-.087,.023),(.008,.09,.01),.002,wood_rim)
 
 
 def build_bedroom_details():
     jacket=asset("Bedroom_Jacket")
-    tailoring=material("MAT_挂衣灰褐色织物","82766b",.85,True)
-    facing=material("MAT_挂衣翻领","a29785",.83,True)
+    tailoring=material("MAT_挂衣米灰色织物","b4a99a",.85,True)
+    facing=material("MAT_挂衣翻领","c2b5a4",.83,True)
     pipe(jacket,"衣架金属挂钩",[(.003,.0,-.093),(.005,0,-.028),(.025,0,-.005),(.022,.022,.011),(.005,.034,.011),(-.013,.030,.004)],.0045,bronze,False)
     pipe(jacket,"木衣架",[(-.204,.0,-.174),(-.171,.0,-.135),(.0,.0,-.075),(.171,.0,-.135),(.204,.0,-.174)],.008,wood,False)
     for side in (-1,1):
@@ -765,11 +788,39 @@ def build_bedroom_details():
     ukulele.rotation_euler.x=-.09
 
     throw=asset("Primary_Bay_Throw")
-    drape(throw,"主卧坐榻陶土红披毯",.016,.54,.33,-.56,.619,.42,clay,edge=-.362)
+    bay_throw=photo_surface("MAT_主卧窗榻实拍葡萄红披毯","primary-bay-throw.jpg",.87,True)
+    drape(throw,"主卧坐榻葡萄红披毯",.016,.61,.33,-.61,.612,.552,bay_throw,edge=-.362,fringe=False)
+    bay=asset("Primary_Bay_Pillows")
+    geometric=photo_surface("MAT_主卧坐榻实拍曲线靠垫","primary-bay-pillow.jpg",.86,True)
+    for i,(x,y,z,width,height,mat) in enumerate([
+        (-1.25,.12,.738,.38,.325,sand),(-1.04,-.043,.714,.36,.33,geometric),
+        (1.05,.16,.744,.385,.335,linen_wrap),(1.31,.065,.726,.365,.313,sand),
+        (1.03,-.046,.675,.331,.224,off_white),
+    ]):
+        plush(bay,"窗榻靠枕",(x,y,z),(width,.167,height),mat,.39,i*2,
+              tilts=(.24,(i%3-1)*.18,-.077),piping=True,front_uv=True,segments=(16,24))
+
+    tray=asset("Primary_Display_Tray")
+    lining=material("MAT_展柜深棕色绒布底","50443d",.91,True)
+    dividers=material("MAT_展示格香槟色隔档","8f7a66",.61)
+    rounded_block(tray,"展示托盘衬底",(0,0,.006),(.82,.52,.012),.006,lining)
+    for y in (-.256,0,.256):
+        rounded_block(tray,"展示盘纵格隔档",(0,y,.014),(.83,.013,.023),.003,dividers)
+    for x in (-.409,-.202,0,.202,.409):
+        rounded_block(tray,"展示盘横格隔档",(x,0,.014),(.012,.52,.023),.003,dividers)
+    for x,y,m in [(-.30,.12,wood),(-.092,-.12,sand),(.11,.12,wood),(.30,-.12,sand)]:
+        rounded_block(tray,"饰品承托",(x,y,.017),(.091,.118,.014),.006,m)
+        rounded_block(tray,"表带",(x,y,.025),(.027,.081,.009),.004,bronze)
+        dial=lathe(tray,"圆形表盘",[(.027,.019),(.032,.020),(.036,.018)],bronze,sides=20)
+        dial.location.xy=(x,y)
+        face=lathe(tray,"暖白表盘玻璃盖",[(.036,0),(.036,.015),(.037,.015)],off_white,sides=20)
+        face.location.xy=(x,y)
 
 
 def build_cover():
     cover=asset("Primary_Duvet")
+    embossed=photo_surface("MAT_主卧双靠枕实拍织纹","primary-pillow-embroidered.jpg",.87,True)
+    lumbar=photo_surface("MAT_主卧条纹腰枕实拍织纹","primary-lumbar-stripes.jpg",.86,True)
     rows, cols=40,32
     vertices=[]
     faces=[]
@@ -797,9 +848,11 @@ def build_cover():
     ends=vertices[:cols+1]
     pipe(cover,"SM_被面折边",ends,.014,off_white,False)
     for i,x in enumerate((-.40,.42)):
-        plush(cover,f"枕套_{i+1}",(x,.63,.672),(.68,.27,.34),off_white,.46,i*2,tilts=(.21,.02,0),piping=True)
-        plush(cover,f"纹样靠枕_{i+1}",(x,.453,.658),(.47,.195,.28),bed_stripes,.51,i*4,tilts=(.256,.025,0),piping=True)
-    bolster=plush(cover,"腰枕",(0,.305,.61),(.62,.196,.184),sand,.66,1.6,tilts=(.09,.0,0),piping=True)
+        plush(cover,f"枕套_{i+1}",(x,.66,.743),(.68,.239,.355),off_white,.41,i*2,tilts=(.24,.02,0),piping=True)
+        plush(cover,f"纹样靠枕_{i+1}",(x,.468,.718),(.47,.165,.282),embossed,.42,i*4,
+              tilts=(.27,.025,0),piping=True,front_uv=True)
+    bolster=plush(cover,"条纹腰枕",(0,.296,.688),(.62,.166,.224),lumbar,.43,1.6,
+                  tilts=(.20,.0,0),piping=True,front_uv=True)
     bolster.rotation_euler.z=-.05
     blanket=asset("床侧搭毯组合")
     blanket.parent=cover
@@ -925,8 +978,10 @@ for name, xy in {
     "Dining_Horseshoe_Chair":(.1,-3.8), "Dining_Banquette":(.1,-1.7), "Pebble_Ottoman":(2.0,-2),
     "Dining_Pendant":(4.7,-2), "Secondary_Desk_Chair":(2.6,-3.1),
     "Secondary_Animal_Ottoman":(4.1,-3.7), "Study_Throw":(6.1,-1), "Secondary_Daybed_Throw":(7.4,-1),
+    "Study_Beaded_Lamp":(8.5,-.8), "Secondary_Daybed_Pillows":(6.9,-1.8),
+    "Study_Swivel_Stool":(8.6,-1.75), "Study_Desk_Display":(9.25,-2.55),
     "Bedroom_Jacket":(6.0,1.3), "Bedroom_Hanging_Bag":(6.8,1.3), "Secondary_Ukulele":(7.6,1.3),
-    "Primary_Bay_Throw":(7.9,-2.3),
+    "Primary_Bay_Throw":(7.9,-2.3), "Primary_Bay_Pillows":(8.0,-3.0), "Primary_Display_Tray":(6.55,-2.8),
     "Bathroom_Toilet":(6.3,2.7), "Kitchen_Lidded_Pot":(7.3,2.7),
     "Balcony_Drink_Table":(8.30,1.35), "Living_Floor_Tower":(8.98,1.34),
     "Living_Coffee_Display":(6.75,3.55),

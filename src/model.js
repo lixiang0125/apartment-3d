@@ -124,18 +124,33 @@ function makeWall(parent,part) {
 }
 
 
-function replaceMirror(mesh) {
+function addMirror(mesh) {
+  const display=mesh.userData.mirrorFinish==='display';
+  const surface=Reflector.ReflectorShader;
   const reflector=new Reflector(mesh.geometry,{
-    color:0xc9c7c2,clipBias:.003,textureWidth:512,textureHeight:448,
+    color:display?0x9fa7ae:0xc9c7c2,
+    clipBias:.003,textureWidth:512,textureHeight:448,
+    shader:display?{
+      ...surface,
+      fragmentShader:surface.fragmentShader.replace('color ), 1.0 )','color ), 0.41 )'),
+    }:surface,
   });
+  if(display) {
+    reflector.material.transparent=true;
+    reflector.material.depthWrite=false;
+    // The fallback glass remains visible in the dollhouse without a second render pass.
+    mesh.material.transmission=0;
+    mesh.material.opacity=.36;
+    mesh.material.transparent=true;
+    mesh.material.depthWrite=false;
+    mesh.material.needsUpdate=true;
+  }
   reflector.name=mesh.name;
   reflector.position.copy(mesh.position);
   reflector.quaternion.copy(mesh.quaternion);
   reflector.scale.copy(mesh.scale);
-  const parent=mesh.parent;
-  parent.remove(mesh);
-  parent.add(reflector);
-  return reflector;
+  mesh.parent.add(reflector);
+  return {mesh,reflector};
 }
 
 export function createApartment(scene) {
@@ -162,6 +177,7 @@ export function createApartment(scene) {
   const wallModels=walls.map(wall=>makeWall(shell,wall));
   const layers=new Map();
   const mirrors=new Map();
+  const roomPreviews=[];
   let settings;
 
   function syncFittings() {
@@ -176,8 +192,11 @@ export function createApartment(scene) {
       floor:true,
     };
     for(const [layer,node] of layers) node.visible=visibility[layer];
-    for(const [id,mirror] of mirrors)
-      mirror.visible=interior&&showCabinetry&&(id===room||(room==='hall'&&id==='suite'));
+    for(const [id,{mesh,reflector}] of mirrors) {
+      reflector.visible=interior&&showCabinetry&&(id===room||(room==='hall'&&id==='suite'));
+      mesh.visible=!reflector.visible;
+    }
+    for(const mesh of roomPreviews) mesh.visible=interior&&mesh.userData.roomPreview===room;
   }
 
   const ready=new GLTFLoader().loadAsync(fittingsUrl).then(({scene:fittings})=>{
@@ -185,6 +204,10 @@ export function createApartment(scene) {
     fittings.traverse(node=>{
       if(node.userData.layer) layers.set(node.userData.layer,node);
       if(node.userData.mirrorRoom) mirrorSurfaces.push(node);
+      if(node.userData.roomPreview) {
+        node.visible=false;
+        roomPreviews.push(node);
+      }
       if(node.isPointLight&&node.userData.pointPower!==undefined) {
         node.intensity=node.userData.pointPower;
         node.distance=node.userData.pointRange;
@@ -192,14 +215,15 @@ export function createApartment(scene) {
       if(node.isMesh) {
         const materials=Array.isArray(node.material)?node.material:[node.material];
         node.castShadow=!node.userData.noShadow&&materials.every(material=>!material.transparent);
-        node.receiveShadow=true;
+        node.receiveShadow=!node.userData.roomPreview;
         for(const material of materials){
           if(material.transparent) material.depthWrite=false;
           if(material.map) material.map.anisotropy=8;
+          if(node.userData.roomPreview) material.toneMapped=false;
         }
       }
     });
-    for(const node of mirrorSurfaces) mirrors.set(node.userData.mirrorRoom,replaceMirror(node));
+    for(const node of mirrorSurfaces) mirrors.set(node.userData.mirrorRoom,addMirror(node));
     const required=['moveable','fixed','interior','interior-fixed','floor'];
     if(required.some(layer=>!layers.has(layer))) throw new Error('Blender scene is missing a layer');
     scene.add(fittings);
