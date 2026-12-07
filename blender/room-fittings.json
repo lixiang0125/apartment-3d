@@ -46,11 +46,6 @@
     "normal": "marble_01-nor_gl.jpg",
     "normalStrength": 0.19
   },
-  "sofa-wall-art.jpg": {
-    "color": "#ffffff",
-    "roughness": 0.93,
-    "image": "sofa-wall-art.jpg"
-  },
   "metal": {
     "color": "#a29478",
     "roughness": 0.82,
@@ -136,9 +131,12 @@
     "color": "#ab9f90",
     "roughness": 0.87,
     "image": "sofa-wall-fabric-from-photo.jpg",
-    "normal": "fabric_pattern_07-nor_gl.jpg",
-    "normalStrength": 0.24
+    "normal": "sofa-wall-relief-normal.png",
+    "normalStrength": 0.37
   },
+  "sofaWallJoinery": {"color":"#96846e","image":"sofa-wall-panel-from-photo.jpg","roughness":0.77},
+  "sofaWallShelfLED": {"color":"#ffe1ac","roughness":0.86,"emission":1.9},
+  "livingCeilingPlaster": {"color":"#c9baab","roughness":0.91,"twoSided":true},
   "cabinet": {
     "color": "#eee5d8",
     "roughness": 0.82,
@@ -478,15 +476,11 @@
         {"position":[-0.08,1.884,0],"scale":[0.073,0.063,0.052],"shape":["sphere"],"material":"stonePanel"},
         {"position":[0,2.35,0],"shape":["box",0.73,0.04,0.29,0],"material":"oak"}
       ]},
-      {"name":"沙发左侧实拍花艺挂画","position":[4.776,0,6.622],"rotation":[0,-0.70711,0,0.70711],"children":[
-        {"position":[0,1.626,0],"children":[
-          {"shape":["box",0.385,0.53,0.035,0.008],"material":"oak"},
-          {"position":[0,0,0.019],"shape":["plane",0.336,0.477],"material":"sofa-wall-art.jpg","noShadow":true}
-        ]}
+      {"name":"沙发墙实拍立体干花画框","position":[4.787,1.609,6.655],"rotation":[0,-0.70711,0,0.70711],"scale":[1.10,1.06,1],"asset":"Living_Botanical_Frame"},
+      {"name":"窗侧实拍亚麻落地灯","position":[4.57,0,8.414],"children":[
+        {"asset":"Living_Sofa_Floor_Lamp"},
+        {"position":[-0.156,1.271,-0.061],"light":{"color":"#ffd3a0","power":1.65,"range":2.23}}
       ]},
-      {"position":[3.87,0.74,8.31],"shape":["cylinder",0.018,0.031,1.4],"material":"metal"},
-      {"position":[3.87,1.46,8.31],"shape":["cylinder",0.115,0.147,0.235],"material":"ivory"},
-      {"position":[3.87,0.042,8.31],"shape":["cylinder",0.152,0.152,0.033],"material":"oak"},
       {"position":[3.78,0,9.6],"scale":[0.77,0.77,0.77],"asset":"Potted_Plant","height":1.24},
       {"position":[3.18,0,9.66],"rotation":[0,0.9921,0,0.12546],"children":[
         {"position":[-0.242,0.71,0.055],"rotation":[-0.05486,-0.00357,-0.06486,0.99638],"shape":["box",0.035,1.45,0.037,0.005],"material":"oak"},
@@ -501,7 +495,7 @@
         ]}
       ]},
       {"name":"球底陶面边几与茶杯","position":[1.65,0,9.18],"asset":"Balcony_Drink_Table"},
-      {"name":"书架旁的白色柱状空气设备","position":[4.39,0,8.58],"rotation":[0,-0.70711,0,0.70711],"asset":"Living_Floor_Tower"}
+      {"name":"书架旁的白色柱状空气设备","position":[4.39,0,8.682],"rotation":[0,-0.70711,0,0.70711],"asset":"Living_Floor_Tower"}
     ]}
   ]},
   {"name":"balcony","layer":"fixed","children":[
@@ -1503,6 +1497,17 @@
     ]}
   ]},
   {"name":"finishes","layer":"interior","children":[
+    {"name":"客厅中央哑光石膏顶面","room":"living","position":[2.5,2.744,6.495],"rotation":[0.70711,0,0,0.70711],
+      "shape":["plane",4.43,4.11],"material":"livingCeilingPlaster","noShadow":true},
+    {"name":"客厅阳台侧透窗主光","room":"living","position":[2.72,1.86,9.53],"areaLight":{
+      "size":[3.31,1.38],"color":"#d7e8ed","aim":[3.09,0.83,6.02],"watts":147,"intensity":1.48,"webShadow":[10.0,52,7.5]
+    }},
+    {"name":"沙发墙上方暖灯槽反射光","room":"living","position":[4.32,2.61,7.16],"areaLight":{
+      "size":[3.69,0.23],"color":"#ffc390","aim":[3.89,2.746,7.16],"watts":28,"intensity":2.4
+    }},
+    {"name":"沙发墙柔和暖色洗墙光","room":"living","position":[4.45,2.50,7.13],"areaLight":{
+      "size":[0.21,2.9],"color":"#ffce9e","aim":[4.823,0.95,7.11],"watts":31,"intensity":2.2
+    }},
     {"name":"次卧哑光吊顶面","room":"bed","position":[6.36,2.746,7.125],"rotation":[0.70711,0,0,0.70711],"shape":["plane",2.24,2.67],"material":"secondaryCeiling","noShadow":true},
     {"name":"次卧百叶后透射天光","room":"bed","position":[6.44,1.75,9.52],"areaLight":{"size":[2.12,1.35],"color":"#c0ddfb","aim":[6.08,0.91,7.30],"watts":104,"intensity":0.79,"webShadow":[9.0,49,4.9]}},
     {"name":"次卧卧榻台阶暖光","room":"bed","layer":"interior-fixed","position":[6.39,0.101,8.043],"areaLight":{"size":[2.28,0.049],"color":"#ffcf9a","aim":[6.37,0.002,7.70],"watts":6.9,"intensity":2.0}},
@@ -1848,10 +1853,13 @@
     {"position":[11.07225,0.008,3.39667],"shape":["box",0.8345,0.013,0.80933,0],"material":"bathFloor"},
     {"position":[11.07225,0.008,4.21],"shape":["box",0.8345,0.013,0.80933,0],"material":"bathFloor"},
     {"position":[11.07225,0.008,5.02333],"shape":["box",0.8345,0.013,0.80933,0],"material":"bathFloor"},
-    {"name":"沙发墙通顶护墙","position":[4.899,1.31,6.99],"shape":["box",0.034,2.58,3.12,0.015],"material":"cabinet"},
-    {"name":"沙发墙浮纹面板基层","position":[4.856,1.345,7.012],"shape":["box",0.047,1.715,1.985,0.019],"material":"wallFabric"},
-    {"name":"沙发墙浮纹面板暗色收边","position":[4.823,1.34,7.012],"shape":["box",0.014,1.735,2.008,0.006],"material":"walnut"},
-    {"name":"沙发墙实拍浮纹面板","position":[4.805,1.34,7.012],"shape":["box",0.023,1.704,1.977,0.0115],"material":"sofaWallRelief"},
+    {"name":"沙发墙通顶护墙","position":[4.899,1.31,7.012],"shape":["box",0.034,2.58,3.222,0.015],"material":"sofaWallJoinery"},
+    {"name":"沙发墙浮纹面板基层","position":[4.856,1.347,7.212],"shape":["box",0.047,1.724,2.402,0.019],"material":"wallFabric"},
+    {"name":"沙发墙浮纹面板暗色收边","position":[4.823,1.347,7.212],"shape":["box",0.014,1.742,2.398,0.006],"material":"walnut"},
+    {"name":"沙发墙实拍浮纹面板","position":[4.805,1.347,7.212],"shape":["box",0.023,1.714,2.361,0.0115],"material":"sofaWallRelief"},
+    {"name":"窗边书架上层灯带","position":[4.555,2.327,8.33],"shape":["box",0.011,0.008,0.626,0.001],"material":"sofaWallShelfLED"},
+    {"name":"窗边书架中层灯带","position":[4.555,1.777,8.33],"shape":["box",0.011,0.008,0.626,0.001],"material":"sofaWallShelfLED"},
+    {"name":"窗边书架下层灯带","position":[4.555,1.227,8.33],"shape":["box",0.011,0.008,0.626,0.001],"material":"sofaWallShelfLED"},
     {"name":"沙发左侧暗色插座面板","position":[4.871,0.405,5.601],"shape":["box",0.014,0.089,0.235,0.0045],"material":"hardware"},
     {"position":[7.26,0,1.84],"children":[
       {"position":[0,1.636,0],"shape":["box",1.4,0.216,0.013,0.005],"material":"romanShade","noShadow":true},
@@ -1895,7 +1903,7 @@
       {"position":[-0.256,1.956,0.013],"shape":["box",0.02,0.878,0.014,0.003],"material":"romanHem","noShadow":true},
       {"position":[0.232,1.956,0.013],"shape":["box",0.02,0.878,0.014,0.003],"material":"romanHem","noShadow":true}
     ]},
-    {"position":[2.55,2.43,6.78],"light":{"color":"#ffe2c3","power":4.7,"range":4.98}},
+    {"position":[2.55,2.43,6.78],"light":{"color":"#ffe2c3","power":0.075,"range":2.9}},
     {"position":[9.53,2.43,7.52],"light":{"color":"#ffe2c3","power":0.14,"range":3.86}},
     {"position":[6.25,2.43,7.16],"light":{"color":"#ffe2c3","power":1.24,"range":3.1}}
   ]},

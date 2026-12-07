@@ -283,14 +283,23 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     const study=indoors&&next.room==='study';
     const secondary=indoors&&next.room==='bed';
     const warmInterior=indoors&&['entry','kitchen','hall','bath','suite'].includes(next.room);
-    const warmPhoto=indoors&&next.compareAspect&&next.room==='living'&&(!next.shot||next.shot==='forward');
+    const warmLiving=indoors&&next.room==='living'&&(!next.shot||next.shot==='forward');
     const wallPhoto=indoors&&next.compareAspect&&next.room==='living'&&next.shot==='wall';
-    renderer.toneMappingExposure=bedroom?.73:warmInterior?.82:warmPhoto?.70:1.05;
-    ambient.color.set(bedroom?'#f4e6d4':warmInterior?'#f9e8d6':warmPhoto?'#ffd9b6':'#f5f3ed');
-    ambient.intensity=bedroom?.77:warmInterior?1.00:warmPhoto?.93:indoors?1.24:1.35;
-    sun.intensity=bedroom?.93:warmInterior?.86:warmPhoto?.79:indoors?1.22:2.1;
-    scene.environmentIntensity=bedroom?.36:warmInterior?.39:warmPhoto?.34:indoors?.46:.49;
+    renderer.toneMappingExposure=bedroom?.73:warmInterior?.82:1.05;
+    ambient.color.set(bedroom?'#f4e6d4':warmInterior?'#f9e8d6':'#f5f3ed');
+    ambient.groundColor.set(warmLiving?'#c28d68':'#8a8073');
+    ambient.intensity=bedroom?.77:warmInterior?1.00:indoors?1.24:1.35;
+    sun.intensity=bedroom?.93:warmInterior?.86:indoors?1.22:2.1;
+    scene.environmentIntensity=bedroom?.36:warmInterior?.39:indoors?.46:.49;
     fill.intensity=.61;
+    if(warmLiving) {
+      renderer.toneMappingExposure=.72;
+      ambient.color.set('#ffc38a');
+      ambient.intensity=.77;
+      sun.intensity=.47;
+      fill.intensity=.22;
+      scene.environmentIntensity=.27;
+    }
     if(study) {
       renderer.toneMappingExposure=.64;
       ambient.color.set('#f2ecd8');

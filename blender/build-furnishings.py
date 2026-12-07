@@ -233,38 +233,56 @@ def upholstered_outline(parent, name, corners, profiles, mat):
 
 def build_sofa():
     body=asset("Living_Sofa")
-    footprint=[(-1.42,.32),(-1.42,-.33),(-1.28,-.50),(-.92,-.54),(-.46,-.43),
-               (-.16,-.42),(.43,-.60),(.86,-.69),(1.18,-.58),(1.35,-.30),(1.38,.25),
-               (1.21,.405),(.64,.423),(-.30,.423),(-1.15,.40)]
-    upholstered_outline(body,"SM_随弧形沙发底座",footprint,[(.020,.965),(.045,1),(.071,.98),(.087,.94)],wood_rim)
-    upholstered_outline(body,"SM_连续落地软包",footprint,[(.064,.95),(.100,.995),(.285,1),(.350,.976),(.375,.93)],cream)
-    seats=[
-        [(-1.175,.27),(-1.17,-.32),(-1.02,-.49),(-.72,-.48),(-.42,-.40),(-.42,.26)],
-        [(-.392,.25),(-.387,-.36),(-.17,-.42),(.28,-.54),(.44,-.58),(.60,.23)],
-        [(.61,.25),(.475,-.53),(.82,-.645),(1.08,-.54),(1.18,-.34),(1.19,.26)],
-    ]
-    for i,shape in enumerate(seats):
-        upholstered_outline(body,f"SM_沙发坐垫{i+1}",shape,[(.324,.91),(.357,1),(.424,1),(.46,.94),(.467,.89)],cream)
-    back=[(-1.34,.12),(-1.33,.34),(-1.1,.44),(-.65,.425),(.05,.43),(.72,.42),
-          (1.18,.402),(1.33,.27),(1.20,.11),(.66,.105),(.10,.13),(-.60,.12),(-1.10,.08)]
-    # A thin continuous welt follows the top of the upholstered crescent.
-    upholstered_outline(body,"SM_连续靠背",list(reversed(back)),[(.325,.97),(.438,1),(.670,.978),(.755,.929),(.79,.875)],cream)
-    for x, y, dims in [(-1.247,-.179,(.28,.67,.388)),(1.193,-.240,(.26,.66,.370))]:
-        plush(body,"外包覆圆角扶手",(x,y,.403),dims,cream,.36,piping=True)
+    woven=photo_surface("MAT_实拍沙发暖米灰织物","sofa-woven-from-photo.jpg",.86,True,repeat=(3,2))
+    throw=photo_surface("MAT_实拍沙发搭毯横纹","sofa-throw-from-photo.jpg",.92,True,repeat=(2.8,3))
+    near=[(-1.435,.316),(-1.455,-.25),(-1.363,-.442),(-1.212,-.512),(-.947,-.487),
+          (-.768,-.43),(-.533,-.343),(-.512,.288),(-.727,.408),(-1.17,.402)]
+    middle=[(-.505,.297),(-.51,-.317),(-.43,-.379),(-.179,-.415),(.038,-.428),(.084,.293),
+            (-.03,.411),(-.387,.413)]
+    bay=[(.09,.28),(.089,-.411),(.27,-.481),(.663,-.646),(.872,-.698),(1.063,-.666),
+         (1.219,-.516),(1.321,-.252),(1.337,.19),(1.276,.363),(1.083,.422),(.52,.427)]
+    for label,hull,peak in [("餐厅侧宽沙发段",near,.397),("中央窄软包托盘段",middle,.436),
+                            ("窗侧弧形宽沙发段",bay,.374)]:
+        upholstered_outline(body,"SM_"+label+"内缩木脚线",hull,[(.019,.957),(.043,.994),(.072,.963),(.082,.924)],wood_rim)
+        shell=upholstered_outline(body,"SM_"+label+"落地软包",hull,[(.073,.959),(.116,1),
+            (peak-.072,1),(peak-.021,.989),(peak,.935)],woven)
+        if hull is near:
+            shell.name="SM_餐厅侧宽沙发段落地软包及一体扶手"
+            for vertex in shell.data.vertices:
+                x,_,z=vertex.co
+                outer=np.clip((-x-.91)/.38,0,1)
+                crest=outer**2*(3-2*outer)
+                vertex.co.z+=max(0,(z-.119)/.278)*.175*crest
+
+    near_seat=[(-1.172,.161),(-1.171,-.362),(-1.021,-.462),(-.765,-.431),(-.547,-.349),(-.535,.232)]
+    bay_seat=[(.10,.182),(.105,-.347),(.326,-.49),(.669,-.636),(.881,-.662),(1.041,-.609),
+              (1.18,-.438),(1.193,.245),(.741,.288),(.284,.273)]
+    for label,outline in [("餐厅侧饱满坐垫",near_seat),("窗侧宽弧坐垫",bay_seat)]:
+        upholstered_outline(body,"SM_"+label,outline,[(.346,.93),(.382,1),(.424,.996),(.456,.949),(.471,.866)],woven)
+    rear=[(-1.405,.17),(-1.362,.337),(-1.166,.425),(-.661,.43),(-.237,.425),(.143,.421),
+          (.554,.425),(1.145,.424),(1.324,.279),(1.245,.138),(.983,.122),(.446,.13),(-.182,.128),(-.957,.117)]
+    upholstered_outline(body,"SM_长弧沙发靠背",list(reversed(rear)),
+          [(.334,.95),(.43,1),(.667,.969),(.752,.907),(.778,.851)],woven)
+    plush(body,"窗侧低软包弧形扶手",(1.179,-.198,.468),(.233,.617,.273),woven,.36,
+          piping=True,segments=(14,24))
+
     pillows=[
-        (-.95,.614,.22,(.365,.142,.353),sofa_pillow_near),
-        (-.63,.604,-.15,(.33,.145,.34),off_white),
-        (.70,.578,-.15,(.385,.137,.222),sofa_pillow_far),
-        (.92,.647,.13,(.315,.143,.343),off_white),
+        (-.963,.628,.23,(.423,.138,.391),sofa_pillow_near),
+        (.775,.605,-.15,(.39,.126,.225),sofa_pillow_far),
+        (1.012,.695,.14,(.326,.134,.324),off_white),
     ]
     for i,(x,z,tilt,dimensions,mat) in enumerate(pillows):
-        plush(body,f"靠枕_{i+1}",(x,.112,z),dimensions,mat,.48,i*2,
-              tilts=(.25,tilt,0),piping=True,front_uv=True)
-    rounded_block(body,"沙发托盘",(-.37,-.065,.492),(.34,.36,.027),.014,wood)
-    for x,y in ((-.36,-.12),(-.274,-.144),(-.21,-.056),(-.31,-.034)):
-        plush(body,"托盘摆件",(x,y,.543),(.046,.033,.034),bronze,.7)
-    drape(body,"沙发搭毯",.856,.53,.113,-.767,.494,.394,knit,edge=-.623)
-
+        plush(body,f"靠枕_{i+1}",(x,.069 if i==0 else .119,z),dimensions,mat,.48,i*2,
+              tilts=(.25,tilt,0),piping=True,front_uv=True,segments=(18,26))
+    tray=rounded_block(body,"中段软包顶面的木托盘",(-.142,-.137,.471),(.358,.361,.019),.01,wood_rim)
+    tray.rotation_euler.z=.035
+    rounded_block(body,"深色托盘衬垫",(-.142,-.137,.481),(.307,.312,.009),.006,wood)
+    for x,y in ((-.255,-.231),(-.177,-.237),(-.11,-.20),(-.054,-.115),(-.20,-.081)):
+        plush(body,"托盘上的深琥珀摆件",(x,y,.504),(.054,.048,.04),bronze,.67,segments=(9,14))
+    rounded_block(body,"托盘旁米灰抽纸盒",(-.313,.124,.524),(.179,.182,.119),.014,off_white)
+    rounded_block(body,"纸盒上盖细长开口",(-.313,.124,.584),(.096,.018,.004),.002,wood)
+    drape(body,"沿窗侧坐垫垂下的实拍横纹搭毯",.876,.65,.185,-.818,.507,.387,throw,
+          edge=-.645,wave_scale=1.35)
 
 
 def build_chair():
@@ -532,13 +550,18 @@ def build_tables():
             support.location.x=x
             support.location.y=y
     body=asset("Pebble_Ottoman")
-    oval=plush(body,"带底部收褶的鹅卵石脚凳",(0,0,.155),(.585,.55,.343),cream,.71,2.4,
-               tilts=(.08,.02,0))
+    cloth=photo_surface("MAT_实拍鹅卵石脚凳羊羔绒","sofa-ottoman-from-photo.jpg",.94,True,repeat=(2,2))
+    oval=plush(body,"宽弧软包鹅卵石脚凳",(0,0,.158),(.642,.557,.359),cloth,.58,2.7,
+               tilts=(.047,.007,-.04),segments=(21,32))
     for vertex in oval.data.vertices:
         x,y,z=vertex.co
-        tuck=max(0,y/.275)*max(0,-z/.172)*max(0,1-(x/.165)**2)
-        vertex.co.y-=.064*tuck
-        vertex.co.z+=.12*tuck
+        front=max(0,y/.278)
+        low=max(0,-z/.18)
+        hollow=max(0,1-(x/.236)**2)
+        vertex.co.y-=.073*front*low*hollow
+        vertex.co.z+=.137*front*low*hollow
+        if vertex.co.z < -.15:
+            vertex.co.z=max(vertex.co.z,-.158)
 
 
 def build_dining():
@@ -746,6 +769,79 @@ def build_coffee_display():
     pipe(setting,"桌面乳白陶饰副枝",[trail[3],Vector((-.183,-.026,.485)),
         Vector((-.232,-.109,.492)),Vector((-.208,-.173,.469))],.018,glaze,False)
     plush(setting,"桌面陶饰圆结",(-.176,-.094,.492),(.091,.077,.084),glaze,.73)
+
+
+
+def build_sofa_wall_accessories():
+    picture=asset("Living_Botanical_Frame")
+    backing=photo_surface("MAT_花艺挂画实拍米色底纸","sofa-wall-art.jpg",.93)
+    straw=material("MAT_实拍挂画浅棕枯枝","694d33",.91)
+    seed=material("MAT_干花麦色花穗","8d6a44",.93)
+    rounded_block(picture,"花艺画框底板",(0,0,0),(.555,.034,.663),.005,wood)
+    rounded_block(picture,"奶油色厚卡纸",(0,-.021,0),(.492,.014,.602),.003,off_white)
+    rounded_block(picture,"画心自然纹理",(.002,-.032,0),(.398,.009,.512),.002,backing)
+    for x in (-.257,.257):
+        rounded_block(picture,"干花画框柚木竖边",(x,-.026,0),(.041,.037,.665),.004,wood_rim)
+    for h in (-.313,.313):
+        rounded_block(picture,"干花画框柚木横边",(0,-.026,h),(.485,.037,.039),.004,wood_rim)
+    for x in (-.224,.224):
+        rounded_block(picture,"内口浅金框细边",(x,-.031,0),(.008,.012,.573),.001,bronze)
+    for z in (-.285,.285):
+        rounded_block(picture,"内口浅金框细边",(0,-.031,z),(.451,.012,.008),.001,bronze)
+
+    vertices=[]; uv=[]; faces=[]
+    rng=np.random.default_rng(624)
+    for i in range(21):
+        reach=(i-10)/10
+        front=rng.uniform(-.092,-.064)
+        apex=(.184*reach,front,rng.uniform(.104,.239)-.054*abs(reach))
+        start=(.064*reach,-.04,rng.uniform(.052,.078))
+        midpoint=tuple((a+b)*.50 for a,b in zip(start,apex))
+        pipe(picture,"SM_凸起干花细枝",[start,midpoint,apex],.00105,straw,False)
+        for bud in range(10):
+            position=np.array(apex)+rng.normal([0,0,-.023],[.017,.014,.021])
+            size=rng.uniform(.0022,.0064)
+            first=len(vertices)
+            vertices.extend([position+(size,0,0),position-(size,0,0),position+(0,size,0),
+                             position+(0,0,size*1.18),position-(0,0,size*.83)])
+            uv.extend([(.1,.4),(.7,.4),(.9,.8),(.55,1),(.55,0)])
+            for face in ((0,2,3),(2,1,3),(1,0,3),(0,1,4),(1,2,4),(2,0,4)):
+                faces.append(tuple(first+i for i in face))
+    mesh(picture,"SM_画框上半部立体干花花穗",vertices,faces,uv,seed)
+
+    lamp=asset("Living_Sofa_Floor_Lamp")
+    metal=material("MAT_沙发旁灯脚深香槟拉丝金属","76614b",.34)
+    metal.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.72
+    shade=photo_surface("MAT_实拍落地灯亚麻灯罩","sofa-lamp-shade-from-photo.jpg",.82,True,repeat=(2,1))
+    bulb=shade.node_tree.nodes.get("Principled BSDF")
+    bulb.inputs["Emission Color"].default_value=(*rgb("ffcc79"),1)
+    bulb.inputs["Emission Strength"].default_value=.76
+    lathe(lamp,"落地灯深香槟底盘",[(0,.082),(.008,.104),(.019,.107),(.033,.104),(.039,.078)],
+          metal,.86,sides=32)
+    pipe(lamp,"SM_沙发旁灯杆和上段弯臂",[(0,0,.03),(0,0,1.075),(-.008,.002,1.20),
+         (-.051,.014,1.278),(-.104,.022,1.329)],.009,metal,False)
+    vertices=[]; uv=[]; faces=[]
+    count=40
+    levels=[(1.287,.958),(1.297,1.0),(1.326,.990),(1.609,.897),(1.624,.875)]
+    for level,(z,ratio) in enumerate(levels):
+        for i in range(count):
+            a=i*2*pi/count
+            x=copysign(abs(cos(a))**.58,cos(a))*.158*ratio
+            y=copysign(abs(sin(a))**.55,sin(a))*.125*ratio
+            vertices.append((x-.114,y+.022,z))
+            uv.append((i/count,level/(len(levels)-1)))
+    for level in range(len(levels)-1):
+        for i in range(count):
+            a=level*count+i
+            b=level*count+(i+1)%count
+            faces.append((a,b,b+count,a+count))
+    mesh(lamp,"SM_沙发旁亚麻圆角锥形灯罩",vertices,faces,uv,shade)
+    lower=vertices[:count]
+    upper=vertices[-count:]
+    pipe(lamp,"SM_落地灯罩下缘细圈",lower,.0025,wood_rim)
+    pipe(lamp,"SM_落地灯罩上缘细圈",upper,.0025,wood_rim)
+    core=lathe(lamp,"灯罩内的暖色扩散板",[(1.319,.055),(1.341,.092),(1.361,.09)],ivory_glaze,sides=24)
+    core.location.xy=(-.114,.022)
 
 
 def build_living_accessories():
@@ -1239,6 +1335,7 @@ build_rug()
 build_cover()
 build_tables()
 build_dining()
+build_sofa_wall_accessories()
 build_living_accessories()
 build_coffee_display()
 build_secondary_rug()
@@ -1282,6 +1379,7 @@ for name, xy in {
     "Primary_Bay_Seat":(10.35,-2), "Primary_Mushroom_Lamp":(7.9,-3.6),
     "Bathroom_Toilet":(6.3,2.7), "Kitchen_Lidded_Pot":(7.3,2.7),
     "Balcony_Drink_Table":(8.30,1.35), "Living_Floor_Tower":(8.98,1.34),
+    "Living_Botanical_Frame":(9.87,1.38), "Living_Sofa_Floor_Lamp":(9.45,2.21),
     "Living_Coffee_Display":(6.75,3.55),
 }.items():
     item=bpy.data.objects.get(name)

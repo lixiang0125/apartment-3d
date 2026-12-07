@@ -564,7 +564,7 @@ world.use_nodes = True
 world.node_tree.nodes.get("Background").inputs[0].default_value = (.29, .36, .41, 1)
 world.node_tree.nodes.get("Background").inputs[1].default_value = .38
 scene.world = world
-for x, z, power, size in [(2.6, 8.1, 390, 3.6), (2.6, 3.9, 160, 2.4), (9.5, 7.2, 35, 2.4),
+for x, z, power, size in [(2.6, 8.1, 118, 3.6), (2.6, 3.9, 160, 2.4), (9.5, 7.2, 35, 2.4),
                            (6.3, 7.4, 115, 1.8), (7.7, 2.9, 24, 1.8), (2.9, 1.5, 97, 1.35)]:
     data = bpy.data.lights.new("室内反射补光", "AREA")
     data.energy = power * .74
