@@ -127,8 +127,8 @@ export const viewpoints = {
     {id:'storage',label:'挂衣区与书桌',alt:38,eye:[7.13,3.72],eyeHeight:1.45,look:[6.74,2.46],lookHeight:1.13,roll:.45,sourceFov:105},
   ],
   bed:[
-    {id:'daybed',label:'窗边卧榻',alt:41,eye:[7.009,5.27],eyeHeight:1.416,look:[7.053,7.236],lookHeight:1.050,roll:1.36,sourceFov:96.23},
-    {id:'desk',label:'绘画桌与书架',alt:43,eye:[7.25,6.48],eyeHeight:1.44,look:[5.57,8.23],lookHeight:1.16,sourceFov:95},
+    {id:'daybed',label:'窗边卧榻',alt:41,eye:[7.009,5.63],eyeHeight:1.416,look:[7.043,7.61],lookHeight:1.050,roll:1.36,sourceFov:100},
+    {id:'desk',label:'绘画桌与书架',alt:43,eye:[7.079,6.15],eyeHeight:1.446,look:[5.861,7.22],lookHeight:1.194,roll:-1.01,sourceFov:98.83},
   ],
   primary:[
     {id:'bay',label:'床铺与转角飘窗',alt:52,eye:[8.541,5.141],eyeHeight:1.284,look:[9.282,6.944],lookHeight:.836,fov:70,roll:.38,sourceFov:104.79},

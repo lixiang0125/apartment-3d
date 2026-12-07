@@ -455,9 +455,10 @@ solidify.thickness = .24
 floor_root = add_object(floors, "Layer_floor")
 floor_root["layer"] = "floor"
 for room in PLAN["rooms"]:
-    mat = "studyFloor" if room["id"] == "study" else {
+    common_floor = {
         "stone": "floorStone", "deck": "floorStone", "bedroom": "floorBedroom", "tile": "floorTile",
     }[room["floor"]]
+    mat = {"study": "studyFloor", "bed": "secondaryFloor"}.get(room["id"], common_floor)
     floor = polygon(floors, room["name"] + "地面", room["shape"], .007, materials[mat])
     floor.parent = floor_root
     floor["roomSurface"] = room["id"]
