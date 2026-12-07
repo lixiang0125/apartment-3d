@@ -16,8 +16,8 @@ export const rooms = [
   { id:'kitchen', name:'厨房', icon:'cooking-pot', floor:'stone', shape:rect(1.71,.10,3.70,2.66), label:[2.77,1.30], eye:[1.98,2.35], look:[2.99,.43], frame:17, note:'U 形台面沿北、东、南布置，灶具靠北墙，水槽在东窗下，朝餐厅的一侧是石材半岛。' },
   { id:'dining', name:'餐厅', icon:'fork-knife', floor:'stone', shape:[[.47,2.67],[3.70,2.67],[3.70,5.49],[-.01,5.49],[-.01,4.42],[.47,4.42]], label:[2.42,3.74], eye:[2.47,5.33], look:[2.69,3.43], frame:14, note:'餐桌长边顺着墙，长凳贴东侧墙，两把布艺餐椅在通道一侧。' },
   { id:'hall', name:'卧室过道', icon:'door-open', floor:'stone', shape:rect(3.70,4.39,7.69,5.49), label:[5.73,4.91], eye:[3.62,4.96], look:[8.53,4.93], note:'沿石材地面依次经过公卫和多功能房。过道尽端的入门朝向与主卧、主卫相连。' },
-  { id:'living', name:'客厅', icon:'couch', floor:'stone', shape:rect(-.01,5.49,4.89,8.67), label:[2.37,7.16], eye:[1.78,4.04], look:[3.21,8.84], frame:30, note:'图示客厅开间 5.0 米，向阳台打开。实拍可对照沙发与双茶几，以及石材背景墙和发光矮柜。' },
-  { id:'balcony', name:'阳台', icon:'sun', floor:'deck', shape:rect(.10,8.87,4.89,10.48), label:[2.44,9.68], eye:[2.63,9.16], look:[2.63,11.30], frame:41, note:'图示进深 1.8 米。按视频表现临外玻璃栏板，保留近窗视野与主通道。' },
+  { id:'living', name:'客厅', icon:'couch', floor:'stone', shape:rect(-.01,5.49,4.89,8.80), label:[2.37,7.16], eye:[1.78,4.04], look:[3.21,8.84], frame:30, note:'图示客厅开间 5.0 米，石材地面连到阳台。可对照沙发、双茶几、背景墙和发光矮柜。' },
+  { id:'balcony', name:'阳台', icon:'sun', floor:'stone', shape:rect(.10,8.80,4.89,10.48), label:[2.44,9.68], eye:[2.63,9.16], look:[2.63,11.30], frame:41, note:'图示进深 1.8 米。样板间石材与客厅相接，玻璃上段透明，下段磨砂。' },
   { id:'study', name:'多功能房', icon:'desk', floor:'bedroom', shape:rect(5.81,1.81,9.60,4.29), label:[7.82,3.00], eye:[7.15,4.02], look:[8.23,2.17], frame:53, note:'平面图为多功能房，视频称阳光房。东墙靠床头，床尾朝书桌，西侧为带挂杆和下柜的开放衣帽区。' },
   { id:'bed', name:'次卧', icon:'bed', floor:'bedroom', shape:rect(5.10,5.58,7.60,8.68), label:[6.32,7.30], eye:[6.91,5.88], look:[6.23,8.81], frame:57, note:'卧榻占据南窗凹位，西侧连续书桌和书架，床前留出绘画区和入门通道。' },
   { id:'primary', name:'主卧', icon:'bed', floor:'bedroom', shape:[[7.79,4.44],[9.69,4.44],[9.69,5.56],[10.67,5.56],[10.67,5.88],[11.53,5.88],[11.53,9.48],[7.79,9.48]], label:[9.45,7.63], eye:[8.71,6.34], look:[10.17,8.48], frame:82, note:'主卧床头靠西墙。转角窗的东段是玻璃展示柜，南段是软垫坐榻。入口旁有开放挂衣区。' },
@@ -59,8 +59,9 @@ export const walls = [
   wall(5.0,5.51,5.0,8.80), wall(7.70,5.51,7.70,6.88), structure(7.70,6.88,7.70,9.58),
   structure(0,8.80,.31,8.80), wall(.31,8.80,.75,8.80),
   opening(.75,8.80,4.70,8.80,'sliding',.015,2.48), wall(4.70,8.80,5.0,8.80),
-  wall(0,8.80,0,10.48), opening(0,10.48,5.0,10.48,'rail',.10,1.46),
-  opening(.40,10.48,4.67,10.48,'balcony-upper',1.46,2.43),
+  wall(0,8.80,0,10.48), {...opening(.38,10.48,4.74,10.48,'rail',.10,1.46),stops:[0,.32,.74,1]},
+  {...opening(.38,10.48,4.74,10.48,'balcony-upper',1.46,2.43),stops:[0,1]},
+  wall(0,10.48,.38,10.48), wall(4.74,10.48,5.0,10.48),
   opening(5.0,9.60,5.0,10.48,'rail',.10,1.14),
   structure(5.10,8.80,5.10,9.60,.34), structure(7.70,8.80,7.70,9.60,.30),
   opening(5.30,9.59,7.52,9.59,'window',.55,2.43),
@@ -111,7 +112,15 @@ export const viewpoints = {
   living:[
     {id:'forward',label:'看向阳台',photo:'living',eye:[1.783,4.036],eyeHeight:1.622,look:[3.199,8.821],lookHeight:1.306,fov:85.07},
     {id:'wall',label:'电视背景墙',photo:'wall',eye:[3.448,6.723],eyeHeight:1.645,look:[.15,6.25],lookHeight:1.645,fov:85.71},
-    {id:'reverse',label:'看向餐厅',alt:22,eye:[2.88,8.61],look:[2.70,3.90],lookHeight:1.13,fov:67},
+    {id:'reverse',label:'看向餐厅',alt:22,eye:[1.39,8.95],eyeHeight:1.486,look:[1.927,7.06],lookHeight:1.111,fov:70,sourceFov:103,roll:2.85},
+  ],
+  dining:[
+    {id:'bench',label:'餐桌和靠墙长凳',alt:26,eye:[1.423,7.302],eyeHeight:1.592,look:[2.55,5.752],lookHeight:1.017,fov:64,sourceFov:95.68,roll:.52},
+    {id:'place-settings',label:'从厨房看桌面',video:25,eye:[1.33,2.74],eyeHeight:1.565,look:[2.73,3.94],lookHeight:1.12,fov:67,sourceFov:90},
+  ],
+  balcony:[
+    {id:'armchair',label:'窗边单椅和边几',alt:18,eye:[1.34,7.95],eyeHeight:1.595,look:[2.30,9.80],lookHeight:1.19,fov:67,sourceFov:95},
+    {id:'glass',label:'看窗玻璃和山景',alt:19,eye:[1.06,9.04],eyeHeight:1.615,look:[2.10,10.51],lookHeight:1.46,fov:64,sourceFov:89},
   ],
   study:[
     {id:'bed',label:'地台和床',alt:39,eye:[7.068,4.29],eyeHeight:1.634,look:[8.108,2.643],lookHeight:1.178,roll:3.88,sourceFov:98.65},
@@ -132,27 +141,6 @@ export const viewpoints = {
 };
 
 
-// Floor contacts estimated by back-projecting the HEIC photo to the plan's floor plane.
-export const livingFurniture = {
-  rug:[2.66,7.12],
-  sofa:[4.27,7.04],
-  lounge:[2.24,9.12],
-  mainTable:[2.52,6.93],
-  smallTable:[1.96,7.18],
-  ottoman:[2.17,6.12],
-  drinkTable:[1.65,9.18],
-  easel:[3.18,9.66],
-};
-
-
-// Finished furniture dimensions estimated from the bedroom footage, checked against the plan axes.
-export const bedroomFurniture = {
-  primary: {bed:[8.84,7.06], width:1.84, length:2.06},
-  secondary: {daybed:[6.40,8.72], width:2.23, depth:1.13, desk:[5.34,7.31],
-    chair:[5.90,7.34], bag:[5.82,7.68], books:[6.33,7.46]},
-  study: {bed:[8.74,3.08], width:1.30, length:1.94, desk:[7.24,2.23], stool:[7.01,2.99]},
-};
-
 // Camera starts can use the adjoining floor at open doorways and the kitchen opening.
 export const cameraApproaches = {
   entry: rect(.55,-.51,1.70,.33),
@@ -162,20 +150,4 @@ export const cameraApproaches = {
   primary: rect(7.33,4.47,8.14,5.44),
   study: rect(6.48,4.08,7.42,4.61),
   bed: rect(6.66,5.02,7.58,5.79),
-};
-
-// Glass line, vanity and mirror placements come from the plan and the two walkthroughs.
-export const bathroomFurniture = {
-  bath: {
-    vanity:[4.155,3.927], basinWidth:.684, angle:Math.PI/2,
-    mirror:[4.051,3.539], mirrorWidth:1.435, shelf:-.110,
-    toilet:[4.015,3.146], shower:[4.850,2.700], glassWidth:1.481,
-    bathmat:[5.05,2.955],
-  },
-  suite: {
-    vanity:[11.232,5.010], basinWidth:.847, angle:-Math.PI/2,
-    mirror:[11.437,4.697], mirrorWidth:1.516, shelf:-.257,
-    toilet:[11.464,4.245], shower:[10.628,3.909], glassWidth:1.641,
-    bathmat:[10.38,4.160],
-  },
 };

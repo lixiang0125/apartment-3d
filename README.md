@@ -1,8 +1,8 @@
 # 4 栋 03 户型 · 3D 样板间
 
-用支持 WebGL 2 的浏览器打开 `户型导览.html`。Three.js、家具、材质、户型图节选以及两段视频和照片的参考画面已打包在 HTML 中，可离线使用。可以先查看[客厅预览](previews/apartment-preview.png)、[电视背景墙实拍对照](previews/tv-wall-comparison.png)、[三个卧室的镜头对照](previews/bedroom-camera-comparison.jpg)和[玄关、厨房及两卫的镜头对照](previews/entry-kitchen-bath-comparison.jpg)。
+用支持 WebGL 2 的浏览器打开 `户型导览.html`。Three.js、家具、材质、户型图节选以及两段视频和照片的参考画面已打包在 HTML 中，可离线使用。可以先查看[Blender 客厅渲染](previews/blender-living.jpg)、[客厅实拍对照](previews/living-camera-comparison.png)、[电视背景墙实拍对照](previews/tv-wall-comparison.png)、[三个卧室的镜头对照](previews/bedroom-camera-comparison.jpg)和[玄关、厨房及两卫的镜头对照](previews/entry-kitchen-bath-comparison.jpg)。
 
-- 默认进入客厅室内视角。可以从房间列表切换到其他空间和卧室过道。玄关、厨房、客厅、三个卧室和两间卫生间有可对照原片的室内机位。
+- 默认进入客厅室内视角。可以从房间列表切换到其他空间和卧室过道。玄关、厨房、客餐厅、阳台、三个卧室和两间卫生间有可对照原片的室内机位。
 - 「镜头对照」会把当前 3D 场景和原片并排显示。可以拖动旋转或转头，滚轮缩放，室内按 WASD 移动。轴测和俯视可看全屋布局。
 - 「活动家具」和「固定柜体」可以分别显隐。两点测距给出模型的水平距离，第三次点击从新起点开始。
 
@@ -13,8 +13,8 @@
 | 空间 | 原始图像核对的内容 |
 | --- | --- |
 | 玄关、厨房 | 原视频 0:08–0:19 和补充视频 0:07–0:11。通顶鞋柜和石材开放格、折角黑轨和收至两端的门扇、北侧灶台、东窗下水槽及南侧石材半岛。 |
-| 餐厅、卧室过道 | 补充视频 0:22–0:30 和图纸。餐桌长边沿东侧墙，长凳贴墙，两把布艺餐椅位于通道侧。过道尽端的主卧门向东开启。 |
-| 客厅、阳台 | 原视频 0:30–0:44，补充视频 0:16–0:25 和 HEIC 实拍。弧形沙发、落地灯、条纹单椅、双茶几、软脚凳、地毯轮廓、窗边条纹椅、边几、画架和玻璃栏板。 |
+| 餐厅、卧室过道 | 原视频 0:25、补充视频 0:22–0:30 和图纸。餐桌长边沿东侧墙，板脚餐桌靠圆背长凳，两把厚腿布艺餐椅在通道侧。过道尽端的主卧门向东开启。 |
+| 客厅、阳台 | 原视频 0:30–0:44，补充视频 0:16–0:25 和 HEIC 实拍。弧形沙发、落地灯、白色柱状空气设备、双茶几、软脚凳、地毯轮廓、窗边条纹椅、球底边几、画架和玻璃栏板。客厅石材地面连到阳台。 |
 | 电视背景墙 | IMG_7195.JPG。石纹取自实拍局部，按照片重算石材面和柜体长度，再布置书槽、图画、竖灯与两侧通顶护墙。 |
 | 多功能房 | 补充视频 0:37–0:39。东侧地台和床、西侧带灯挂衣柜、北窗下悬挑书桌及圆凳。 |
 | 次卧 | 补充视频 0:41–0:44。南窗卧榻、台阶灯带和开放格，西墙绘画桌、三盏灯、书架、椅子、格纹地毯及软凳。 |
@@ -25,15 +25,18 @@
 
 图纸 14.JPG 的总体轴线为 11.60 m × 10.60 m，建筑面积约 107 m²。窗外背景取自第一段视频；可见纹理以实拍为依据，细节遮挡处按图纸和比例补建。图纸标有公卫门扇，导览采用视频中可见的开放门洞。净高采用 2.75 m 建模值，门窗和柜体精确尺寸、石材拼缝和家具背面尚需实测或更完整的照片核对。测距反映模型尺度。
 
-## Blender 与 Three.js
+## 整屋 Blender 工程与网页导出
 
-`blender/样板间软装.blend` 保留可编辑的沙发、地毯、餐桌椅、床品、挂衣、坐便器和厨具资产。项目使用已导出的 GLB。运行以下命令可重新打包网页。
+`blender/整屋样板间.blend` 含米制墙体、窗门、地面、相机，以及按房间组织的可编辑家具、柜体、床、家电、洁具和灯具。网页加载从这个工程导出的 `src/media/apartment-fittings.glb`，使用 Three.js 实现楼层剖切、镜面实时反射、机位、交互和测距。
+
+编辑并保存整屋工程后，运行以下命令把改动导出到网页。
 
 ```sh
 npm ci
+blender -b blender/整屋样板间.blend --python-exit-code 1 --python blender/export-apartment.py
 npm run build
 ```
 
-`src/plan.js` 保存米制布局及镜头位置，`src/model.js` 组装户型、材质和家具，`src/viewer.js` 负责相机、互动和渲染。`blender/build-furnishings.py` 可重做 Blender 导出，传入对应下载目录可重新纳入 Poly Haven 的装饰模型。Blender 工程已打包当前纹理，无需另外下载即可查看。
+`blender/样板间软装.blend` 是可独立编辑的家具库。`blender/room-fittings.json` 保存分房间的柜体、家电和陈设参数，`blender/build-apartment.py` 用这些参数和家具库生成整屋文件。`src/plan.js` 保存户型边线和机位。两份 Blender 工程均已打包纹理。
 
 石材与布料的辅助纹理、两种盆栽和茶具来自 Poly Haven CC0 素材。[石材](https://polyhaven.com/a/marble_01) · [布料](https://polyhaven.com/a/fabric_pattern_07) · [盆栽](https://polyhaven.com/a/potted_plant_01) · [小盆栽](https://polyhaven.com/a/potted_plant_04) · [茶具](https://polyhaven.com/a/tea_set_01)

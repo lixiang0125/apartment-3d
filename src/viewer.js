@@ -290,7 +290,8 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     const currentRoom=roomById[state.room];
     const camera=interior.position;
     const shapes=[currentRoom.shape];
-    if(currentRoom.id==='living') shapes.push(roomById.dining.shape);
+    if(['living','dining','balcony'].includes(currentRoom.id))
+      shapes.push(roomById.living.shape,roomById.dining.shape,roomById.balcony.shape);
     if(currentRoom.id==='hall') shapes.push(roomById.dining.shape);
     const approach=cameraApproaches[currentRoom.id];
     if(approach) shapes.push(approach);

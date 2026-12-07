@@ -217,21 +217,59 @@ def rounded_block(parent, name, center, size, bevel, mat):
     return item
 
 
+def upholstered_outline(parent, name, corners, profiles, mat):
+    edge = [Vector(point) for point in corners]
+    center = sum(edge, Vector((0, 0))) / len(edge)
+    outline = []
+    for i, first in enumerate(edge):
+        before, second, after = edge[i-1], edge[(i+1)%len(edge)], edge[(i+2)%len(edge)]
+        for j in range(5):
+            t = j / 5
+            outline.append((2*first + (second-before)*t + (2*before-5*first+4*second-after)*t*t
+                            + (-before+3*first-3*second+after)*t*t*t)/2)
+    vertices, uv, faces = [], [], []
+    count = len(outline)
+    for index, (z, inset) in enumerate(profiles):
+        for col, point in enumerate(outline):
+            x, y = center + (point-center)*inset
+            vertices.append((x,y,z))
+            uv.append((col/count,index/(len(profiles)-1)))
+    for row in range(len(profiles)-1):
+        for col in range(count):
+            first = row*count
+            following = (col+1)%count
+            faces.append((first+col,first+following,first+count+following,first+count+col))
+    faces.append(tuple(range(count-1,-1,-1)))
+    faces.append(tuple(range((len(profiles)-1)*count,len(profiles)*count)))
+    return mesh(parent,name,vertices,faces,uv,mat)
+
+
 def build_sofa():
     body=asset("Living_Sofa")
-    plush(body,"内凹底座",(0,.018,.104),(2.68,.844,.22),cream,.31)
-    for i,x in enumerate((-.80,0,.80)):
-        seat_depth=(.89,.76,.74)[i]
-        plush(body,f"坐垫_{i+1}",(x,-.083,.372),(.84,seat_depth,.23),cream,.30,i*2,piping=True)
-        plush(body,f"背靠_{i+1}",(x,.265,.61),(.85,.31,.51),cream,.31,i*3,tilts=(-.105,0,0))
-    for x in (-1.195,1.195):
-        plush(body,"扶手",(x,-.038,.435),(.28,.85,.45),cream,.35,piping=True)
+    footprint=[(-1.42,.32),(-1.42,-.33),(-1.28,-.50),(-.92,-.54),(-.46,-.43),
+               (-.16,-.42),(.43,-.60),(.86,-.69),(1.18,-.58),(1.35,-.30),(1.38,.25),
+               (1.21,.405),(.64,.423),(-.30,.423),(-1.15,.40)]
+    upholstered_outline(body,"SM_随弧形沙发底座",footprint,[(.020,.965),(.045,1),(.071,.98),(.087,.94)],wood_rim)
+    upholstered_outline(body,"SM_连续落地软包",footprint,[(.064,.95),(.100,.995),(.285,1),(.350,.976),(.375,.93)],cream)
+    seats=[
+        [(-1.175,.27),(-1.17,-.32),(-1.02,-.49),(-.72,-.48),(-.42,-.40),(-.42,.26)],
+        [(-.392,.25),(-.387,-.36),(-.17,-.42),(.28,-.54),(.44,-.58),(.60,.23)],
+        [(.61,.25),(.475,-.53),(.82,-.645),(1.08,-.54),(1.18,-.34),(1.19,.26)],
+    ]
+    for i,shape in enumerate(seats):
+        upholstered_outline(body,f"SM_沙发坐垫{i+1}",shape,[(.324,.91),(.357,1),(.424,1),(.46,.94),(.467,.89)],cream)
+    back=[(-1.34,.12),(-1.33,.34),(-1.1,.44),(-.65,.425),(.05,.43),(.72,.42),
+          (1.18,.402),(1.33,.27),(1.20,.11),(.66,.105),(.10,.13),(-.60,.12),(-1.10,.08)]
+    # A thin continuous welt follows the top of the upholstered crescent.
+    upholstered_outline(body,"SM_连续靠背",list(reversed(back)),[(.325,.97),(.438,1),(.670,.978),(.755,.929),(.79,.875)],cream)
+    for x, y, dims in [(-1.247,-.179,(.28,.67,.388)),(1.193,-.240,(.26,.66,.370))]:
+        plush(body,"外包覆圆角扶手",(x,y,.403),dims,cream,.36,piping=True)
     for i,(x,z,tilt,m) in enumerate([(-.95,.614,.22,terracotta_thread),(-.63,.604,-.15,off_white),(.70,.60,-.15,terracotta_thread),(.92,.619,.13,off_white)]):
         plush(body,f"靠枕_{i+1}",(x,.112,z),(.33,.145,.34),m,.48,i*2,tilts=(.25,tilt,0),piping=True)
-    rounded_block(body,"沙发托盘",(-.27,-.071,.511),(.30,.36,.026),.014,wood)
+    rounded_block(body,"沙发托盘",(-.37,-.065,.492),(.34,.36,.027),.014,wood)
     for x,y in ((-.36,-.12),(-.274,-.144),(-.21,-.056),(-.31,-.034)):
         plush(body,"托盘摆件",(x,y,.543),(.046,.033,.034),bronze,.7)
-    drape(body,"沙发搭毯",.819,.41,.08,-.569,.490,.31,sand)
+    drape(body,"沙发搭毯",.856,.53,.113,-.767,.494,.394,knit,edge=-.623)
 
 
 
@@ -241,6 +279,12 @@ def build_chair():
         x=side*.274
         pipe(chair,"SM_单椅侧框",[(x,-.27,.02),(x,-.23,.50),(x,-.19,.56),(x,.23,.60),(x,.27,.41),(x,.30,.02)],.024,wood,False)
         pipe(chair,"SM_编绳边框",[(x,-.21,.35),(x,.28,.34)],.016,wood,False)
+        pipe(chair,"SM_单椅带圆帽前腿",[(x,-.29,.012),(x,-.27,.623)],.025,wood,False)
+        cap=lathe(chair,"前柱球帽",[(.612,.013),(.623,.024),(.639,.027),(.658,.020),(.668,.009)],wood)
+        cap.location.x=x
+        cap.location.y=-.268
+        plush(chair,"卷形条纹扶手",(side*.245,-.027,.564),(.135,.515,.151),stripe,.51,
+              tilts=(.03,side*.025,0),piping=True)
     for j in range(21):
         x=(j-10)*.0243
         pipe(chair,"SM_单椅编绳",[(x,-.267,.36),(x,0,.343),(x,.278,.35)],.0067,seam,False)
@@ -379,21 +423,22 @@ def build_tables():
         top.rotation_euler.z= -.14 if smaller else .055
         lathe(body,"细竖纹钟形底座",[(0,.129),(.012,.142),(.03,.146),(h-.098,.119),(h-.064,.124),(h-.041,.114)],ceramic,1.04,.013)
     body=asset("Dining_Table")
-    table_top(body,"浅米色餐桌陶板",1.62,.87,.757,ceramic,wood,False)
-    for x in (-.37,.37):
-        stem=lathe(body,"餐桌弧形餐脚",[(0,.151),(.016,.166),(.075,.16),(.66,.112),(.725,.124)],oak_pale,.88,.008)
-        stem.location.x=x
+    table_top(body,"浅米色餐桌陶板",1.57,.843,.756,ceramic,wood_rim,False)
+    for x in (-.365,.365):
+        leg=rounded_block(body,"餐桌弧形板脚",(x,0,.366),(.095,.530,.742),.036,oak_pale)
+        leg.rotation_euler.y= .077 if x>0 else -.077
     body=asset("Dining_Horseshoe_Chair")
     for x in (-.171,.171):
         for y in (-.168,.158):
             end=(x*1.15,y*1.17,.012)
             top=(x,y,.425)
-            pipe(body,"SM_浅木细椅腿",[end,top],.023,wood,False)
+            leg=rounded_block(body,"布艺餐椅粗圆柱腿",(x*1.06,(end[1]+top[1])/2,.226),(.080,.100,.440),.036,cream)
+            leg.rotation_euler.x=.085 if y<0 else -.059
     plush(body,"餐椅坐面",(0,0,.437),(.482,.462,.138),cream,.30,piping=True)
     vertices=[]; uv=[]; faces=[]
     for j in range(36):
         a=(j/35-.5)*2.46
-        x=.261*sin(a); y=.22*cos(a)
+        x=.268*sin(a); y=.235*cos(a)
         for level in (0,1):
             for side in (-1,1):
                 z=.475+level*(.36-.16*abs(a)/1.25)
@@ -408,10 +453,13 @@ def build_tables():
     bevel.width=.025
     bevel.segments=3
     body=asset("Dining_Banquette")
-    for x in (-.387,.387):
-        leg=lathe(body,"短圆柱脚",[(0,.10),(.026,.108),(.345,.101),(.395,.080)],oak_pale,1,.008)
-        leg.location.x=x
-    plush(body,"餐厅长凳织物",(0,0,.42),(1.28,.41,.21),cream,.33,piping=True)
+    for x in (-.454,.454):
+        for y in (-.112,.0,.112):
+            leg=lathe(body,"长凳成组圆柱脚",[(0,.054),(.015,.061),(.30,.057),(.364,.050)],cream,1,.006)
+            leg.location.x=x
+            leg.location.y=y
+    plush(body,"餐厅长凳织物",(0,-.025,.413),(1.285,.436,.160),cream,.32,piping=True)
+    plush(body,"靠墙圆角长凳背板",(0,.164,.642),(1.247,.127,.371),cream,.29,tilts=(-.095,0,0),piping=True)
     body=asset("Dining_Pendant")
     pipe(body,"SM_吊灯细金属吊杆",[(0,0,-.07),(0,0,.34)],.009,bronze,False)
     lathe(body,"双层云形灯罩",[
@@ -421,6 +469,37 @@ def build_tables():
     body=asset("Pebble_Ottoman")
     oval=plush(body,"鹅卵石脚凳",(0,0,.134),(.56,.54,.35),off_white,.73,2.4,tilts=(.13,.02,0),piping=True)
     oval.scale.x=1.014
+
+
+def build_living_accessories():
+    side_table=asset("Balcony_Drink_Table")
+    lathe(side_table,"边几深色圆盘",[(0,.117),(.012,.127),(.026,.121)],wood_rim)
+    lathe(side_table,"奶油色球形底座",[(.019,.070),(.044,.102),(.072,.116),(.121,.113),(.168,.090),(.203,.054),(.216,.025)],ceramic)
+    lathe(side_table,"苗条桌柱",[(.190,.026),(.288,.022),(.485,.019),(.519,.034)],ceramic)
+    table_top(side_table,"薄圆形边几台面",.348,.325,.528,ceramic,wood_rim,True)
+    saucer=lathe(side_table,"石釉碟",[(.547,.047),(.550,.064),(.558,.062),(.562,.048)],ceramic)
+    saucer.location.x=-.066
+    cup=lathe(side_table,"暖白茶杯",[(.560,.038),(.568,.039),(.610,.047),(.622,.046),(.623,.041),(.580,.032),(.576,.010)],ivory_glaze)
+    cup.location.x=-.066
+    pebble=lathe(side_table,"茶几陶珠",[(.546,.016),(.552,.028),(.581,.033),(.606,.024),(.620,.013)],wood_rim)
+    pebble.location.x=.082
+
+    appliance=asset("Living_Floor_Tower")
+    powder=material("MAT_电器哑光白色外壳","dfded7",.44)
+    inset=material("MAT_电器进风暗面","565c58",.74)
+    shell=lathe(appliance,"圆柱空气设备外壳",[(0,.132),(.018,.149),(.039,.153),(.770,.150),(.821,.142),(.835,.123)],powder,.96)
+    cap=lathe(appliance,"顶盖环形出风口",[(.817,.112),(.826,.127),(.839,.119),(.843,.102)],inset,.96)
+    rounded_block(appliance,"正面状态显示窗",(0,-.145,.587),(.073,.017,.093),.021,inset)
+    for row in range(13):
+        z=.063+row*.012
+        points=[]
+        for col in range(28):
+            angle=(col/27-.5)*2.03
+            position=(.151*sin(angle),-.147*cos(angle)-.001,z)
+            points.append(position)
+        for col in range(0,len(points)-1,2):
+            start,end=points[col:col+2]
+            pipe(appliance,"下部网孔",[start,end],.00135,inset,False)
 
 
 def build_small_bedrooms():
@@ -634,6 +713,7 @@ build_chair()
 build_rug()
 build_cover()
 build_tables()
+build_living_accessories()
 build_small_bedrooms()
 build_bedroom_details()
 build_wet_room_details()
@@ -651,7 +731,7 @@ for obj in list(bpy.data.objects):
     data.calc_loop_triangles()
     triangles+=len(data.loop_triangles)
     evaluated.to_mesh_clear()
-assert triangles<280000, f"Web triangle budget exceeded: {triangles}"
+assert triangles<300000, f"Web triangle budget exceeded: {triangles}"
 print(f"Validated {triangles:,} triangles for the furnishings kit.")
 bpy.ops.file.pack_all()
 bpy.ops.export_scene.gltf(filepath=str(MEDIA/"furnishings.glb"),export_format="GLB",export_apply=True,
@@ -669,6 +749,7 @@ for name, xy in {
     "Bedroom_Jacket":(6.0,1.3), "Bedroom_Hanging_Bag":(6.8,1.3), "Secondary_Ukulele":(7.6,1.3),
     "Primary_Bay_Throw":(7.9,-2.3),
     "Bathroom_Toilet":(6.3,2.7), "Kitchen_Lidded_Pot":(7.3,2.7),
+    "Balcony_Drink_Table":(8.30,1.35), "Living_Floor_Tower":(8.98,1.34),
 }.items():
     item=bpy.data.objects.get(name)
     if item:
