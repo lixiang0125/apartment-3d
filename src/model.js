@@ -2,6 +2,7 @@ import * as T from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import fittingsUrl from './media/apartment-fittings.glb';
 import { height, outline, rooms, walls, structuralBays } from './plan.js';
 
@@ -178,6 +179,7 @@ export function createApartment(scene) {
   const layers=new Map();
   const mirrors=new Map();
   const roomPreviews=[];
+  const areaLights=[];
   let settings;
 
   function syncFittings() {
@@ -197,13 +199,16 @@ export function createApartment(scene) {
       mesh.visible=!reflector.visible;
     }
     for(const mesh of roomPreviews) mesh.visible=interior&&mesh.userData.roomPreview===room;
+    for(const light of areaLights) light.visible=interior&&light.userData.room===room;
   }
 
   const ready=new GLTFLoader().loadAsync(fittingsUrl).then(({scene:fittings})=>{
     const mirrorSurfaces=[];
+    const lightMounts=[];
     fittings.traverse(node=>{
       if(node.userData.layer) layers.set(node.userData.layer,node);
       if(node.userData.mirrorRoom) mirrorSurfaces.push(node);
+      if(node.userData.lightingRoom) lightMounts.push(node);
       if(node.userData.roomPreview) {
         node.visible=false;
         roomPreviews.push(node);
@@ -223,6 +228,17 @@ export function createApartment(scene) {
         }
       }
     });
+    if(lightMounts.length) RectAreaLightUniformsLib.init();
+    for(const mount of lightMounts) {
+      const {areaColor,areaIntensity,areaSize,lightingRoom}=mount.userData;
+      const light=new T.RectAreaLight(areaColor,areaIntensity,...areaSize);
+      // The Blender mount's local -Z is local -Y after glTF axis conversion.
+      light.rotation.x=-Math.PI/2;
+      light.userData.room=lightingRoom;
+      light.visible=false;
+      mount.add(light);
+      areaLights.push(light);
+    }
     for(const node of mirrorSurfaces) mirrors.set(node.userData.mirrorRoom,addMirror(node));
     const required=['moveable','fixed','interior','interior-fixed','floor'];
     if(required.some(layer=>!layers.has(layer))) throw new Error('Blender scene is missing a layer');

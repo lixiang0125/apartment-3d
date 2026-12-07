@@ -388,6 +388,14 @@ def insert_fitting(spec, room, layer, parent=None):
             obj["mirrorFinish"] = spec.get("mirrorFinish", "mirror")
         if spec.get("roomPreview"):
             obj["roomPreview"] = spec["roomPreview"]
+    elif "areaLight" in spec:
+        lamp_spec = spec["areaLight"]
+        obj = add_object(collection, name, parent=mount)
+        obj["areaColor"] = lamp_spec["color"]
+        obj["areaIntensity"] = lamp_spec["intensity"]
+        obj["areaSize"] = lamp_spec["size"]
+        obj["lightingRoom"] = room
+        area_specs.append((obj, lamp_spec))
     elif "light" in spec:
         lamp_spec = spec["light"]
         light = bpy.data.lights.new("筒灯和灯带", "POINT")
@@ -401,6 +409,10 @@ def insert_fitting(spec, room, layer, parent=None):
     else:
         obj = add_object(collection, name, parent=mount)
     bind_transform(obj, spec)
+    if "areaLight" in spec:
+        direction = Vector(xyz(lamp_spec["aim"])) - obj.location
+        obj.rotation_mode = "QUATERNION"
+        obj.rotation_quaternion = direction.to_track_quat("-Z", "Y")
     if "asset" in spec:
         clone_asset(collection, obj, spec)
     for child in spec.get("children", []):
@@ -408,6 +420,7 @@ def insert_fitting(spec, room, layer, parent=None):
     return obj
 
 
+area_specs = []
 for room in SURVEY["rooms"]:
     layer = room.get("layer", "moveable")
     for fitting in room.get("children", []):
@@ -419,6 +432,14 @@ roof = add_collection("04 · 顶板")
 cameras = add_collection("05 · 与实拍对应的机位")
 lights = add_collection("06 · Blender 预览灯光")
 environment = add_collection("07 · 窗外影像")
+
+for mount, spec in area_specs:
+    data = bpy.data.lights.new(mount.name, "AREA")
+    data.shape = "RECTANGLE"
+    data.size, data.size_y = spec["size"]
+    data.energy = spec["watts"]
+    data.color = color(spec["color"])
+    add_object(lights, mount.name + " · Blender 面光源", data, mount)
 
 
 def polygon(collection, name, points, elevation, mat):
@@ -445,6 +466,11 @@ cover = polygon(roof, "吊顶基础面", PLAN["outline"], PLAN["height"], materi
 ceiling = cover.modifiers.new("吊顶厚度", "SOLIDIFY")
 ceiling.thickness = .015
 ceiling.offset = 1
+
+for i, (x1, z1, x2, z2, top) in enumerate(PLAN["structuralBays"], start=1):
+    name = f"窗台结构 · {i:02}"
+    bay = add_object(architecture, name, box_mesh(name, x2 - x1, top, z2 - z1, materials["trim"]))
+    bay.location = ((x1 + x2) / 2, -(z1 + z2) / 2, top / 2)
 
 for number, data in enumerate(PLAN["walls"], start=1):
     x1, x2, z1, z2 = (data[k] for k in ("x1", "x2", "z1", "z2"))
@@ -523,7 +549,7 @@ world.node_tree.nodes.get("Background").inputs[0].default_value = (.29, .36, .41
 world.node_tree.nodes.get("Background").inputs[1].default_value = .38
 scene.world = world
 for x, z, power, size in [(2.6, 8.1, 390, 3.6), (2.6, 3.9, 160, 2.4), (9.5, 7.2, 180, 2.4),
-                           (6.3, 7.4, 115, 1.8), (7.7, 2.9, 126, 1.8), (2.9, 1.5, 97, 1.35)]:
+                           (6.3, 7.4, 115, 1.8), (7.7, 2.9, 24, 1.8), (2.9, 1.5, 97, 1.35)]:
     data = bpy.data.lights.new("室内反射补光", "AREA")
     data.energy = power * .74
     data.color = color("#ffe4c9")

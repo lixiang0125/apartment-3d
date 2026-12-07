@@ -247,11 +247,11 @@
     "normalStrength": 0.31
   },
   "romanShade": {
-    "color": "#a2cde3",
+    "color": "#80c9fa",
     "image": "study-shade-from-video.jpg",
     "roughness": 0.82,
-    "opacity": 0.61,
-    "emission": 0.20,
+    "opacity": 0.70,
+    "emission": 0.67,
     "twoSided": true
   },
   "romanHem": {
@@ -261,10 +261,17 @@
     "twoSided": true
   },
   "studyJoinery": {"color":"#bda58f","image":"study-joinery-from-video.jpg","roughness":0.58},
+  "studyDesktop": {"color":"#96816f","image":"study-desktop-from-video.jpg","roughness":0.65},
+  "studyPlatform": {"color":"#cba581","image":"study-platform-from-video.jpg","roughness":0.59},
+  "studyDeskBacking": {"color":"#b4a184","roughness":0.82},
+  "studyClosetLinen": {"color":"#bfb6a7","normal":"fabric_pattern_07-nor_gl.jpg","normalStrength":0.14,"roughness":0.89},
+  "studyShadeHem": {"color":"#aba38e","roughness":0.9,"opacity":0.46,"twoSided":true},
+  "studyCeiling": {"color":"#c5c3b8","roughness":0.92,"emission":0.055,"twoSided":true},
+  "studyStraw": {"color":"#948167","image":"study-straw-from-video.jpg","roughness":0.83,"normal":"fabric_pattern_07-nor_gl.jpg","normalStrength":0.23},
   "studyBedCloth": {"color":"#d9c7b3","image":"study-bed-fabric-from-video.jpg","roughness":0.88,"normal":"fabric_pattern_07-nor_gl.jpg","normalStrength":0.16},
   "studyFloor": {"color":"#6e5e4f","image":"study-floor-from-video.jpg","roughness":0.88},
   "studyLampEdge": {"color":"#f7c998","roughness":0.83,"emission":1.1},
-  "studyBlueGlazing": {"color":"#81c1dd","roughness":0.54,"opacity":0.63,"emission":0.67,"twoSided":true},
+  "studyBlueGlazing": {"color":"#6ab6d7","roughness":0.54,"opacity":0.95,"emission":0.81,"twoSided":true},
   "tv-book-1.jpg": {
     "color": "#ffffff",
     "roughness": 0.93,
@@ -943,13 +950,13 @@
   {"name":"study","layer":"moveable","children":[
     {"layer":"fixed","children":[
       {"name":"地台内缩踢脚","position":[8.675,0.068,3.052],"shape":["box",1.81,0.119,1.466,0.012],"material":"studyJoinery"},
-      {"name":"地台实拍暖木饰面","position":[8.665,0.149,3.052],"shape":["box",1.86,0.062,1.53,0.012],"material":"studyJoinery"},
+      {"name":"地台实拍暖木饰面","position":[8.665,0.149,3.052],"shape":["box",1.86,0.062,1.53,0.012],"material":"studyPlatform"},
       {"name":"地台下藏暖色灯带","position":[7.759,0.113,3.052],"shape":["box",0.011,0.014,1.45,0.003],"material":"studyLampEdge"},
       {"position":[8.68,0.113,3.791],"shape":["box",1.82,0.014,0.017,0.003],"material":"studyLampEdge"},
       {"position":[9.577,0.652,3.074],"shape":["box",0.04,0.59,1.4,0.019],"material":"wallFabric"},
       {"position":[9.548,0.956,3.074],"shape":["box",0.015,0.023,1.36,0.003],"material":"glow"},
-      {"name":"窗下实拍暖木书桌","position":[7.09,0,2.23],"children":[
-        {"position":[0,0.758,0],"shape":["box",1.92,0.036,0.655,0.011],"material":"studyJoinery"},
+      {"name":"窗下实拍暖木书桌","position":[7.09,0,2.30],"children":[
+        {"position":[0,0.758,0],"shape":["box",1.92,0.036,0.655,0.011],"material":"studyDesktop"},
         {"position":[0,0.682,0.015],"shape":["box",1.89,0.093,0.625,0.007],"material":"studyJoinery"},
         {"position":[-0.62,0.701,0.331],"shape":["box",0.599,0.087,0.028,0.009],"material":"studyJoinery"},
         {"position":[-0.62,0.647,0.337],"shape":["box",0.164,0.012,0.015,0.003],"material":"walnut"},
@@ -959,8 +966,8 @@
         {"position":[0.62,0.647,0.337],"shape":["box",0.164,0.012,0.015,0.003],"material":"walnut"},
         {"position":[-0.908,0.364,-0.087],"shape":["box",0.054,0.69,0.49,0.007],"material":"oak"},
         {"position":[0.895,0.364,-0.087],"shape":["box",0.054,0.69,0.49,0.007],"material":"oak"},
-        {"position":[0,0.359,-0.273],"shape":["box",1.86,0.68,0.029,0.009],"material":"cabinet"},
-        {"position":[-0.16,0.339,-0.248],"shape":["box",0.144,0.047,0.01,0.005],"material":"hardware"}
+        {"name":"窗台外侧连续暖灰饰板","position":[0,0.341,0.303],"shape":["box",1.86,0.665,0.024,0.003],"material":"studyDeskBacking"},
+        {"name":"窗下插座","position":[0.05,0.339,0.320],"shape":["box",0.144,0.047,0.01,0.003],"material":"hardware"}
       ]}
     ]},
     {"name":"地台床、米色床品和细条纹床尾毯","position":[8.74,0,3.08],"rotation":[0,-0.70711,0,0.70711],"children":[
@@ -978,13 +985,14 @@
     {"position":[7.06,0.809,2.33],"scale":[1,1,0.91],"shape":["cylinder",0.108,0.102,0.016],"material":"trim"},
     {"position":[7.06,0.837,2.33],"shape":["cylinder",0.048,0.037,0.052],"material":"clay"},
     {"position":[6.68,0.781,2.134],"scale":[0.58,0.58,0.58],"asset":"Small_Plant","height":0.46},
-    {"position":[6.06,0,3.207],"rotation":[0,0.70711,0,0.70711],"layer":"fixed","children":[
-      {"position":[0,1.294,-0.228],"shape":["box",1.62,2.53,0.029,0.011],"material":"cabinet"},
-      {"position":[0,0.288,0.004],"shape":["box",1.62,0.512,0.498,0.013],"material":"cabinet"},
-      {"position":[0,0.555,0.014],"shape":["box",1.646,0.039,0.543,0.009],"material":"counter"},
-      {"position":[0,2.39,0.02],"shape":["box",1.639,0.081,0.52,0.008],"material":"oak"},
+    {"name":"西墙通长开放衣柜","position":[6.06,0,3.207],"rotation":[0,0.70711,0,0.70711],"layer":"fixed","children":[
+      {"position":[0,1.294,-0.228],"shape":["box",1.62,2.53,0.029,0.011],"material":"studyClosetLinen"},
+      {"position":[0,0.297,-0.017],"shape":["box",1.62,0.476,0.454,0.013],"material":"studyDeskBacking"},
+      {"position":[0,0.555,0.014],"shape":["box",1.646,0.039,0.543,0.009],"material":"studyDesktop"},
+      {"position":[0,2.39,0.02],"shape":["box",1.639,0.081,0.52,0.008],"material":"studyDesktop"},
       {"position":[0,2.345,0.239],"shape":["box",1.54,0.01,0.026,0.003],"material":"glow"},
-      {"position":[0,0.059,0.246],"shape":["box",1.554,0.012,0.024,0.003],"material":"glow"},
+      {"position":[0,0.069,0.233],"shape":["box",1.554,0.012,0.024,0.003],"material":"studyLampEdge"},
+      {"position":[0,0.03,0.187],"shape":["box",1.54,0.049,0.03,0.005],"material":"studyDesktop"},
       {"position":[-0.793,1.468,0.011],"shape":["box",0.036,1.82,0.466,0.006],"material":"oak"},
       {"position":[-0.40986,0.173,0.267],"shape":["box",0.7614,0.204,0.022,0.006],"material":"trim"},
       {"position":[-0.40986,0.191,0.288],"shape":["box",0.059,0.016,0.019,0.005],"material":"metal"},
@@ -995,21 +1003,33 @@
       {"position":[0.40986,0.191,0.288],"shape":["box",0.059,0.016,0.019,0.005],"material":"metal"},
       {"position":[0.40986,0.396,0.267],"shape":["box",0.7614,0.204,0.022,0.006],"material":"trim"},
       {"position":[0.40986,0.414,0.288],"shape":["box",0.059,0.016,0.019,0.005],"material":"metal"},
-      {"position":[0,2.185,0.129],"rotation":[0,0,-0.70711,0.70711],"shape":["cylinder",0.014,0.014,1.458],"material":"metal"},
-      {"position":[0.17,2.19,0.125],"scale":[0.99,0.99,0.99],"asset":"Bedroom_Jacket"},
+      {"position":[0,2.185,0.129],"rotation":[0,0,-0.70711,0.70711],"shape":["cylinder",0.014,0.014,1.458],"material":"linen"},
+      {"position":[0.475,2.229,0.129],"shape":["cylinder",0.01,0.01,0.219],"material":"hardware"},
+      {"position":[0.475,2.178,0.129],"shape":["cylinder",0.022,0.022,0.024],"material":"hardware"},
+      {"position":[0.475,2.33,0.129],"shape":["cylinder",0.028,0.028,0.013],"material":"hardware"},
+      {"name":"靠末端挂杆的浅色外套","position":[0.484,2.19,0.157],"scale":[0.99,1.1,0.99],"asset":"Bedroom_Jacket"},
       {"position":[0,2.237,0.211],"light":{"color":"#ffd6a2","power":0.72,"range":1.62}},
-      {"position":[-0.7278,1.419,-0.112],"shape":["box",0.026,1.815,0.232,0.004],"material":"walnut"},
-      {"position":[-0.5358,1.419,-0.112],"shape":["box",0.026,1.815,0.232,0.004],"material":"walnut"},
-      {"position":[-0.6318,0.69,-0.1],"shape":["box",0.198,0.037,0.254,0.003],"material":"walnut"},
-      {"position":[-0.6318,1.158,-0.1],"shape":["box",0.198,0.037,0.254,0.003],"material":"walnut"},
-      {"position":[-0.6318,1.62,-0.1],"shape":["box",0.198,0.037,0.254,0.003],"material":"walnut"},
-      {"position":[-0.6318,2.075,-0.1],"shape":["box",0.198,0.037,0.254,0.003],"material":"walnut"},
-      {"position":[0.357,0.617,0.068],"scale":[1,1,0.82],"shape":["cylinder",0.19,0.19,0.056],"material":"trim"},
-      {"position":[0.357,0.642,0.068],"scale":[1,1,0.82],"shape":["cylinder",0.194,0.194,0.012],"material":"metal"},
-      {"position":[0.357,0.679,0.068],"scale":[1,1,0.82],"shape":["cylinder",0.163,0.163,0.056],"material":"trim"},
-      {"position":[0.357,0.704,0.068],"scale":[1,1,0.82],"shape":["cylinder",0.167,0.167,0.012],"material":"metal"},
-      {"position":[0.348,0.726,0.071],"scale":[1,1,0.89],"shape":["cylinder",0.143,0.148,0.027],"material":"sand"},
-      {"position":[0.348,0.772,0.071],"scale":[1,1,0.86],"shape":["cylinder",0.083,0.107,0.081],"material":"sand"}
+      {"name":"靠窗的深色开放格","position":[0.643,0,0],"children":[
+        {"position":[0,1.44,-0.192],"shape":["box",0.255,1.74,0.027,0.004],"material":"walnut"},
+        {"position":[-0.117,1.44,-0.025],"shape":["box",0.025,1.74,0.332,0.004],"material":"walnut"},
+        {"position":[0.117,1.44,-0.025],"shape":["box",0.025,1.74,0.332,0.004],"material":"walnut"},
+        {"position":[0,0.689,-0.025],"shape":["box",0.246,0.032,0.327,0.004],"material":"walnut"},
+        {"position":[0,1.158,-0.025],"shape":["box",0.246,0.026,0.327,0.004],"material":"walnut"},
+        {"position":[0,1.62,-0.025],"shape":["box",0.246,0.026,0.327,0.004],"material":"walnut"},
+        {"position":[0,2.075,-0.025],"shape":["box",0.246,0.026,0.327,0.004],"material":"walnut"},
+        {"position":[0,2.07,0.142],"shape":["box",0.235,0.007,0.011,0.002],"material":"studyLampEdge"}
+      ]},
+      {"name":"带金属搭扣的叠放圆帽盒","position":[0.224,0.575,0.068],"children":[
+        {"position":[0,0.042,0],"scale":[1,1,0.82],"shape":["cylinder",0.19,0.19,0.079],"material":"trim"},
+        {"position":[0,0.073,0],"scale":[1,1,0.82],"shape":["cylinder",0.193,0.193,0.014],"material":"metal"},
+        {"position":[0,0.104,0],"scale":[1,1,0.82],"shape":["cylinder",0.163,0.163,0.051],"material":"trim"},
+        {"position":[0,0.125,0],"scale":[1,1,0.82],"shape":["cylinder",0.166,0.166,0.012],"material":"metal"},
+        {"position":[-0.044,0.071,0.156],"shape":["box",0.022,0.038,0.009,0.002],"material":"metal"},
+        {"position":[0.048,0.071,0.156],"shape":["box",0.022,0.038,0.009,0.002],"material":"metal"},
+        {"position":[0,0.146,0.003],"scale":[1,1,0.89],"shape":["cylinder",0.143,0.148,0.033],"material":"studyStraw"},
+        {"position":[0,0.179,0.003],"scale":[1,1,0.87],"shape":["cylinder",0.099,0.108,0.042],"material":"walnut"},
+        {"position":[0,0.218,0.003],"scale":[1,1,0.86],"shape":["cylinder",0.078,0.102,0.068],"material":"studyStraw"}
+      ]}
     ]},
     {"name":"靠床圆边桌与绳饰灯","position":[7.96,0,3.977],"children":[
       {"position":[0,0.224,0],"shape":["cylinder",0.191,0.161,0.439],"material":"trim"},
@@ -1562,7 +1582,15 @@
     ]}
   ]},
   {"name":"finishes","layer":"interior","children":[
-    {"name":"多功能房北窗下半段淡蓝磨砂窗面","room":"study","position":[8.035,0.942,1.773],"shape":["plane",3.18,1.154],"material":"studyBlueGlazing","noShadow":true},
+    {"name":"多功能房哑光吊顶中央面","room":"study","position":[7.70,2.746,3.03],"rotation":[0.70711,0,0,0.70711],"shape":["plane",3.28,2.04],"material":"studyCeiling","noShadow":true},
+    {"name":"多功能房北窗磨砂玻璃","room":"study","position":[8.035,0.942,1.723],"shape":["plane",3.18,1.154],"material":"studyBlueGlazing","noShadow":true},
+    {"name":"多功能房北窗横框","room":"study","position":[8.035,1.527,1.715],"shape":["box",3.21,0.029,0.044,0.004],"material":"hardware"},
+    {"name":"多功能房东窗横框","room":"study","position":[9.691,1.009,2.297],"shape":["box",0.043,0.043,1.148,0.004],"material":"hardware"},
+    {"name":"多功能房北窗透射天光","room":"study","position":[8.012,1.66,1.91],"areaLight":{"size":[2.93,1.42],"color":"#b4dcff","aim":[8.106,1.24,3.73],"watts":135,"intensity":0.9}},
+    {"name":"多功能房东窗透射天光","room":"study","position":[9.54,1.64,2.32],"areaLight":{"size":[1.04,1.38],"color":"#d3ebff","aim":[7.91,1.03,2.51],"watts":45,"intensity":0.83}},
+    {"name":"多功能房窗帘上方暖光","room":"study","position":[8.032,2.422,1.942],"areaLight":{"size":[3.02,0.12],"color":"#ffcb94","aim":[8.032,2.61,2.5],"watts":21,"intensity":2.9}},
+    {"name":"多功能房衣柜层板暖光","room":"study","layer":"interior-fixed","position":[6.321,2.309,3.207],"areaLight":{"size":[1.51,0.045],"color":"#ffe1b0","aim":[6.69,1.2,3.207],"watts":19,"intensity":3.6}},
+    {"name":"多功能房衣柜内缩踢脚暖光","room":"study","layer":"interior-fixed","position":[6.308,0.103,3.207],"areaLight":{"size":[1.53,0.036],"color":"#ffc58a","aim":[6.562,0.003,3.207],"watts":4.8,"intensity":2.1}},
     {"name":"主卧东窗实拍山景","room":"primary","roomPreview":"primary","position":[15.5,1.11,9.12],"rotation":[0,-0.70711,0,0.70711],"shape":["plane",12.77,8.2],"material":"primaryEastView","noShadow":true},
     {"name":"主卧南窗实拍山景","room":"primary","roomPreview":"primary","position":[8.7,0.67,15.5],"rotation":[0,1,0,0],"shape":["plane",13.65,8.2],"material":"primarySouthView","noShadow":true},
     {"name":"主卧入口嵌入式回风口","room":"primary","position":[8.79,2.596,5.77],"children":[
@@ -1709,12 +1737,13 @@
       {"position":[0,2.721,0.029],"shape":["box",1.84,0.01,0.009,0.002],"material":"metal"},
       {"position":[0,2.721,0.059],"shape":["box",1.84,0.01,0.009,0.002],"material":"metal"}
     ]},
-    {"position":[7.41,0,3.05],"rotation":[0,0.70711,0,0.70711],"children":[
-      {"position":[0,2.727,0],"shape":["box",0.5,0.026,0.033,0],"material":"track"},
-      {"position":[-0.15,2.711,0],"shape":["box",0.064,0.009,0.013,0],"material":"glow"},
-      {"position":[-0.11,2.711,0],"shape":["box",0.064,0.009,0.013,0],"material":"glow"},
-      {"position":[0.115,2.711,0],"shape":["box",0.064,0.009,0.013,0],"material":"glow"},
-      {"position":[0.155,2.711,0],"shape":["box",0.064,0.009,0.013,0],"material":"glow"}
+    {"name":"多功能房窗侧线性灯轨","room":"study","position":[8.05,0,2.224],"children":[
+      {"position":[0,2.733,0],"shape":["box",2.66,0.018,0.019,0.003],"material":"track"},
+      {"position":[0.49,2.722,0],"shape":["box",0.03,0.006,0.012,0.002],"material":"glow"},
+      {"position":[0.54,2.722,0],"shape":["box",0.03,0.006,0.012,0.002],"material":"glow"},
+      {"position":[0.59,2.722,0],"shape":["box",0.03,0.006,0.012,0.002],"material":"glow"},
+      {"position":[0.64,2.722,0],"shape":["box",0.03,0.006,0.012,0.002],"material":"glow"},
+      {"position":[0.69,2.722,0],"shape":["box",0.03,0.006,0.012,0.002],"material":"glow"}
     ]},
     {"position":[2.762,2.735,0.356],"shape":["box",1.54,0.01,0.02,0.004],"material":"glow"},
     {"position":[2.762,2.735,2.422],"shape":["box",1.54,0.01,0.02,0.004],"material":"glow"},
@@ -1895,6 +1924,7 @@
     {"position":[7.26,0,1.84],"children":[
       {"position":[0,1.636,0],"shape":["box",1.4,0.216,0.013,0.005],"material":"romanShade","noShadow":true},
       {"position":[0,1.527,0.009],"shape":["box",1.4,0.017,0.012,0.004],"material":"romanHem","noShadow":true},
+      {"position":[0,1.578,0.008],"shape":["box",1.4,0.102,0.004,0],"material":"studyShadeHem","noShadow":true},
       {"position":[0,1.855,0],"shape":["box",1.4,0.216,0.013,0.005],"material":"romanShade","noShadow":true},
       {"position":[0,1.746,0.009],"shape":["box",1.4,0.017,0.012,0.004],"material":"romanHem","noShadow":true},
       {"position":[0,2.074,0],"shape":["box",1.4,0.216,0.013,0.005],"material":"romanShade","noShadow":true},
@@ -1908,6 +1938,7 @@
     {"position":[8.81,0,1.84],"children":[
       {"position":[0,1.636,0],"shape":["box",1.64,0.216,0.013,0.005],"material":"romanShade","noShadow":true},
       {"position":[0,1.527,0.009],"shape":["box",1.64,0.017,0.012,0.004],"material":"romanHem","noShadow":true},
+      {"position":[0,1.578,0.008],"shape":["box",1.64,0.102,0.004,0],"material":"studyShadeHem","noShadow":true},
       {"position":[0,1.855,0],"shape":["box",1.64,0.216,0.013,0.005],"material":"romanShade","noShadow":true},
       {"position":[0,1.746,0.009],"shape":["box",1.64,0.017,0.012,0.004],"material":"romanHem","noShadow":true},
       {"position":[0,2.074,0],"shape":["box",1.64,0.216,0.013,0.005],"material":"romanShade","noShadow":true},
@@ -1921,6 +1952,7 @@
     {"position":[9.56,0,2.30],"rotation":[0,0.70711,0,0.70711],"children":[
       {"position":[0,1.636,0],"shape":["box",0.948,0.216,0.013,0.005],"material":"romanShade","noShadow":true},
       {"position":[0,1.527,0.009],"shape":["box",0.948,0.017,0.012,0.004],"material":"romanHem","noShadow":true},
+      {"position":[0,1.578,0.008],"shape":["box",0.948,0.102,0.004,0],"material":"studyShadeHem","noShadow":true},
       {"position":[0,1.855,0],"shape":["box",0.948,0.216,0.013,0.005],"material":"romanShade","noShadow":true},
       {"position":[0,1.746,0.009],"shape":["box",0.948,0.017,0.012,0.004],"material":"romanHem","noShadow":true},
       {"position":[0,2.074,0],"shape":["box",0.948,0.216,0.013,0.005],"material":"romanShade","noShadow":true},

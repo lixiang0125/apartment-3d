@@ -239,6 +239,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     panorama.position.y=next.room==='primary'||next.room==='bed'?3.12:4.28;
     floorReflection.visible=indoors&&['living','dining','balcony'].includes(next.room);
     const bedroom=indoors&&roomById[next.room]?.floor==='bedroom';
+    const study=indoors&&next.room==='study';
     const warmInterior=indoors&&['entry','kitchen','hall','bath','suite'].includes(next.room);
     const warmPhoto=indoors&&next.compareAspect&&next.room==='living'&&(!next.shot||next.shot==='forward');
     renderer.toneMappingExposure=bedroom?.73:warmInterior?.82:warmPhoto?.70:1.05;
@@ -246,6 +247,15 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     ambient.intensity=bedroom?.77:warmInterior?1.00:warmPhoto?.93:indoors?1.24:1.35;
     sun.intensity=bedroom?.93:warmInterior?.86:warmPhoto?.79:indoors?1.22:2.1;
     scene.environmentIntensity=bedroom?.36:warmInterior?.39:warmPhoto?.34:indoors?.46:.49;
+    fill.intensity=.61;
+    if(study) {
+      renderer.toneMappingExposure=.64;
+      ambient.color.set('#f2ecd8');
+      ambient.intensity=.43;
+      sun.intensity=.45;
+      fill.intensity=.25;
+      scene.environmentIntensity=.23;
+    }
     renderer.shadowMap.needsUpdate=true;
     invalidate();
   }
