@@ -17,9 +17,9 @@ export const rooms = [
   { id:'dining', name:'餐厅', icon:'fork-knife', floor:'stone', shape:[[.47,2.67],[3.70,2.67],[3.70,4.30],[7.68,4.30],[7.68,5.49],[-.01,5.49],[-.01,4.42],[.47,4.42]], label:[2.42,3.74], eye:[2.47,5.33], look:[2.69,3.43], frame:14, note:'餐桌长边顺着墙，长凳贴东侧墙，两把布艺餐椅在通道一侧。' },
   { id:'living', name:'客厅', icon:'couch', floor:'stone', shape:rect(-.01,5.49,4.89,8.67), label:[2.37,7.16], eye:[1.78,4.04], look:[3.21,8.84], frame:30, note:'图示客厅开间 5.0 米，向阳台打开。实拍可对照沙发与双茶几，以及石材背景墙和发光矮柜。' },
   { id:'balcony', name:'阳台', icon:'sun', floor:'deck', shape:rect(.10,8.87,4.89,10.48), label:[2.44,9.68], eye:[2.63,9.16], look:[2.63,11.30], frame:41, note:'图示进深 1.8 米。按视频表现临外玻璃栏板，保留近窗视野与主通道。' },
-  { id:'study', name:'多功能房', icon:'desk', floor:'wood', shape:rect(5.81,1.81,9.60,4.29), label:[7.82,3.00], eye:[7.15,4.02], look:[8.23,2.17], frame:53, note:'平面图为多功能房，视频称阳光房。补充视频确认了转角窗旁的床位、书桌和卷帘。' },
-  { id:'bed', name:'次卧', icon:'bed', floor:'wood', shape:rect(5.10,5.58,7.60,8.68), label:[6.32,7.30], eye:[6.91,5.88], look:[6.23,8.81], frame:57, note:'参考补充视频还原窗边卧榻、带层板灯的书桌与浅木开放格。' },
-  { id:'primary', name:'主卧', icon:'bed', floor:'wood', shape:[[7.79,4.44],[9.69,4.44],[9.69,5.56],[10.67,5.56],[10.67,5.88],[11.53,5.88],[11.53,9.48],[7.79,9.48]], label:[9.45,7.63], eye:[8.71,6.34], look:[10.17,8.48], frame:82, note:'视频中的转角窗沿床尾及窗边展开，可切换镜头查看布艺床品、满高衣柜和主卫入口。' },
+  { id:'study', name:'多功能房', icon:'desk', floor:'bedroom', shape:rect(5.81,1.81,9.60,4.29), label:[7.82,3.00], eye:[7.15,4.02], look:[8.23,2.17], frame:53, note:'平面图为多功能房，视频称阳光房。东墙靠床头，床尾朝书桌，西侧为带挂杆和下柜的开放衣帽区。' },
+  { id:'bed', name:'次卧', icon:'bed', floor:'bedroom', shape:rect(5.10,5.58,7.60,8.68), label:[6.32,7.30], eye:[6.91,5.88], look:[6.23,8.81], frame:57, note:'卧榻占据南窗凹位，西侧连续书桌和书架，床前留出绘画区和入门通道。' },
+  { id:'primary', name:'主卧', icon:'bed', floor:'bedroom', shape:[[7.79,4.44],[9.69,4.44],[9.69,5.56],[10.67,5.56],[10.67,5.88],[11.53,5.88],[11.53,9.48],[7.79,9.48]], label:[9.45,7.63], eye:[8.71,6.34], look:[10.17,8.48], frame:82, note:'主卧床头靠西墙。转角窗的东段是玻璃展示柜，南段是软垫坐榻。入口旁有开放挂衣区。' },
   { id:'bath', name:'公卫', icon:'bathtub', floor:'tile', shape:rect(3.91,1.81,5.59,4.29), label:[4.77,3.22], eye:[5.23,4.08], look:[4.51,1.82], frame:49, note:'按图示从过道进入，淋浴靠窗。玻璃隔断和灰米色墙地面参考样板间。' },
   { id:'suite', name:'主卫', icon:'shower', floor:'tile', shape:rect(9.81,3.00,11.49,5.45), label:[10.66,4.32], eye:[10.18,5.21], look:[10.94,3.13], frame:66, note:'由主卧通道进入。淋浴、坐便和台盆沿窗侧及右侧布置。' },
 ];
@@ -63,8 +63,8 @@ export const walls = [
   opening(5.0,9.60,5.0,10.48,'rail',.10,1.14),
   structure(5.10,8.80,5.10,9.60,.34), structure(7.70,8.80,7.70,9.60,.30),
   opening(5.30,9.59,7.52,9.59,'window',.55,2.43),
-  opening(7.85,9.59,11.60,9.59,'window',.38,2.48),
-  opening(11.60,5.84,11.60,9.59,'window',.38,2.48),
+  {...opening(7.85,9.59,11.60,9.59,'window',.38,2.48),stops:[0,.13,1]},
+  {...opening(11.60,5.84,11.60,9.59,'window',.38,2.48),stops:[0,.24,1]},
 ];
 
 export const structuralBays = [
@@ -93,11 +93,22 @@ export const viewpoints = {
     {id:'wall',label:'电视背景墙',photo:'wall',eye:[3.448,6.723],eyeHeight:1.645,look:[.15,6.25],lookHeight:1.645,fov:85.71},
     {id:'reverse',label:'看向餐厅',alt:22,eye:[2.88,8.61],look:[2.70,3.90],lookHeight:1.13,fov:67},
   ],
-  primary:[
-    {id:'bay',label:'床铺与转角飘窗',alt:52,lookHeight:1.04,fov:69},
-    {id:'headboard',label:'床头与衣柜',alt:58,eye:[10.49,7.35],look:[7.99,6.48],lookHeight:1.21,fov:67},
-    {id:'closet',label:'衣柜与主卫入口',alt:61,eye:[9.87,7.45],look:[8.82,4.67],lookHeight:1.38,fov:65},
+  study:[
+    {id:'bed',label:'地台和床',alt:39,eye:[7.068,4.29],eyeHeight:1.634,look:[8.108,2.643],lookHeight:1.178,roll:3.88,sourceFov:98.65},
+    {id:'storage',label:'挂衣区与书桌',alt:38,eye:[7.33,3.64],eyeHeight:1.47,look:[6.55,2.66],lookHeight:1.22,sourceFov:96},
   ],
+  bed:[
+    {id:'daybed',label:'窗边卧榻',alt:41,eye:[7.009,5.27],eyeHeight:1.416,look:[7.053,7.236],lookHeight:1.050,roll:1.36,sourceFov:96.23},
+    {id:'desk',label:'绘画桌与书架',alt:43,eye:[7.25,6.48],eyeHeight:1.44,look:[5.57,8.23],lookHeight:1.16,sourceFov:95},
+  ],
+  primary:[
+    {id:'bay',label:'床铺与转角飘窗',alt:52,eye:[8.541,5.141],eyeHeight:1.284,look:[9.282,6.944],lookHeight:.836,fov:70,roll:.38,sourceFov:104.79},
+    {id:'display',label:'玻璃展柜和挂架',alt:54,eye:[9.48,6.33],eyeHeight:1.58,look:[11.04,8.30],lookHeight:1.17,sourceFov:92},
+    {id:'bench',label:'南侧软垫坐榻',alt:57,eye:[10.09,7.49],eyeHeight:1.48,look:[9.16,9.15],lookHeight:.96,sourceFov:88},
+    {id:'headboard',label:'床头与挂衣区',alt:58,eye:[10.49,7.35],look:[7.99,6.48],lookHeight:1.21,fov:67,sourceFov:93},
+    {id:'closet',label:'主卫入口与饰面',alt:59,eye:[9.87,7.45],look:[8.82,4.67],lookHeight:1.32,fov:65,sourceFov:91},
+  ],
+
 };
 
 
@@ -111,4 +122,19 @@ export const livingFurniture = {
   ottoman:[2.17,6.12],
   drinkTable:[1.65,9.18],
   easel:[3.18,9.66],
+};
+
+
+// Finished furniture dimensions estimated from the bedroom footage, checked against the plan axes.
+export const bedroomFurniture = {
+  primary: {bed:[8.84,7.06], width:1.84, length:2.06},
+  secondary: {daybed:[6.40,8.72], width:2.23, depth:1.13, desk:[5.34,7.31],
+    chair:[5.90,7.34], bag:[5.82,7.68], books:[6.33,7.46]},
+  study: {bed:[8.74,3.08], width:1.30, length:1.94, desk:[7.24,2.23], stool:[7.01,2.99]},
+};
+
+// The video presets start at the bedroom thresholds, where the camera can still move through the open doors.
+export const bedroomThresholds = {
+  study: rect(6.48,4.08,7.42,4.61),
+  bed: rect(6.66,5.02,7.58,5.79),
 };

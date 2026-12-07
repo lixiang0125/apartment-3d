@@ -21,8 +21,16 @@ import alt22 from './media/alt-22.jpg';
 import alt25 from './media/alt-25.jpg';
 import alt34 from './media/alt-34.jpg';
 import alt37 from './media/alt-37.jpg';
+import alt38 from './media/alt-38.jpg';
+import alt39 from './media/alt-39.jpg';
+import alt41 from './media/alt-41.jpg';
 import alt43 from './media/alt-43.jpg';
 import alt52 from './media/alt-52.jpg';
+import alt46 from './media/alt-46.jpg';
+import alt54 from './media/alt-54.jpg';
+import alt57 from './media/alt-57.jpg';
+import alt59 from './media/alt-59.jpg';
+import alt63 from './media/alt-63.jpg';
 import alt58 from './media/alt-58.jpg';
 import alt61 from './media/alt-61.jpg';
 import alt64 from './media/alt-64.jpg';
@@ -33,8 +41,8 @@ const photos={
 };
 const alternative={
   7:[alt7,'玄关'],10:[alt10,'厨房'],16:[alt16,'客厅'],19:[alt19,'阳台'],22:[alt22,'客餐厅反向'],
-  25:[alt25,'餐厅与长凳'],34:[alt34,'公卫'],37:[alt37,'多功能房'],43:[alt43,'次卧与书桌'],
-  52:[alt52,'主卧床品'],58:[alt58,'主卧床头'],61:[alt61,'主卧衣柜'],64:[alt64,'主卫'],
+  25:[alt25,'餐厅与长凳'],34:[alt34,'公卫'],37:[alt37,'多功能房'],38:[alt38,'多功能房挂衣区'],39:[alt39,'多功能房地台'],41:[alt41,'次卧窗边卧榻'],43:[alt43,'次卧与书桌'],46:[alt46,'主卧与主卫入口'],
+  52:[alt52,'主卧床品'],54:[alt54,'主卧玻璃展柜'],57:[alt57,'南窗坐榻'],58:[alt58,'主卧床头'],59:[alt59,'主卫外墙饰面'],61:[alt61,'主卧过道'],63:[alt63,'过道挂画'],64:[alt64,'主卫'],
 };
 const roomAlternative={entry:7,kitchen:10,dining:25,balcony:19,study:37,bed:43,bath:34,suite:64};
 

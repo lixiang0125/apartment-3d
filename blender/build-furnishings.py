@@ -292,17 +292,21 @@ def build_rug():
     pipe(rug,"SM_地毯锁边",p[-even:],.006,rug_edge)
 
 
-def drape(parent, name, center_x, width, head, tail, level, drop, mat):
+def drape(parent, name, center_x, width, head, tail, level, drop, mat, edge=None):
     rows, cols=27,27
     vertices=[]
     uv=[]
+    edge_ratio=.68
+    if edge is None:
+        edge=head+(tail-head)*edge_ratio
+    direction=1 if tail>head else -1
     for row in range(rows+1):
         v=row/rows
-        y=head+(tail-head)*v
+        turn=max(0,(v-edge_ratio)/(1-edge_ratio))
+        y=head+(edge-head)*min(1,v/edge_ratio)+(tail-edge)*turn
         for col in range(cols+1):
             u=col/cols
             waves=.007*sin(col*1.75+v*4.2)+.013*cos(col*.69+v*4.7)
-            turn=max(0,(v-.68)/.32)
             vertices.append((center_x+(u-.5)*width*(1-.041*turn),
                              y+waves*(.5+.95*turn),
                              level+waves-.017*v-drop*turn**1.25))
@@ -311,13 +315,14 @@ def drape(parent, name, center_x, width, head, tail, level, drop, mat):
     for row in range(rows):
         for col in range(cols):
             i=row*(cols+1)+col
-            faces.append((i,i+cols+1,i+cols+2,i+1))
+            quad=(i,i+cols+1,i+cols+2,i+1)
+            faces.append(quad if direction==-1 else tuple(reversed(quad)))
     obj=mesh(parent,"SM_"+name,vertices,faces,uv,mat)
     hems=obj.modifiers.new("织物包边厚度","SOLIDIFY")
     hems.thickness=.008
     for i in range(0,cols+1,2):
         x,y,z=vertices[rows*(cols+1)+i]
-        pipe(parent,"SM_"+name+"_流苏",[(x,y,z),(x+.004,y-.014,z-.018),(x+.006,y-.018,z-.038)],.0019,seam,False)
+        pipe(parent,"SM_"+name+"_流苏",[(x,y,z),(x+.004,y+direction*.014,z-.024),(x+.006,y+direction*.018,z-.049)],.0019,seam,False)
     return obj
 
 
@@ -437,9 +442,73 @@ def build_small_bedrooms():
         plush(animal,"纽扣小眼睛",(x,-.347,.169),(.026,.024,.024),wood,.83,1.27)
     plush(animal,"软包鼻尖",(.029,-.426,.105),(.101,.031,.037),sand,.69)
     study=asset("Study_Throw")
-    drape(study,"多功能房床尾搭毯",.01,.64,.24,-1.01,.65,.25,knit)
+    drape(study,"多功能房床尾搭毯",.01,.64,.24,-1.10,.705,.31,knit,edge=-.982)
     child=asset("Secondary_Daybed_Throw")
-    drape(child,"次卧米白流苏搭毯",.0,.43,.377,-.685,.856,.28,knit)
+    drape(child,"次卧米白流苏搭毯",.0,.43,-.377,.705,.857,.37,knit,edge=.57)
+
+
+def build_bedroom_details():
+    jacket=asset("Bedroom_Jacket")
+    tailoring=material("MAT_挂衣灰褐色织物","82766b",.85,True)
+    facing=material("MAT_挂衣翻领","a29785",.83,True)
+    pipe(jacket,"衣架金属挂钩",[(.003,.0,-.093),(.005,0,-.028),(.025,0,-.005),(.022,.022,.011),(.005,.034,.011),(-.013,.030,.004)],.0045,bronze,False)
+    pipe(jacket,"木衣架",[(-.204,.0,-.174),(-.171,.0,-.135),(.0,.0,-.075),(.171,.0,-.135),(.204,.0,-.174)],.008,wood,False)
+    for side in (-1,1):
+        plush(jacket,"外套前襟",(side*.093,-.003,-.362),(.227,.095,.504),tailoring,.33,side*1.3,tilts=(0,side*.03,0))
+        plush(jacket,"自然垂落衣袖",(side*.212,.007,-.381),(.121,.109,.43),tailoring,.56,side*2,tilts=(.045,side*.16,0))
+        points=[(side*.031,-.054,-.157),(side*.112,-.062,-.186),(side*.072,-.068,-.277),(side*.012,-.064,-.337)]
+        mesh(jacket,"外套翻驳领",points,[(3,2,1,0)] if side>0 else [(0,1,2,3)],[(0,1),(1,1),(1,0),(0,0)],facing)
+        pipe(jacket,"驳领边缘",points,.003,tailoring,False)
+    for z in (-.362,-.421,-.481,-.541):
+        plush(jacket,"棕色衣扣",(.025,-.053,z),(.012,.007,.012),wood,.84)
+
+    bag=asset("Bedroom_Hanging_Bag")
+    leather=material("MAT_手袋焦糖皮革","94724f",.52)
+    edging=material("MAT_手袋深色封边","615043",.54)
+    pipe(bag,"挂袋挂钩",[(0,0,-.102),(0,0,-.028),(.017,0,-.003),(.018,.017,.009),(0,.032,.008),(-.010,.032,0)],.0045,bronze,False)
+    plush(bag,"皮革袋身",(0,0,-.371),(.292,.137,.224),leather,.30,tilts=(0,-.04,0))
+    plush(bag,"折叠翻盖",(0,-.067,-.324),(.284,.039,.119),leather,.31)
+    for y in (-.041,.039):
+        handle=[(.105*cos(i*pi/16),y,-.307+.199*sin(i*pi/16)) for i in range(17)]
+        pipe(bag,"双提手",handle,.013,edging,False)
+    for x in (-.10,.10):
+        pipe(bag,"手柄黄铜扣环",[(x+.014*cos(i*pi/8),-.065,-.284+.019*sin(i*pi/8)) for i in range(16)],.0035,bronze)
+    plush(bag,"锁扣",(0,-.092,-.363),(.040,.010,.023),bronze,.32)
+
+    ukulele=asset("Secondary_Ukulele")
+    spruce=material("MAT_尤克里里云杉面板","c38e53",.42)
+    dark=material("MAT_尤克里里指板","493328",.66)
+    outline=[(0,.012),(.063,.020),(.098,.050),(.102,.100),(.082,.137),(.067,.154),(.075,.188),(.064,.221),(.039,.239),(0,.242)]
+    outline += [(-x,z) for x,z in outline[-2:0:-1]]
+    perimeter=len(outline)
+    vertices=[(x,y,z) for y in (-.029,.028) for x,z in outline]
+    faces=[tuple(range(perimeter)),tuple(reversed(range(perimeter,2*perimeter)))]
+    for i in range(perimeter):
+        step=(i+1)%perimeter
+        faces.append((step,i,i+perimeter,step+perimeter))
+    body=mesh(ukulele,"云杉琴箱",vertices,faces,[(x+.5,z*3) for x,_,z in vertices],[spruce,wood], [0,1]+[1]*perimeter)
+    bevel=body.modifiers.new("琴箱圆边","BEVEL")
+    bevel.width=.006
+    bevel.segments=3
+    pipe(ukulele,"琴身镶边",[(x*.96,-.034,z*.97+.005) for x,z in outline],.0026,edging)
+    plush(ukulele,"深色音孔",(0,-.032,.170),(.067,.006,.070),dark,.91)
+    pipe(ukulele,"音孔装饰环",[(.036*cos(i*pi/16),-.037,.170+.039*sin(i*pi/16)) for i in range(32)],.002,wood_rim)
+    plush(ukulele,"一体琴颈",(0,-.007,.350),(.056,.039,.304),wood,.40)
+    plush(ukulele,"玫瑰木指板",(0,-.030,.298),(.045,.012,.198),dark,.27)
+    plush(ukulele,"弦桥",(0,-.036,.085),(.084,.012,.022),dark,.42)
+    plush(ukulele,"琴头",(0,-.007,.467),(.065,.032,.097),spruce,.32)
+    for i in range(9):
+        z=.222+.021*i-.0008*i*i
+        pipe(ukulele,"金属品丝",[(-.020,-.039,z),(.020,-.039,z)],.0012,bronze,False)
+    for x in (-.015,-.005,.005,.015):
+        pipe(ukulele,"琴弦",[(x*1.34,-.044,.086),(x,-.043,.394),(x*1.24,-.030,.478)],.00085,seam,False)
+    for side in (-1,1):
+        for z in (.446,.484):
+            pipe(ukulele,"调音旋钮",[(side*.028,.001,z),(side*.045,.001,z)],.0043,bronze,False)
+    ukulele.rotation_euler.x=-.09
+
+    throw=asset("Primary_Bay_Throw")
+    drape(throw,"主卧坐榻陶土红披毯",.016,.54,.33,-.56,.619,.42,clay,edge=-.362)
 
 
 def build_cover():
@@ -450,14 +519,14 @@ def build_cover():
     uv=[]
     for row in range(rows+1):
         v=row/rows
-        y=.64-1.84*v
+        y=.64-1.91*v
         for col in range(cols+1):
             u=col/cols
-            x=(u-.5)*1.83
-            side=max(0,(abs(x)-.73)/.187)
-            foot=max(0,(-y-.82)/.38)
+            x=(u-.5)*2.01
+            side=max(0,(abs(x)-.932)/.073)
+            foot=max(0,(-y-1.025)/.245)
             bend=max(side**1.7,foot**1.38)
-            z=.56-.275*bend
+            z=.589-.25*bend
             z+=.015*cos(u*61+v*3)*(.18+.8*bend)+.008*sin(v*46+u*9)
             vertices.append((x,y+.015*sin(u*38)*foot,z))
             uv.append((u,v))
@@ -475,7 +544,12 @@ def build_cover():
         plush(cover,f"纹样靠枕_{i+1}",(x,.453,.658),(.47,.195,.28),bed_stripes,.51,i*4,tilts=(.256,.025,0),piping=True)
     bolster=plush(cover,"腰枕",(0,.305,.61),(.62,.196,.184),sand,.66,1.6,tilts=(.09,.0,0),piping=True)
     bolster.rotation_euler.z=-.05
-    drape(cover,"床尾原片针织纹搭毯",.185,1.02,.277,-1.17,.605,.25,knit)
+    blanket=asset("床侧搭毯组合")
+    blanket.parent=cover
+    blanket.location.y=-.279
+    blanket.rotation_euler.z=pi/2
+    drape(blanket,"深褐色床侧铺巾",.014,1.22,.942,-1.093,.621,.543,sand,edge=-.958)
+    drape(blanket,"床侧原片针织纹搭毯",.103,1.03,.86,-1.117,.638,.519,knit,edge=-.969)
 
 
 def adopt_asset(key, name, triangle_budget=18000):
@@ -510,6 +584,7 @@ build_rug()
 build_cover()
 build_tables()
 build_small_bedrooms()
+build_bedroom_details()
 adopt_asset("potted_plant_01","Potted_Plant",14000)
 adopt_asset("potted_plant_04","Small_Plant",8000)
 adopt_asset("tea_set_01","Tea_Set",7500)
@@ -539,6 +614,8 @@ for name, xy in {
     "Dining_Horseshoe_Chair":(.1,-3.8), "Dining_Banquette":(.1,-1.7), "Pebble_Ottoman":(2.0,-2),
     "Dining_Pendant":(4.7,-2), "Secondary_Desk_Chair":(2.6,-3.1),
     "Secondary_Animal_Ottoman":(4.1,-3.7), "Study_Throw":(6.1,-1), "Secondary_Daybed_Throw":(7.4,-1),
+    "Bedroom_Jacket":(6.0,1.3), "Bedroom_Hanging_Bag":(6.8,1.3), "Secondary_Ukulele":(7.6,1.3),
+    "Primary_Bay_Throw":(7.9,-2.3),
 }.items():
     item=bpy.data.objects.get(name)
     if item:
