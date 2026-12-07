@@ -179,7 +179,7 @@ export function createApartment(scene) {
   const layers=new Map();
   const mirrors=new Map();
   const roomPreviews=[];
-  const areaLights=[];
+  const roomLights=[];
   let settings;
 
   function syncFittings() {
@@ -199,7 +199,7 @@ export function createApartment(scene) {
       mesh.visible=!reflector.visible;
     }
     for(const mesh of roomPreviews) mesh.visible=interior&&mesh.userData.roomPreview===room;
-    for(const light of areaLights) light.visible=interior&&light.userData.room===room;
+    for(const light of roomLights) light.visible=interior&&light.userData.room===room;
   }
 
   const ready=new GLTFLoader().loadAsync(fittingsUrl).then(({scene:fittings})=>{
@@ -230,14 +230,30 @@ export function createApartment(scene) {
     });
     if(lightMounts.length) RectAreaLightUniformsLib.init();
     for(const mount of lightMounts) {
-      const {areaColor,areaIntensity,areaSize,lightingRoom}=mount.userData;
+      const {areaColor,areaIntensity,areaSize,lightingRoom,windowShadow}=mount.userData;
       const light=new T.RectAreaLight(areaColor,areaIntensity,...areaSize);
       // The Blender mount's local -Z is local -Y after glTF axis conversion.
       light.rotation.x=-Math.PI/2;
       light.userData.room=lightingRoom;
       light.visible=false;
       mount.add(light);
-      areaLights.push(light);
+      roomLights.push(light);
+      if(windowShadow) {
+        const [intensity,angle,distance]=windowShadow;
+        const key=new T.SpotLight(areaColor,intensity,distance,T.MathUtils.degToRad(angle),.48,2);
+        key.name=mount.name+' shadow';
+        key.userData.room=lightingRoom;
+        key.target.position.y=-1;
+        key.visible=false;
+        key.castShadow=true;
+        key.shadow.mapSize.set(1024,1024);
+        key.shadow.camera.near=.12;
+        key.shadow.camera.far=distance;
+        key.shadow.normalBias=.009;
+        key.shadow.bias=-.00012;
+        mount.add(key,key.target);
+        roomLights.push(key);
+      }
     }
     for(const node of mirrorSurfaces) mirrors.set(node.userData.mirrorRoom,addMirror(node));
     const required=['moveable','fixed','interior','interior-fixed','floor'];

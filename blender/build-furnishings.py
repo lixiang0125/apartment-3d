@@ -767,9 +767,9 @@ def build_small_bedrooms():
         plush(animal,"深棕刺绣小眼睛",(x,-.4,.156),(.021,.012,.018),wood,.82,1.27,segments=(12,18))
     plush(animal,"绒布鼻尖",(.006,-.448,.092),(.064,.022,.026),sand,.66,segments=(12,18))
     study=asset("Study_Throw")
-    runner=photo_surface("MAT_多功能房实拍细条纹织物","study-runner-from-video.jpg",.91)
+    runner=photo_surface("MAT_多功能房实拍细条纹织物","study-runner-from-video.jpg",.91,True)
     runner.node_tree.nodes.get("Principled BSDF").inputs["Sheen Weight"].default_value=.22
-    drape(study,"多功能房实拍细条纹床尾毯",-.322,.79,.91,-.74,.647,.435,runner,edge=-.648)
+    drape(study,"多功能房实拍细条纹床尾毯",-.301,.92,.79,-.779,.655,.45,runner,edge=-.651,wave_scale=1.23)
     child=asset("Secondary_Daybed_Throw")
     dotted=photo_surface("MAT_次卧实拍点线流苏织物","secondary-dotted-throw.jpg",.91)
     rust=photo_surface("MAT_次卧实拍砖红床旗","secondary-red-runner.jpg",.91,True)
@@ -889,7 +889,56 @@ def build_bedroom_details():
 
     throw=asset("Primary_Bay_Throw")
     bay_throw=photo_surface("MAT_主卧窗榻实拍葡萄红披毯","primary-bay-throw.jpg",.87,True)
-    drape(throw,"主卧坐榻葡萄红披毯",.016,.61,.33,-.61,.612,.552,bay_throw,edge=-.362,fringe=False)
+    drape(throw,"主卧坐榻葡萄红披毯",.016,.61,.33,-.61,.635,.565,bay_throw,edge=-.35,fringe=False,wave_scale=.53)
+    seat=asset("Primary_Bay_Seat")
+    seat_cloth=photo_surface("MAT_主卧窗榻实拍米灰坐垫","primary-bench-fabric.jpg",.87,True,repeat=(4,1))
+    seat_cols,seat_rows=46,14
+    vertices=[]
+    uv=[]
+    for row in range(seat_rows+1):
+        v=row/seat_rows
+        for col in range(seat_cols+1):
+            u=col/seat_cols
+            x=(u-.5)*3.175
+            y=(v-.5)*.728
+            tuck=max(abs(u-.5)*2,abs(v-.5)*2)**12*.028
+            hollow=.008*cos(x*pi/.97)**2 * cos(v*pi-pi/2)**4
+            vertices.append((x,y,.597-tuck-hollow))
+            uv.append((u,v))
+    faces=[]
+    for row in range(seat_rows):
+        for col in range(seat_cols):
+            i=row*(seat_cols+1)+col
+            faces.append((i,i+1,i+seat_cols+2,i+seat_cols+1))
+    stride=seat_cols+1
+    rim=[*range(stride),*(row*stride+seat_cols for row in range(1,seat_rows+1)),
+         *(seat_rows*stride+col for col in range(seat_cols-1,-1,-1)),
+         *(row*stride for row in range(seat_rows-1,0,-1))]
+    underside=len(vertices)
+    for i in rim:
+        x,y,_=vertices[i]
+        vertices.append((x*.993,y*.973,.483))
+        u,v=uv[i]
+        uv.append((u*.97+.015,v*.97+.015))
+    for edge,i in enumerate(rim):
+        following=(edge+1)%len(rim)
+        faces.append((rim[following],i,underside+edge,underside+following))
+    faces.append(tuple(reversed(range(underside,len(vertices)))))
+    mesh(seat,"SM_窗榻软垫压痕",vertices,faces,uv,seat_cloth)
+    rounded_block(seat,"窗下长软包靠背",(0,-.329,.646),(3.154,.119,.145),.05,seat_cloth)
+    for x in (-1.525,1.525):
+        rounded_block(seat,"窗榻两端软包",(x,-.125,.633),(.128,.386,.126),.052,seat_cloth)
+
+    lamp=asset("Primary_Mushroom_Lamp")
+    base=material("MAT_主卧台灯暖灰陶瓷","a79b83",.43)
+    matte=material("MAT_主卧台灯乳白磨砂罩","f5e9cc",.47)
+    diffuser=matte.node_tree.nodes.get("Principled BSDF")
+    diffuser.inputs["Emission Color"].default_value=(*rgb("ffd9a0"),1)
+    diffuser.inputs["Emission Strength"].default_value=.62
+    lathe(lamp,"蘑菇灯弧面陶瓷底座",[(.003,.066),(.011,.078),(.027,.078),(.057,.064),
+          (.153,.048),(.197,.047),(.209,.063)],base,sides=32)
+    lathe(lamp,"蘑菇灯磨砂伞罩",[(.181,.09),(.189,.135),(.202,.149),(.235,.143),
+          (.275,.118),(.305,.079),(.32,.037),(.323,.005)],matte,sides=36)
     bay=asset("Primary_Bay_Pillows")
     geometric=photo_surface("MAT_主卧坐榻实拍曲线靠垫","primary-bay-pillow.jpg",.86,True)
     for i,(x,y,z,width,height,mat) in enumerate([
@@ -919,6 +968,10 @@ def build_bedroom_details():
 
 def build_cover():
     cover=asset("Primary_Duvet")
+    duvet=photo_surface("MAT_主卧被面实拍织纹","primary-duvet-cloth.jpg",.9,True,repeat=(3,4))
+    runner=photo_surface("MAT_主卧可可棕铺巾实拍织纹","primary-bed-runner.jpg",.91,True,repeat=(4,5))
+    knitted=photo_surface("MAT_主卧奶油针织搭毯实拍织纹","primary-knit-from-bed.jpg",.92,True,repeat=(3.5,5.6))
+    binding=material("MAT_主卧被套实际压线","c4b3a1",.91)
     embossed=photo_surface("MAT_主卧双靠枕实拍织纹","primary-pillow-embroidered.jpg",.87,True)
     lumbar=photo_surface("MAT_主卧条纹腰枕实拍织纹","primary-lumbar-stripes.jpg",.86,True)
     rows, cols=40,32
@@ -938,13 +991,14 @@ def build_cover():
             z+=.015*cos(u*61+v*3)*(.18+.8*bend)+.008*sin(v*46+u*9)
             vertices.append((x,y+.015*sin(u*38)*foot,z))
             uv.append((u,v))
-    ids=[]
     for row in range(rows):
         for col in range(cols):
             i=row*(cols+1)+col
             faces.append((i,i+cols+1,i+cols+2,i+1))
-            ids.append(1 if .69<row/rows<.76 else 0)
-    mesh(cover,"SM_主卧自然垂褶被面",vertices,faces,uv,[linen_wrap,sand],ids)
+    mesh(cover,"SM_主卧自然垂褶被面",vertices,faces,uv,duvet)
+    for col in (1,cols-1):
+        stitch=[(x,y,z+.004) for x,y,z in vertices[col::cols+1]]
+        pipe(cover,"SM_被套两侧压线",stitch,.0025,binding,False)
     ends=vertices[:cols+1]
     pipe(cover,"SM_被面折边",ends,.014,off_white,False)
     for i,x in enumerate((-.40,.42)):
@@ -958,8 +1012,8 @@ def build_cover():
     blanket.parent=cover
     blanket.location.y=-.279
     blanket.rotation_euler.z=pi/2
-    drape(blanket,"深褐色床侧铺巾",.014,1.22,.942,-1.093,.621,.543,sand,edge=-.958)
-    drape(blanket,"床侧原片针织纹搭毯",.103,1.03,.86,-1.117,.638,.519,knit,edge=-.969)
+    drape(blanket,"深褐色床侧铺巾",-.072,1.32,.952,-1.106,.622,.551,runner,edge=-.944,fringe=False,wave_scale=.66)
+    drape(blanket,"床侧原片针织纹搭毯",.107,.99,.863,-1.133,.663,.552,knitted,edge=-.96,wave_scale=.78)
 
 
 def build_wet_room_details():
@@ -1084,6 +1138,7 @@ for name, xy in {
     "Study_Swivel_Stool":(8.6,-1.75), "Study_Desk_Display":(9.25,-2.55),
     "Bedroom_Jacket":(6.0,1.3), "Bedroom_Hanging_Bag":(6.8,1.3), "Secondary_Ukulele":(7.6,1.3),
     "Primary_Bay_Throw":(7.9,-2.3), "Primary_Bay_Pillows":(8.0,-3.0), "Primary_Display_Tray":(6.55,-2.8),
+    "Primary_Bay_Seat":(10.35,-2), "Primary_Mushroom_Lamp":(7.9,-3.6),
     "Bathroom_Toilet":(6.3,2.7), "Kitchen_Lidded_Pot":(7.3,2.7),
     "Balcony_Drink_Table":(8.30,1.35), "Living_Floor_Tower":(8.98,1.34),
     "Living_Coffee_Display":(6.75,3.55),

@@ -3,6 +3,8 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import landscape from './media/view-from-video.jpg';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createApartment } from './model.js';
 import { center, inside, outline, roomById, viewpoints, cameraApproaches } from './plan.js';
 
@@ -106,6 +108,20 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   scene.add(floorReflection);
   const exterior=new T.OrthographicCamera(-8,8,8,-8,.03,105);
   const interior=new T.PerspectiveCamera(65,1,.035,55);
+  const supportsContactShadows=renderer.extensions.has('EXT_color_buffer_float');
+  const sceneColor=new T.WebGLRenderTarget(1,1,{
+    type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),samples:2,
+  });
+  const shadedColor=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false});
+  const contactShadows=new GTAOPass(scene,interior,1,1,undefined,{
+    radius:.28,thickness:.36,distanceExponent:1.5,samples:12,
+  },{radius:3});
+  // Use the opaque scene's depth so glass, translucent shades and reflections stay clear.
+  contactShadows.setGBuffer(sceneColor.depthTexture);
+  contactShadows.blendIntensity=.72;
+  const output=new OutputPass();
+  output.renderToScreen=true;
+  const renderSize=new T.Vector2();
   const controls=new OrbitControls(exterior,element);
   controls.enableDamping=true;
   controls.dampingFactor=.16;
@@ -151,6 +167,10 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     const canvasWidth=referenceAspect?Math.min(w,Math.round(h*referenceAspect)):w;
     const canvasHeight=referenceAspect?Math.min(h,Math.round(w/referenceAspect)):h;
     renderer.setSize(canvasWidth,canvasHeight,false);
+    renderer.getDrawingBufferSize(renderSize);
+    sceneColor.setSize(renderSize.x,renderSize.y);
+    shadedColor.setSize(renderSize.x,renderSize.y);
+    contactShadows.setSize(Math.ceil(renderSize.x*.67),Math.ceil(renderSize.y*.67));
     renderer.domElement.style.width=canvasWidth+'px';
     renderer.domElement.style.height=canvasHeight+'px';
     const vertical=Math.max(7.18,7.70/aspect);
@@ -264,6 +284,14 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       sun.intensity=.51;
       fill.intensity=.29;
       scene.environmentIntensity=.25;
+    }
+    if(indoors&&next.room==='primary') {
+      renderer.toneMappingExposure=.75;
+      ambient.color.set('#e8e6de');
+      ambient.intensity=.53;
+      sun.intensity=.66;
+      fill.intensity=.32;
+      scene.environmentIntensity=.28;
     }
     renderer.shadowMap.needsUpdate=true;
     invalidate();
@@ -415,7 +443,14 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       if(yaw||pitch) changeLook(yaw*1.45*dt,pitch*1.45*dt);
     }
     if(!dirty) return;
-    renderer.render(scene,activeCamera);
+    if(activeCamera===interior&&supportsContactShadows) {
+      renderer.setRenderTarget(sceneColor);
+      renderer.render(scene,interior);
+      contactShadows.render(renderer,shadedColor,sceneColor);
+      output.render(renderer,null,shadedColor);
+    } else {
+      renderer.render(scene,activeCamera);
+    }
     const north=projectPoint.set(0,0,-1).applyQuaternion(activeCamera.quaternion.clone().invert());
     const compassAngle=activeCamera===interior?angles.y:Math.atan2(north.x,north.y);
     onFrame(project,compassAngle);

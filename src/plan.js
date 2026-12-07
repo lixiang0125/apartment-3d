@@ -133,7 +133,7 @@ export const viewpoints = {
   primary:[
     {id:'bay',label:'床铺与转角飘窗',alt:52,eye:[8.541,5.141],eyeHeight:1.284,look:[9.282,6.944],lookHeight:.836,fov:70,roll:.38,sourceFov:104.79},
     {id:'display',label:'玻璃展柜和挂架',alt:54,eye:[9.48,6.33],eyeHeight:1.58,look:[11.04,8.30],lookHeight:1.17,sourceFov:92},
-    {id:'bench',label:'南侧软垫坐榻',alt:57,eye:[10.09,7.49],eyeHeight:1.48,look:[9.16,9.15],lookHeight:.96,sourceFov:88},
+    {id:'bench',label:'南侧软垫坐榻',alt:57,eye:[10.403,6.645],eyeHeight:1.498,look:[9.309,8.312],lookHeight:1.333,roll:.5,sourceFov:82.06},
     {id:'headboard',label:'床头与挂衣区',alt:58,eye:[10.49,7.35],look:[7.99,6.48],lookHeight:1.21,fov:67,sourceFov:93},
     {id:'closet',label:'主卫入口与饰面',alt:59,eye:[9.87,7.45],look:[8.82,4.67],lookHeight:1.32,fov:65,sourceFov:91},
   ],
