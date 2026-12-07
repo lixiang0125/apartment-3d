@@ -1823,12 +1823,32 @@ def build_kitchen_details():
     glass.node_tree.nodes.get("Principled BSDF").inputs["Coat Weight"].default_value=.6
 
     pot=asset("Kitchen_Lidded_Pot")
-    lathe(pot,"锅身搪瓷",[(.0,.084),(.007,.099),(.018,.118),(.043,.128),(.079,.130),(.099,.126),(.103,.119)],pot_glaze)
-    lathe(pot,"锅沿卷边",[(.099,.125),(.101,.131),(.104,.132),(.107,.130)],rim)
-    lathe(pot,"穹面锅盖",[(.104,.128),(.109,.130),(.116,.125),(.142,.081),(.147,.050),(.149,.021)],pot_glaze)
-    lathe(pot,"锅盖提手",[(.146,.012),(.164,.020),(.174,.025),(.181,.017)],grip)
+    lathe(pot,"直壁高身白搪瓷锅",[(.0,.089),(.008,.108),(.030,.125),(.057,.134),
+                                 (.110,.135),(.130,.131),(.136,.121)],pot_glaze,sides=40)
+    lathe(pot,"锅沿卷边",[(.130,.126),(.133,.135),(.137,.137),(.14,.134)],rim,sides=40)
+    lathe(pot,"带斜肩的搪瓷锅盖",[(.137,.134),(.141,.135),(.146,.128),(.160,.088),
+                                (.165,.050),(.167,.021)],pot_glaze,sides=40)
+    lathe(pot,"锅盖金属提钮支座",[(.167,.012),(.177,.022),(.180,.023)],rim,sides=20)
+    lathe(pot,"锅盖低圆提手",[(.179,.023),(.186,.025),(.190,.022)],grip,sides=20)
     for side in (-1,1):
-        pipe(pot,"搪瓷锅侧耳",[(side*.115,-.037,.074),(side*.161,-.032,.079),(side*.169,0,.080),(side*.161,.032,.079),(side*.115,.037,.074)],.0095,grip,False)
+        ear=pipe(pot,"搪瓷锅侧耳",[(side*.115,-.037,.074),(side*.161,-.032,.079),(side*.169,0,.080),
+                                   (side*.161,.032,.079),(side*.115,.037,.074)],.0095,grip,False)
+        ear.data.bevel_resolution=1
+
+    pan=asset("Kitchen_Lidded_Pan")
+    lathe(pan,"深色铸铁浅煎锅锅底",[(.002,.072),(.009,.095),(.019,.107),(.036,.115),
+                                  (.045,.121)],grip,sides=34)
+    lathe(pan,"浅煎锅奶白色外壁",[(.028,.105),(.032,.111),(.048,.126),(.056,.130),
+                                  (.062,.126)],pot_glaze,sides=38)
+    lathe(pan,"白盖下方黑色压边",[(.056,.127),(.061,.133),(.064,.132)],rim,sides=38)
+    lathe(pan,"浅煎锅弧面白盖",[(.063,.130),(.067,.131),(.074,.121),(.093,.082),
+                                 (.101,.035),(.103,.012)],pot_glaze,sides=38)
+    lathe(pan,"浅煎锅盖拉丝钮",[(.103,.012),(.109,.019),(.117,.021),(.12,.015)],rim,sides=20)
+    for side in (-1,1):
+        grip_loop=pipe(pan,"浅煎锅黑色短侧耳",[(side*.116,-.025,.042),(side*.140,-.022,.044),
+                                              (side*.149,0,.046),(side*.14,.022,.044),
+                                              (side*.116,.025,.042)],.006,grip,False)
+        grip_loop.data.bevel_resolution=1
 
     hob=asset("Kitchen_Gas_Hob")
     rounded_block(hob,"烟黑钢化玻璃底板",(0,0,.007),(.787,.508,.014),.007,glass)
@@ -1846,47 +1866,53 @@ def build_kitchen_details():
             support=rounded_block(burner,"锅架承托角",(radius*cos(angle),radius*sin(angle),.028),
                                   (.086,.016,.022),.003,grip)
             support.rotation_euler.z=angle
-        knob=lathe(hob,"燃气旋钮",[(.013,.020),(.019,.020),(.022,.015),(.034,.015),(.037,.012),(.037,.0005)],
-                   grip,sides=24)
+            support.modifiers["RoundedJoinery"].segments=2
+        knob=lathe(hob,"银色旋钮圆侧壁",[(.013,.019),(.019,.020),(.022,.017),(.034,.017),(.037,.015)],
+                   rim,sides=24)
         knob.location=(x,-.185,0)
+        lathe(hob,"旋钮黑面与刻度",[(.035,.015),(.039,.015)],grip,sides=20).location=(x,-.185,0)
         rounded_block(hob,"旋钮定位刻度",(x,-.172,.037),(.002,.008,.001),0,pot_glaze)
 
     faucet=asset("Kitchen_Mixer_Tap")
-    lathe(faucet,"拉丝龙头底座",[(0,.028),(.005,.028),(.008,.025),(.022,.024),(.028,.020)],rim,sides=32)
-    bend=[(0,0,.024),(0,0,.215)]
+    tap_finish=material("MAT_水槽龙头拉丝不锈钢","a8a294",.24)
+    tap_finish.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.76
+    lathe(faucet,"拉丝圆底圈及直立杆",[(0,.025),(.006,.025),(.010,.020),(.029,.018),
+                                      (.226,.016)],tap_finish,sides=28)
+    bend=[(0,0,.220),(0,0,.235)]
     for step in range(1,19):
         angle=pi*step/18
-        bend.append((0,-.064*(1-cos(angle)),.215+.064*sin(angle)))
-    bend.append((0,-.128,.180))
-    pipe(faucet,"弧形一体出水管",bend,.014,rim,False)
-    aerator=lathe(faucet,"末端起泡器",[(.172,.013),(.175,.016),(.196,.016)],grip,sides=24)
-    aerator.location.y=-.128
-    pipe(faucet,"侧向调节阀",[(.011,0,.050),(.041,0,.050)],.010,rim,False)
-    pipe(faucet,"细杆把手",[(.041,0,.044),(.041,-.002,.100)],.005,rim,False)
+        bend.append((0,-.039*(1-cos(angle)),.235+.039*sin(angle)))
+    bend.append((0,-.078,.205))
+    pipe(faucet,"窄弧出水管",bend,.013,tap_finish,False).data.bevel_resolution=1
+    aerator=lathe(faucet,"末端短拉丝起泡器",[(.193,.011),(.198,.014),(.213,.014)],tap_finish,sides=20)
+    aerator.location.y=-.078
+    pipe(faucet,"水龙头水平阀轴",[(.014,0,.065),(.063,0,.065)],.010,tap_finish,False)
+    pipe(faucet,"向上短柄",[(.064,0,.061),(.064,-.002,.124)],.0048,tap_finish,False)
     pump=asset("Kitchen_Soap_Pump")
-    lathe(pump,"深色皂液器瓶体",[(0,.018),(.006,.020),(.094,.020),(.103,.016),(.11,.014)],glass,sides=28)
-    lathe(pump,"皂液器金属泵杆",[(.104,.010),(.131,.010),(.134,.008)],rim,sides=20)
-    pipe(pump,"泵头短嘴",[(0,.007,.134),(0,-.017,.134),(0,-.025,.129)],.0045,rim,False)
+    lathe(pump,"瘦长深色台面皂液器",[(0,.015),(.007,.018),(.156,.018),(.164,.015),(.174,.012)],glass,sides=24)
+    lathe(pump,"皂液器金属泵杆",[(.166,.008),(.193,.008),(.197,.007)],rim,sides=18)
+    pipe(pump,"泵头短嘴",[(0,.005,.196),(0,-.019,.195),(0,-.024,.191)],.0038,rim,False)
 
     blind=asset("Kitchen_Venetian_Blind")
-    slat=material("MAT_厨房百叶灰色铝片","888685",.46)
-    slat.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.25
+    slat=material("MAT_厨房百叶浅灰色铝片","b8b4a9",.54)
+    slat.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.19
     cord=material("MAT_百叶梯绳","b4aca0",.77)
     rounded_block(blind,"百叶上梁",(0,0,2.283),(.774,.046,.034),.002,slat)
-    rounded_block(blind,"百叶下梁",(0,-.004,1.211),(.767,.028,.019),.002,slat)
-    for index in range(26):
-        blade=rounded_block(blind,"微倾薄铝百叶",(0,0,1.239+.0397*index),(.764,.029,.004),0,slat)
-        blade.rotation_euler.x=-.26
+    rounded_block(blind,"百叶下梁",(0,-.004,.981),(.767,.028,.019),.002,slat)
+    for name,opening in [("Kitchen_Blind_Open",.24),("Kitchen_Blind_Closed",1.36)]:
+        blades=asset(name)
+        for index in range(32):
+            blade=rounded_block(blades,"独立铝质百叶片",(0,0,1.001+.0397*index),(.764,.041,.003),0,slat)
+            blade.rotation_euler.x=opening
     for x in [-.25,.245]:
-        pipe(blind,"室内侧梯绳",[(x,-.018,1.211),(x,-.018,2.279)],.0015,cord,False)
-        pipe(blind,"靠窗侧梯绳",[(x,.015,1.211),(x,.015,2.279)],.0013,cord,False)
+        pipe(blind,"室内侧梯绳",[(x,-.018,.981),(x,-.018,2.279)],.0015,cord,False)
+        pipe(blind,"靠窗侧梯绳",[(x,.015,.981),(x,.015,2.279)],.0013,cord,False)
 
     vase=asset("Kitchen_Countertop_Flowers")
-    bronze_glass=material("MAT_厨房花瓶烟棕玻璃","947257",.2)
+    bronze_glass=material("MAT_厨房花瓶暖金砂釉","ab8b65",.38)
     vase_surface=bronze_glass.node_tree.nodes.get("Principled BSDF")
-    vase_surface.inputs["Transmission Weight"].default_value=.38
-    vase_surface.inputs["Coat Weight"].default_value=.47
-    lathe(vase,"烟棕玻璃锥形花瓶",[(0,.049),(.012,.053),(.149,.033),(.191,.043),
+    vase_surface.inputs["Coat Weight"].default_value=.24
+    lathe(vase,"暖金砂釉锥形花瓶",[(0,.049),(.012,.053),(.149,.033),(.191,.043),
                                     (.194,.044),(.194,.039),(.183,.036),(.043,.031)],bronze_glass,sides=36)
     leaves=material("MAT_厨房花束橄榄绿叶","677348",.82)
     petals=material("MAT_厨房花束奶白花瓣","e8e4c9",.84)
@@ -1897,7 +1923,7 @@ def build_kitchen_details():
         angle=branch*2.40
         radial=Vector((cos(angle),sin(angle),0))
         across=Vector((-sin(angle),cos(angle),0))
-        tip=radial*(.033+(branch%5)*.014)+Vector((0,0,.358+.038*sin(branch*1.91)))
+        tip=radial*(.044+(branch%5)*.020)+Vector((0,0,.369+.043*sin(branch*1.91)))
         root=Vector((0,0,.131))
         mid=root.lerp(tip,.5)
         pipe(vase,"花束细枝",[root,mid,tip],.0013,leaves,False)
@@ -1931,6 +1957,105 @@ def build_kitchen_details():
     mesh(vase,"SM_花束薄叶",leaf_vertices,leaf_faces,[(0,0)]*len(leaf_vertices),leaves)
     mesh(vase,"SM_十三枝白花和花蕊",flower_vertices,flower_faces,[(0,0)]*len(flower_vertices),
          [petals,centers],flower_slots)
+
+
+def build_kitchen_countertop_props():
+    prep=asset("Kitchen_Prep_Station")
+    oak=photo_surface("MAT_实拍长柄木板木纹","kitchen-prep-wood.jpg",.66)
+    light=material("MAT_棋盘板浅木块","e2cfab",.63)
+    dark=material("MAT_棋盘板深木块","78533e",.60)
+    porcelain=material("MAT_台面摆设米白釉","efeadb",.48)
+    pepper=material("MAT_胡桃木研磨瓶","755241",.49)
+    shapes=[
+        ([(-.092,0),(.092,0),(.104,.018),(.104,.246),(.086,.274),(.023,.286),(.019,.341),
+          (.009,.355),(-.010,.356),(-.023,.345),(-.023,.286),(-.085,.275),(-.104,.246),(-.104,.018)],
+         (-.011,.139,.018),-.10,.095),
+        ([(-.084,0),(.083,0),(.10,.020),(.1,.213),(.082,.241),(.026,.250),(.018,.295),
+          (.009,.302),(-.010,.303),(-.021,.295),(-.024,.248),(-.082,.240),(-.100,.221),(-.099,.020)],
+         (-.122,.112,.009),-.14,-.067),
+    ]
+    for path,mount,lean,turn in shapes:
+        n=len(path)
+        vertices=[(x,y,z) for y in (-.009,.009) for x,z in path]
+        faces=[tuple(range(n)),tuple(range(n*2-1,n-1,-1))]
+        for i in range(n):
+            next_i=(i+1)%n
+            faces.append((i,next_i,next_i+n,i+n))
+        panel=mesh(prep,"SM_实木长柄案板",vertices,faces,[(x/.218+.5,z/.363) for x,_,z in vertices],oak)
+        panel.location=mount
+        panel.rotation_euler=(lean,0,turn)
+        bevel=panel.modifiers.new("旧案板边缘轻倒角","BEVEL")
+        bevel.width=.003
+        bevel.segments=2
+        socket=lathe(panel,"长柄上端的细挂孔暗芯",[(0,.005),(.002,.005)],dark,sides=12)
+        socket.location=(0,-.010,path[7][1]-.010)
+        socket.rotation_euler.x=pi/2
+
+    # A continuous board with individually mapped end-grain blocks and the same
+    # alternating pattern folded over the front and right edges.
+    base=(.063,-.014,.018)
+    width,depth,thickness=.346,.257,.026
+    x0,y0,z=base[0]-width/2,base[1]-depth/2,base[2]+thickness/2
+    vertices,uv,faces,slots=[],[],[],[]
+    def patch(points,finish):
+        start=len(vertices)
+        vertices.extend(points)
+        uv.extend(((0,0),(1,0),(1,1),(0,1)))
+        faces.append(tuple(range(start,start+4)))
+        slots.append(finish)
+    for col in range(8):
+        x=x0+col*width/8
+        end_x=x+width/8
+        for row in range(6):
+            y=y0+row*depth/6
+            end_y=y+depth/6
+            patch([(x,y,z),(end_x,y,z),(end_x,end_y,z),(x,end_y,z)],(row+col)%2)
+            if row==0:
+                patch([(x,y,z-thickness),(end_x,y,z-thickness),(end_x,y,z),(x,y,z)],col%2)
+            if col==7:
+                patch([(end_x,y,z-thickness),(end_x,end_y,z-thickness),(end_x,end_y,z),(end_x,y,z)],(row+7)%2)
+            if row==5:
+                patch([(end_x,end_y,z-thickness),(x,end_y,z-thickness),(x,end_y,z),(end_x,end_y,z)],(col+5)%2)
+            if col==0:
+                patch([(x,end_y,z-thickness),(x,y,z-thickness),(x,y,z),(x,end_y,z)],row%2)
+    mesh(prep,"SM_深浅端木拼接的棋盘案板",vertices,faces,uv,[light,dark],slots)
+    for x,height in [(.167,.184),(.210,.218)]:
+        mill=lathe(prep,"暖褐木研磨瓶",[(0,.019),(.009,.023),(height*.18,.023),(height*.5,.017),
+                                      (height*.84,.017),(height*.95,.021),(height,.022)],pepper,sides=20)
+        mill.location=(x,.074,.03)
+    plate=lathe(prep,"木板上带低圈足的浅白瓷碟",[(.001,.036),(.009,.044),(.017,.072),
+                                               (.024,.078),(.028,.077),(.028,.068),
+                                               (.018,.051),(.012,.044)],porcelain,sides=28)
+    plate.location=(.152,-.087,.032)
+    animal=lathe(prep,"白瓷碟上的奶白釉摆件",[(.01,.023),(.019,.032),(.036,.030),(.041,.011)],porcelain,sides=18)
+    animal.location=(.152,-.073,.050)
+    pipe(prep,"白瓷细长曲颈",[(.153,-.077,.080),(.162,-.071,.111),(.142,-.066,.142),(.130,-.067,.148)],.008,porcelain,False).data.bevel_resolution=1
+
+    kettle=asset("Kitchen_Cream_Kettle")
+    enamel=material("MAT_复古电热水壶象牙色","ece0c2",.30)
+    brushed=material("MAT_电热水壶拉丝金属","ada69b",.24)
+    brushed.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.71
+    bakelite=material("MAT_壶底与金属柄接头","3d3831",.49)
+    lathe(kettle,"短圆黑底座",[(.002,.077),(.008,.079),(.014,.076),(.017,.070)],bakelite,sides=32)
+    lathe(kettle,"上窄下宽的奶白壶身",[(.015,.073),(.027,.081),(.083,.081),(.140,.069),
+                                         (.176,.055),(.191,.047)],enamel,ratio=.90,sides=40)
+    lathe(kettle,"金属壶口圈",[(.187,.047),(.193,.048),(.197,.047)],brushed,sides=32)
+    lathe(kettle,"壶盖和低圆旋钮",[(.195,.046),(.203,.042),(.205,.024),(.206,.013),
+                                  (.213,.010)],enamel,sides=28)
+    handle=pipe(kettle,"倒 U 形银把",[(.066,.003,.175),(.096,.011,.176),(.115,.010,.163),
+                                     (.122,.008,.134),(.119,.004,.103),(.115,-.002,.087)],.006,brushed,False)
+    handle.data.bevel_resolution=1
+    pipe(kettle,"略微挑起的短壶嘴",[(-.060,.000,.142),(-.078,.001,.157),(-.085,.001,.171),
+                                     (-.103,.004,.174)],.009,enamel,False).data.bevel_resolution=1
+
+    display=asset("Kitchen_Coral_Bowl")
+    coral=material("MAT_台面珊瑚橙色陶器","c78563",.65)
+    lathe(display,"孔口小的橙陶葫芦瓶",[(.018,.025),(.026,.044),(.044,.053),(.075,.053),
+                                         (.112,.036),(.122,.022),(.145,.017),(.156,.012),
+                                         (.160,.010)],coral,sides=32)
+    lathe(display,"奶白莲瓣浅碗",[(.004,.042),(.013,.047),(.030,.075),(.047,.103),
+                                 (.053,.106),(.054,.099),(.042,.080),(.030,.047)],
+          porcelain,ratio=.89,fluting=.11,sides=24)
 
 
 def build_tv_console_display():
@@ -2075,6 +2200,7 @@ build_primary_window_garment()
 build_entry_sculpture()
 build_wet_room_details()
 build_kitchen_details()
+build_kitchen_countertop_props()
 build_tv_console_display()
 adopt_asset("potted_plant_04","Small_Plant",8000)
 adopt_asset("tea_set_01","Tea_Set",7500)
@@ -2119,6 +2245,9 @@ for name, xy in {
     "Kitchen_Gas_Hob":(8,2.9), "Kitchen_Mixer_Tap":(8.9,2.9),
     "Kitchen_Soap_Pump":(9.08,2.9), "Kitchen_Venetian_Blind":(10.1,2.8),
     "Kitchen_Countertop_Flowers":(8.28,3.42),
+    "Kitchen_Prep_Station":(9.22,3.42), "Kitchen_Cream_Kettle":(9.82,3.44),
+    "Kitchen_Coral_Bowl":(10.3,3.42), "Kitchen_Lidded_Pan":(8.64,3.96),
+    "Kitchen_Blind_Open":(10.6,2.8), "Kitchen_Blind_Closed":(11.16,2.8),
     "Balcony_Drink_Table":(8.30,1.35), "Living_Floor_Tower":(8.98,1.34),
     "Living_Botanical_Frame":(9.87,1.38), "Living_Sofa_Floor_Lamp":(9.45,2.21),
     "Living_Coffee_Display":(6.75,3.55),

@@ -132,14 +132,16 @@ function makeWall(parent,part) {
 
 function addMirror(mesh) {
   const display=mesh.userData.mirrorFinish==='display';
+  const appliance=mesh.userData.mirrorFinish==='appliance';
   const surface=Reflector.ReflectorShader;
+  let fragmentShader=surface.fragmentShader;
+  if(display) fragmentShader=fragmentShader.replace('color ), 1.0 )','color ), 0.41 )');
+  if(appliance) fragmentShader=fragmentShader.replace('vec4( blendOverlay( base.rgb, color ), 1.0 )',
+    'vec4(mix(vec3(0.012), base.rgb, 0.20), 1.0)');
   const reflector=new Reflector(mesh.geometry,{
     color:display?0x9fa7ae:0xc9c7c2,
     clipBias:.003,textureWidth:512,textureHeight:448,
-    shader:display?{
-      ...surface,
-      fragmentShader:surface.fragmentShader.replace('color ), 1.0 )','color ), 0.41 )'),
-    }:surface,
+    shader:{...surface,fragmentShader},
   });
   if(display) {
     reflector.material.transparent=true;
@@ -185,8 +187,10 @@ export function createApartment(scene) {
   const balconyOpenings=wallModels.filter(wall=>wall.finish==='balcony-front');
   const roomWindows=wallModels.filter(wall=>wall.finish==='secondary-window'||wall.finish==='study-window');
   const roomDoors=wallModels.filter(wall=>wall.doorId);
+  const kitchenTracks=wallModels.filter(wall=>wall.kind==='kitchen-track');
   let fittedEntryDoor=false;
   let fittedBalconyFront=false;
+  let fittedKitchenTrack=false;
   const fittedWindows=new Set();
   const fittedDoors=new Set();
   const layers=new Map();
@@ -204,6 +208,7 @@ export function createApartment(scene) {
     if(interior&&fittedBalconyFront) for(const wall of balconyOpenings) wall.opening.visible=false;
     for(const {opening,finish} of roomWindows) opening.visible=!(interior&&fittedWindows.has(finish));
     for(const {opening,doorId} of roomDoors) opening.visible=interior&&!fittedDoors.has(doorId);
+    for(const {opening} of kitchenTracks) opening.visible=interior&&!fittedKitchenTrack;
     const visibility={
       moveable:showFurniture,
       fixed:showCabinetry,
@@ -218,9 +223,13 @@ export function createApartment(scene) {
     }
     for(const mesh of roomPreviews) mesh.visible=interior&&mesh.userData.roomPreview===room;
     for(const alternate of shotAlternates) {
-      alternate.visible=shot!==alternate.userData.hideForShot||room!==alternate.userData.shotRoom;
+      const {hideForShot,onlyForShot,shotRoom}=alternate.userData;
+      alternate.visible=onlyForShot?room===shotRoom&&shot===onlyForShot:room!==shotRoom||shot!==hideForShot;
     }
-    for(const light of roomLights) light.visible=interior&&light.userData.room===room;
+    const looksIntoLiving=room==='kitchen'&&shot==='peninsula';
+    for(const light of roomLights) {
+      light.visible=interior&&(light.userData.room===room||(looksIntoLiving&&light.userData.lightsPeninsula));
+    }
   }
 
   const ready=new GLTFLoader().loadAsync(fittingsUrl).then(({scene:fittings})=>{
@@ -230,9 +239,10 @@ export function createApartment(scene) {
       if(node.userData.layer) layers.set(node.userData.layer,node);
       if(node.userData.entryDoor) fittedEntryDoor=true;
       if(node.userData.balconyFront) fittedBalconyFront=true;
+      if(node.userData.kitchenTrack) fittedKitchenTrack=true;
       if(node.userData.windowFinish) fittedWindows.add(node.userData.windowFinish);
       if(node.userData.doorId) fittedDoors.add(node.userData.doorId);
-      if(node.userData.hideForShot) shotAlternates.push(node);
+      if(node.userData.hideForShot||node.userData.onlyForShot) shotAlternates.push(node);
       if(node.userData.mirrorRoom) mirrorSurfaces.push(node);
       if(node.userData.lightingRoom) lightMounts.push(node);
       if(node.userData.roomPreview) {
@@ -262,6 +272,7 @@ export function createApartment(scene) {
       // The Blender mount's local -Z is local -Y after glTF axis conversion.
       light.rotation.x=-Math.PI/2;
       light.userData.room=lightingRoom;
+      light.userData.lightsPeninsula=lightingRoom==='living'&&Boolean(windowShadow);
       light.visible=false;
       mount.add(light);
       roomLights.push(light);
@@ -270,6 +281,7 @@ export function createApartment(scene) {
         const key=new T.SpotLight(areaColor,intensity,distance,T.MathUtils.degToRad(angle),.48,2);
         key.name=mount.name+' shadow';
         key.userData.room=lightingRoom;
+        key.userData.lightsPeninsula=light.userData.lightsPeninsula;
         key.target.position.y=-1;
         key.visible=false;
         key.castShadow=true;
@@ -314,7 +326,8 @@ export function createApartment(scene) {
         }
       }
       if(!opening) continue;
-      if(kind==='door'||kind==='kitchen-track'){
+      if(kind==='kitchen-track') continue;
+      if(kind==='door'){
         if(opening!==entryOpening) opening.visible=interior&&!fittedDoors.has(doorId);
         continue;
       }

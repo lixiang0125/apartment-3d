@@ -283,7 +283,8 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     panorama.position.y=next.room==='primary'||next.room==='bed'?3.12:4.28;
     const floor=roomById[next.room]?.floor;
     floorReflection.visible=indoors&&(floor==='stone'||floor==='deck');
-    floorReflection.material.uniforms.polish.value=indoors&&next.room==='hall'?1.35:1;
+    floorReflection.material.uniforms.polish.value=indoors&&next.room==='hall'?1.35:
+      indoors&&next.room==='kitchen'?1.18:1;
     const bedroom=indoors&&roomById[next.room]?.floor==='bedroom';
     const study=indoors&&next.room==='study';
     const secondary=indoors&&next.room==='bed';
@@ -355,9 +356,10 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       scene.environmentIntensity=.29;
     }
     if(indoors&&next.room==='kitchen') {
-      renderer.toneMappingExposure=.80;
-      ambient.color.set('#eee3d1');
-      ambient.intensity=.67;
+      const closedBlind=next.shot==='sink-front';
+      renderer.toneMappingExposure=closedBlind?.84:next.shot==='peninsula'?.88:.80;
+      ambient.color.set(closedBlind?'#eef1e9':'#eee3d1');
+      ambient.intensity=closedBlind?.78:.69;
       sun.intensity=.54;
       fill.intensity=.29;
       scene.environmentIntensity=.31;

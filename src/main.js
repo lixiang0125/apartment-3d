@@ -62,7 +62,7 @@ const references = {
   10:entryFrame,11:nicheFrame,14:diningFrame,17:kitchenFrame,25:diningNear,30:livingFrame,41:balconyFrame,47:hallFrame,49:bathFrame,
   53:studyFrame,57:bedFrame,65:suiteDoorFrame,66:suiteFrame,68:suiteMirrorFrame,82:primaryFrame,
 };
-const videoLabels = {11:'玄关柜开放格',25:'餐厅桌面与吊灯',47:'从餐厅看卧室过道',57:'次卧百叶升起时的卧榻',65:'主卫门口',68:'主卫镜柜收纳'};
+const videoLabels = {11:'玄关柜开放格',17:'厨房正面与闭合百叶',25:'餐厅桌面与吊灯',47:'从餐厅看卧室过道',57:'次卧百叶升起时的卧榻',65:'主卫门口',68:'主卫镜柜收纳'};
 const $ = selector=>document.querySelector(selector);
 const $$ = selector=>[...document.querySelectorAll(selector)];
 const icon = name=>'<i class="ph ph-'+name+'" aria-hidden="true"></i>';

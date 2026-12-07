@@ -14,7 +14,10 @@ def export_apartment():
         raise ValueError(f"Missing web layers: {', '.join(sorted(LAYER_IDS - present))}")
     selected = list(bpy.context.selected_objects)
     nodes = {obj for root in roots for obj in (root, *root.children_recursive)}
+    hidden = [obj for obj in nodes if obj.hide_get()]
     try:
+        for obj in hidden:
+            obj.hide_set(False)
         for obj in selected:
             obj.select_set(False)
         for obj in nodes:
@@ -28,6 +31,8 @@ def export_apartment():
     finally:
         for obj in nodes:
             obj.select_set(False)
+        for obj in hidden:
+            obj.hide_set(True)
         for obj in selected:
             obj.select_set(True)
 

@@ -130,12 +130,12 @@
     "roughness": 0.35
   },
   "kitchenLacquer": {
-    "color": "#a5937b",
-    "roughness": 0.28,
+    "color": "#c6bcaa",
+    "roughness": 0.26,
     "coat": 0.66
   },
   "kitchenBaseLacquer": {
-    "color": "#a09280",
+    "color": "#b9ae9c",
     "roughness": 0.37,
     "coat": 0.34
   },
@@ -167,11 +167,23 @@
     "metalness": 0.23,
     "coat": 0.55
   },
+  "kitchenOvenChassis": {"color":"#171615","roughness":0.54},
+  "kitchenOvenGlass": {"color":"#232121","roughness":0.16,"metalness":0.07,"coat":0.48,"opacity":0.88},
+  "kitchenApplianceTrim": {"color":"#79736a","roughness":0.33,"metalness":0.56},
+  "kitchenHoodEdge": {"color":"#302e2a","roughness":0.27,"metalness":0.36},
+  "kitchenSinkLip": {"color":"#817d73","roughness":0.26,"metalness":0.47},
+  "kitchenDarkDrainer": {"color":"#414344","roughness":0.48,"metalness":0.22},
+  "kitchenBookAlmond": {"color":"#f4efe8","image":"kitchen-sample-light.jpg","roughness":0.83},
+  "kitchenBookGrey": {"color":"#ded4ce","image":"kitchen-sample-grey.jpg","roughness":0.83},
+  "kitchenBookCard": {"color":"#e5dbca","roughness":0.93},
+  "kitchenBookPrint": {"color":"#877f74","roughness":0.83},
   "kitchenAnodized": {
     "color": "#514942",
     "roughness": 0.31,
     "metalness": 0.62
   },
+  "kitchenTrackCasting": {"color":"#2a2927","roughness":0.64,"metalness":0.25},
+  "kitchenTrackEdge": {"color":"#363431","roughness":0.42,"metalness":0.40},
   "kitchenCeiling": {
     "color": "#d3cec2",
     "roughness": 0.84
@@ -683,53 +695,69 @@
         {"position":[0,0.901,0],"shape":["box",1.714,0.044,0.652,0.004],"material":"kitchenStone"},
         {"position":[-0.67,0.489,0.301],"shape":["box",0.286,0.733,0.026,0.004],"material":"kitchenBaseLacquer"},
         {"position":[0.612,0.489,0.301],"shape":["box",0.42,0.733,0.026,0.004],"material":"kitchenBaseLacquer"},
-        {"name":"嵌入式烤箱和烟黑玻璃门","position":[-0.193,0.522,0.299],"children":[
-          {"position":[0,0,0],"shape":["box",0.655,0.484,0.043,0.005],"material":"hardware"},
-          {"position":[0,-0.024,0.026],"shape":["box",0.636,0.394,0.012,0.003],"material":"kitchenApplianceGlass"},
-          {"position":[0,0.202,0.026],"shape":["box",0.628,0.065,0.013,0.004],"material":"kitchenApplianceGlass"},
-          {"position":[0,0.119,0.046],"shape":["box",0.597,0.025,0.04,0.005],"material":"kitchenAnodized"},
-          {"position":[0,0.134,0.052],"shape":["box",0.587,0.003,0.013,0.001],"material":"kitchenAnodized"}
+        {"name":"嵌入式烤箱和烟黑玻璃门","position":[-0.193,0.586,0.29],"children":[
+          {"name":"实拍宽幅烤箱嵌入黑色机身","position":[0,0,-0.008],"shape":["box",0.659,0.546,0.071,0.004],"material":"kitchenOvenChassis"},
+          {"name":"顶部连续暗色控制带","position":[0,0.229,0.03],"shape":["box",0.638,0.069,0.013,0.003],"material":"kitchenApplianceGlass"},
+          {"name":"下拉门深色机边","position":[0,-0.032,0.026],"shape":["box",0.647,0.442,0.038,0.005],"material":"kitchenOvenChassis"},
+          {"name":"内陷黑玻璃视窗","position":[0,-0.04,0.05],"shape":["box",0.616,0.405,0.011,0.004],"material":"kitchenOvenGlass"},
+          {"name":"下拉门上缘细亮金属边","position":[0,0.186,0.049],"shape":["box",0.64,0.006,0.009,0.002],"material":"kitchenApplianceTrim"},
+          {"name":"黑玻璃下缘稳固窄边","position":[0,-0.244,0.047],"shape":["box",0.633,0.005,0.007,0.001],"material":"kitchenHoodEdge"},
+          {"name":"横向握杆左连接脚","position":[-0.264,0.144,0.064],"shape":["box",0.024,0.016,0.031,0.004],"material":"kitchenAnodized"},
+          {"name":"横向握杆右连接脚","position":[0.264,0.144,0.064],"shape":["box",0.024,0.016,0.031,0.004],"material":"kitchenAnodized"},
+          {"name":"细长哑光金属烤箱拉手","position":[0,0.143,0.085],"shape":["box",0.566,0.021,0.02,0.006],"material":"kitchenApplianceTrim"}
         ]},
-        {"position":[-0.193,0.819,0.312],"shape":["box",0.673,0.11,0.029,0.004],"material":"kitchenBaseLacquer"},
         {"position":[-0.046,0.925,0.011],"asset":"Kitchen_Gas_Hob"},
-        {"position":[-0.253,0.963,0.013],"asset":"Kitchen_Lidded_Pot"},
-        {"position":[0.205,0.963,0.013],"scale":[0.81,0.81,0.81],"asset":"Kitchen_Lidded_Pot"},
+        {"name":"左灶上的高身搪瓷锅","position":[-0.253,0.963,0.013],"asset":"Kitchen_Lidded_Pot"},
+        {"name":"右灶上的矮身浅煎锅","position":[0.205,0.962,0.013],"scale":[0.96,0.96,0.96],"asset":"Kitchen_Lidded_Pan"},
         {"position":[-0.056,1.373,-0.267],"shape":["box",1.618,0.87,0.023,0],"material":"kitchenBacksplash"},
-        {"position":[-0.18,1.452,-0.248],"shape":["box",1.134,0.438,0.058,0.005],"material":"kitchenApplianceGlass"},
-        {"position":[-0.18,1.539,-0.215],"shape":["box",1.128,0.086,0.016,0.004],"material":"kitchenAnodized"},
-        {"position":[-0.18,1.23,-0.2],"shape":["box",1.1,0.012,0.03,0.003],"material":"kitchenRecessedLED"},
+        {"name":"吊柜下双段烟黑玻璃抽油烟机","position":[-0.193,1.449,-0.233],"children":[
+          {"name":"嵌在吊柜下的深色烟机背板","position":[0,0,-0.018],"shape":["box",1.1,0.415,0.056,0.004],"material":"kitchenOvenChassis"},
+          {"name":"上段斜肩黑玻璃面","position":[0,0.071,0.009],"shape":["box",1.083,0.245,0.028,0.004],"material":"kitchenApplianceGlass"},
+          {"name":"下段折开边玻璃翼","position":[0,-0.121,0.015],"shape":["box",1.077,0.127,0.036,0.004],"material":"kitchenApplianceGlass"},
+          {"name":"烟机正面有深色窗反射的玻璃","position":[0,-0.007,0.036],"shape":["plane",1.068,0.362],"material":"kitchenApplianceGlass","noShadow":true,"mirror":"kitchen","mirrorFinish":"appliance"},
+          {"name":"两片烟机玻璃之间的连续细缝","position":[0,-0.051,0.039],"shape":["box",1.076,0.008,0.01,0.002],"material":"kitchenHoodEdge"},
+          {"name":"烟机下口的拉丝窄横边","position":[0,-0.183,0.029],"shape":["box",1.083,0.01,0.016,0.004],"material":"kitchenHoodEdge"},
+          {"name":"烟机下沿反射的暖白操作灯","position":[0,-0.2,0.01],"shape":["box",1.045,0.009,0.016,0.002],"material":"kitchenRecessedLED"}
+        ]},
         {"position":[0,2.125,-0.124],"shape":["box",1.663,0.942,0.407,0.007],"material":"kitchenLacquer"},
         {"position":[-0.552,2.131,0.091],"shape":["box",0.544,0.93,0.027,0.008],"material":"kitchenLacquer"},
         {"position":[0,2.131,0.091],"shape":["box",0.544,0.93,0.027,0.008],"material":"kitchenLacquer"},
         {"position":[0.552,2.131,0.091],"shape":["box",0.544,0.93,0.027,0.008],"material":"kitchenLacquer"},
         {"position":[-0.058,2.507,0.106],"shape":["box",1.454,0.094,0.019,0.002],"material":"kitchenApplianceGlass"},
-        {"position":[0.5,1.076,-0.19],"rotation":[-0.06959,0.00698,0.09959,0.99257],"shape":["box",0.241,0.279,0.02,0.01],"material":"oak"},
-        {"position":[0.5,1.2105,-0.196],"shape":["box",0.057,0.09,0.02,0.01],"material":"oak"},
-        {"position":[0.631,1.124,-0.19],"rotation":[-0.06993,-0.0014,-0.01995,0.99735],"shape":["box",0.207,0.353,0.02,0.01],"material":"oak"},
-        {"position":[0.631,1.2955,-0.196],"shape":["box",0.057,0.09,0.02,0.01],"material":"oak"}
+        {"name":"灶台右手角落的砧板与瓷盘","position":[0.599,0.925,-0.161],"rotation":[0,0.1346,0,0.9909],"asset":"Kitchen_Prep_Station"}
       ]},
       {"position":[3.382,0,1.399],"rotation":[0,-0.70711,0,0.70711],"children":[
         {"position":[0,0.411,-0.025],"shape":["box",1.35,0.666,0.594,0.005],"material":"kitchenBaseLacquer"},
         {"position":[0,0.835,0.277],"shape":["box",1.352,0.085,0.042,0.004],"material":"kitchenBaseLacquer"},
         {"position":[0,0.841,0.303],"shape":["box",1.35,0.015,0.015,0.002],"material":"kitchenAnodized"},
         {"position":[0,0.091,0.248],"shape":["box",1.34,0.124,0.03,0.003],"material":"track"},
-        {"position":[-0.333,0.468,0.314],"shape":["faceted-front",0.655,0.729,0.042],"material":"kitchenBaseLacquer"},
-        {"position":[0.333,0.468,0.314],"shape":["faceted-front",0.655,0.729,0.042],"material":"kitchenBaseLacquer"},
+        {"name":"左扇斜切下柜门","position":[-0.333,0.468,0.314],"shape":["faceted-front",0.655,0.729,0.062],"material":"kitchenBaseLacquer"},
+        {"name":"右扇斜切下柜门","position":[0.333,0.468,0.314],"shape":["faceted-front",0.655,0.729,0.062],"material":"kitchenBaseLacquer"},
         {"position":[0,0.88,0],"shape":["counter",1.466,0.68,0.041,0.707,0.435,-0.019,-0.004],"material":"kitchenStone"},
         {"shape":["basin",0.707,0.435,-0.019,-0.004,0.921,0.137],"material":"sinkSteel","noShadow":true},
-        {"position":[-0.019,0.789,0.014],"shape":["cylinder",0.025,0.026,0.008],"material":"chrome"},
-        {"position":[-0.028,0.794,0.014],"shape":["cylinder",0.0018,0.0018,0.0018],"material":"hardware"},
-        {"position":[-0.022,0.794,0.014],"shape":["cylinder",0.0018,0.0018,0.0018],"material":"hardware"},
-        {"position":[-0.016,0.794,0.014],"shape":["cylinder",0.0018,0.0018,0.0018],"material":"hardware"},
-        {"position":[-0.01,0.794,0.014],"shape":["cylinder",0.0018,0.0018,0.0018],"material":"hardware"},
-        {"position":[0.011,0.921,-0.258],"asset":"Kitchen_Mixer_Tap"},
-        {"position":[-0.352,0.921,-0.224],"asset":"Kitchen_Soap_Pump"},
-        {"name":"水槽右侧深色沥水盘","position":[0.419,0.925,0.005],"shape":["box",0.226,0.012,0.34,0.005],"material":"sinkSteel"},
-        {"position":[0.365,0.934,0.005],"shape":["box",0.004,0.005,0.275,0.001],"material":"kitchenAnodized"},
-        {"position":[0.391,0.934,0.005],"shape":["box",0.004,0.005,0.275,0.001],"material":"kitchenAnodized"},
-        {"position":[0.417,0.934,0.005],"shape":["box",0.004,0.005,0.275,0.001],"material":"kitchenAnodized"},
-        {"position":[0.443,0.934,0.005],"shape":["box",0.004,0.005,0.275,0.001],"material":"kitchenAnodized"},
-        {"position":[0.469,0.934,0.005],"shape":["box",0.004,0.005,0.275,0.001],"material":"kitchenAnodized"}
+        {"name":"槽底下水器拉丝圆盖","position":[-0.093,0.792,0.018],"shape":["cylinder",0.039,0.04,0.008],"material":"kitchenSinkLip"},
+        {"name":"槽底下水器内环","shape":["tube",0.003,true,[[-0.066,0.799,0.018],[-0.06806,0.799,0.02833],[-0.07391,0.799,0.03709],[-0.08267,0.799,0.04294],[-0.093,0.799,0.045],[-0.10333,0.799,0.04294],[-0.11209,0.799,0.03709],[-0.11794,0.799,0.02833],[-0.12,0.799,0.018],[-0.11794,0.799,0.00767],[-0.11209,0.799,-0.00109],[-0.10333,0.799,-0.00694],[-0.093,0.799,-0.009],[-0.08267,0.799,-0.00694],[-0.07391,0.799,-0.00109],[-0.06806,0.799,0.00767]]],"material":"kitchenOvenChassis"},
+        {"name":"深槽内侧的横向溢流孔","position":[-0.101,0.876,-0.191],"shape":["box",0.072,0.012,0.009,0.002],"material":"kitchenOvenChassis"},
+        {"name":"窗下右侧拉丝窄弧龙头","position":[0.067,0.921,-0.265],"asset":"Kitchen_Mixer_Tap"},
+        {"name":"窗下左侧黑色窄身皂液器","position":[-0.314,0.921,-0.211],"asset":"Kitchen_Soap_Pump"},
+        {"name":"水槽右侧黑灰色沥水盘","position":[0.399,0.929,0.022],"shape":["box",0.227,0.015,0.361,0.004],"material":"kitchenDarkDrainer"},
+        {"name":"沥水盘内的细拉丝筋","position":[0.307,0.937,0.017],"shape":["box",0.003,0.005,0.278,0.001],"material":"kitchenAnodized"},
+        {"name":"沥水盘内的细拉丝筋","position":[0.33,0.937,0.017],"shape":["box",0.003,0.005,0.278,0.001],"material":"kitchenAnodized"},
+        {"name":"沥水盘内的细拉丝筋","position":[0.353,0.937,0.017],"shape":["box",0.003,0.005,0.278,0.001],"material":"kitchenAnodized"},
+        {"name":"沥水盘内的细拉丝筋","position":[0.376,0.937,0.017],"shape":["box",0.003,0.005,0.278,0.001],"material":"kitchenAnodized"},
+        {"name":"沥水盘内的细拉丝筋","position":[0.399,0.937,0.017],"shape":["box",0.003,0.005,0.278,0.001],"material":"kitchenAnodized"},
+        {"name":"沥水盘内的细拉丝筋","position":[0.422,0.937,0.017],"shape":["box",0.003,0.005,0.278,0.001],"material":"kitchenAnodized"},
+        {"name":"沥水盘内的细拉丝筋","position":[0.445,0.937,0.017],"shape":["box",0.003,0.005,0.278,0.001],"material":"kitchenAnodized"},
+        {"name":"沥水盘内的细拉丝筋","position":[0.468,0.937,0.017],"shape":["box",0.003,0.005,0.278,0.001],"material":"kitchenAnodized"},
+        {"name":"沥水盘内的细拉丝筋","position":[0.491,0.937,0.017],"shape":["box",0.003,0.005,0.278,0.001],"material":"kitchenAnodized"},
+        {"name":"沥水盘背边的手指扣块","position":[0.314,0.947,-0.139],"shape":["box",0.049,0.017,0.021,0.003],"material":"hardware"},
+        {"name":"沥水盘背边的手指扣块","position":[0.479,0.947,-0.139],"shape":["box",0.049,0.017,0.021,0.003],"material":"hardware"},
+        {"name":"水槽右后方竖放的浅色台签","position":[0.407,0.927,-0.224],"rotation":[0,0.037,0,0.99931],"children":[
+          {"name":"深褐台签底托","position":[0,0.008,0],"shape":["box",0.19,0.013,0.066,0.002],"material":"kitchenHoodEdge"},
+          {"name":"浅灰竖立卡纸","position":[0,0.051,0.009],"shape":["box",0.172,0.086,0.008,0.002],"material":"kitchenBookCard","rotation":[-0.106,0,0,0.99437]},
+          {"name":"卡纸短灰线","position":[0,0.059,0.017],"shape":["box",0.109,0.004,0.002,0.001],"material":"kitchenBookPrint"},
+          {"name":"卡纸第二条短灰线","position":[0,0.041,0.014],"shape":["box",0.097,0.003,0.002,0.001],"material":"kitchenBookPrint"}
+        ]}
       ]},
       {"position":[3.493,0,2.254],"rotation":[0,-0.70711,0,0.70711],"children":[
         {"position":[0,2.123,-0.012],"shape":["box",0.914,0.983,0.404,0.006],"material":"kitchenLacquer"},
@@ -756,31 +784,30 @@
         {"position":[-0.537,0.572,-0.313],"shape":["box",0.529,0.013,0.009,0.003],"material":"metal"},
         {"position":[-0.537,0.722,-0.295],"shape":["box",0.556,0.24,0.03,0.007],"material":"kitchenLacquer"},
         {"position":[-0.537,0.825,-0.313],"shape":["box",0.529,0.013,0.009,0.003],"material":"metal"},
-        {"name":"半岛双立式材料样本册","position":[-0.597,0.923,0.01],"rotation":[0,-0.61222,0,0.79069],"children":[
-          {"position":[-0.14,0.005,-0.025],"shape":["box",0.232,0.01,0.145,0.002],"material":"kitchenAnodized"},
-          {"position":[0.154,0.005,0.043],"shape":["box",0.286,0.01,0.156,0.002],"material":"kitchenAnodized"},
-          {"position":[-0.14,0.135,-0.023],"rotation":[-0.14944,0,0,0.98877],"children":[
-            {"shape":["box",0.212,0.258,0.018,0.002],"material":"trim"},
-            {"position":[-0.018,-0.019,0.011],"shape":["plane",0.161,0.199],"material":"kitchenWaterfall","noShadow":true},
-            {"position":[0.019,-0.092,0.014],"shape":["box",0.104,0.042,0.006,0.001],"material":"ivory"}
+        {"name":"半岛双立式材料样本册","position":[-0.596,0.925,0.013],"rotation":[0,-0.61222,0,0.79069],"children":[
+          {"name":"斜立的材料装帧样册","position":[-0.148,0.146344,-0.034],"rotation":[-0.162,0,0,0.98679],"children":[
+            {"name":"纸板封面和边厚","position":[0,0,0],"shape":["box",0.205,0.256,0.01,0.003],"material":"kitchenBookCard"},
+            {"name":"来自原片的样册实拍封面","position":[0,0,0.0056],"shape":["plane",0.19699999999999998,0.249],"material":"kitchenBookAlmond","noShadow":true},
+            {"name":"背面的支撑角板","position":[0,-0.07936,-0.022],"shape":["box",0.042,0.091,0.012,0.003],"material":"metal"}
           ]},
-          {"position":[0.154,0.165,0.038],"rotation":[-0.14944,0,0,0.98877],"children":[
-            {"shape":["box",0.259,0.319,0.019,0.002],"material":"trim"},
-            {"position":[-0.075,0.007,0.011],"shape":["box",0.049,0.252,0.004,0.001],"material":"walnut"},
-            {"position":[0.042,-0.103,0.012],"shape":["box",0.103,0.047,0.004,0.001],"material":"ivory"}
-          ]}
+          {"name":"台面编号夹金属圆脚","position":[-0.148,0.005,0.05299999999999999],"shape":["cylinder",0.019,0.021,0.008],"material":"kitchenApplianceTrim"},
+          {"name":"细立杆与卡夹","position":[-0.148,0.036,0.05299999999999999],"shape":["cylinder",0.0024,0.0024,0.059],"material":"kitchenApplianceTrim"},
+          {"name":"各自独立的白纸卡","position":[-0.148,0.071,0.056999999999999995],"shape":["box",0.082,0.049,0.002,0.001],"material":"kitchenBookCard","rotation":[-0.132,0,0,0.99125]},
+          {"name":"白纸卡上的短印线","position":[-0.148,0.075,0.06],"shape":["box",0.047,0.004,0.001,0.0],"material":"kitchenBookPrint"},
+          {"name":"斜立的材料装帧样册","position":[0.127,0.17715399999999998,0.039],"rotation":[-0.162,0,0,0.98679],"children":[
+            {"name":"纸板封面和边厚","position":[0,0,0],"shape":["box",0.247,0.321,0.01,0.003],"material":"kitchenBookCard"},
+            {"name":"来自原片的样册实拍封面","position":[0,0,0.0056],"shape":["plane",0.239,0.314],"material":"kitchenBookGrey","noShadow":true},
+            {"name":"背面的支撑角板","position":[0,-0.09951,-0.022],"shape":["box",0.042,0.091,0.012,0.003],"material":"metal"}
+          ]},
+          {"name":"台面编号夹金属圆脚","position":[0.127,0.005,0.126],"shape":["cylinder",0.019,0.021,0.008],"material":"kitchenApplianceTrim"},
+          {"name":"细立杆与卡夹","position":[0.127,0.036,0.126],"shape":["cylinder",0.0024,0.0024,0.059],"material":"kitchenApplianceTrim"},
+          {"name":"各自独立的白纸卡","position":[0.127,0.071,0.13],"shape":["box",0.082,0.049,0.002,0.001],"material":"kitchenBookCard","rotation":[-0.132,0,0,0.99125]},
+          {"name":"白纸卡上的短印线","position":[0.127,0.075,0.133],"shape":["box",0.047,0.004,0.001,0.0],"material":"kitchenBookPrint"}
         ]},
-        {"position":[0.156,0.991,0.072],"shape":["cylinder",0.061,0.052,0.142],"material":"clay"},
-        {"position":[0.156,1.066,0.072],"shape":["cylinder",0.02,0.025,0.023],"material":"clay"},
-        {"position":[0.566,0,-0.028],"rotation":[0,0.13459,0,0.9909],"children":[
-          {"position":[0,0.994,0],"scale":[0.09,0.088,0.079],"shape":["sphere"],"material":"ivory"},
-          {"position":[0,1.071,0],"shape":["cylinder",0.044,0.05,0.015],"material":"metal"},
-          {"position":[0.0755,0.968,0],"rotation":[0,0,-0.70711,0.70711],"shape":["cylinder",0.009,0.009,0.067],"material":"chrome"},
-          {"position":[0.0755,1.062,0],"rotation":[0,0,-0.70711,0.70711],"shape":["cylinder",0.009,0.009,0.067],"material":"chrome"},
-          {"position":[0.109,1.0165,0],"shape":["cylinder",0.009,0.009,0.101],"material":"chrome"}
-        ]}
+        {"name":"半岛靠东墙的奶白色电热水壶","position":[0.604,0.925,-0.114],"rotation":[0,0.844,0,0.53634],"asset":"Kitchen_Cream_Kettle"},
+        {"name":"半岛样本册后侧的橙陶与莲瓣碗","position":[0.188,0.925,0.024],"asset":"Kitchen_Coral_Bowl"}
       ]},
-      {"name":"厨房水槽左侧白花","position":[3.345,0.921,0.71],"asset":"Kitchen_Countertop_Flowers"},
+      {"name":"厨房水槽左侧白花","position":[3.360,0.921,0.720],"scale":[1.15,1.04,1.13],"asset":"Kitchen_Countertop_Flowers"},
       {"position":[1.814,0,0.718],"rotation":[0,0.70711,0,0.70711],"children":[
         {"position":[0,0,-0.04],"children":[
           {"position":[0,1.3325,0],"shape":["box",0.541,2.578,0.008,0],"material":"showerGlass","noShadow":true},
@@ -1590,6 +1617,9 @@
     {"name":"厨房顶灯沿水槽方向的线光","room":"kitchen","position":[2.758,2.725,0.37],"areaLight":{
       "size":[1.48,0.031],"color":"#ffe7c2","aim":[2.758,0.78,1.39],"watts":30,"intensity":8.3
     }},
+    {"name":"厨房台面与下柜承接的暖色反光","room":"kitchen","position":[2.115,2.21,2.214],"areaLight":{
+      "size":[0.93,0.64],"color":"#ffe9ce","aim":[3.36,0.63,1.39],"watts":15,"intensity":0.72
+    }},
     {"name":"灶台吊柜下暖光","room":"kitchen","layer":"interior-fixed","position":[2.47,1.621,0.352],"areaLight":{
       "size":[1.12,0.06],"color":"#ffe1b3","aim":[2.49,0.87,0.496],"watts":12,"intensity":2.45
     }},
@@ -1649,7 +1679,7 @@
       {"name":"壁灯乳白暖光灯罩","position":[1.375,1.486,0.105],"shape":["box",0.055,0.564,0.058,0.026],"material":"tvSconceOpal"},
       {"name":"壁灯下端半圆收口","position":[1.375,1.219,0.107],"shape":["box",0.056,0.042,0.057,0.019],"material":"tvSconceBronze"}
     ]},
-    {"name":"贯通客餐厅的圆角跌级吊顶","position":[0,2.553,0],"ceilingOpening":[3.58,4.386,4.935,5.505],"shape":["soffit-ring",[[0.099,2.53],[3.67,2.53],[3.67,4.3],[4.9,4.3],[4.9,8.893],[0.099,8.893]],[[0.588,2.797],[3.421,2.797],[3.421,4.552],[4.642,4.552],[4.642,8.768],[0.588,8.768]],0.328,0.162],"material":"livingCoveLip"},
+    {"name":"贯通客餐厅的圆角跌级吊顶","position":[0,2.553,0],"ceilingOpening":[3.58,4.386,4.935,5.505],"shape":["soffit-ring",[[0.099,2.736],[3.67,2.736],[3.67,4.3],[4.9,4.3],[4.9,8.893],[0.099,8.893]],[[0.588,2.867],[3.421,2.867],[3.421,4.552],[4.642,4.552],[4.642,8.768],[0.588,8.768]],0.328,0.162],"material":"livingCoveLip"},
     {"name":"暖白光沿内沿渐变","position":[0,2.738,0],"shape":["cove-wash",[[0.557,2.766],[3.452,2.766],[3.452,4.521],[4.673,4.521],[4.673,8.799],[0.557,8.799]],[[1.03,3.24],[2.98,3.24],[2.98,4.995],[4.20,4.995],[4.20,8.326],[1.03,8.326]],0.328],"material":"Cove wash living","noShadow":true},
     {"name":"电视墙灯槽上反射面光源","room":"living","position":[0.578,2.663,5.814],"areaLight":{"size":[0.15,5.02],"color":"#ffe6ce","aim":[0.92,2.744,5.814],"watts":41,"intensity":3.1}},
     {"name":"竖壁灯暖色洗石纹","room":"living","layer":"interior-fixed","position":[0.279,1.484,5.075],"areaLight":{"size":[0.069,0.554],"color":"#ffe8bd","aim":[0.168,1.503,5.061],"watts":4.1,"intensity":1.85}},
@@ -1822,8 +1852,12 @@
     {"position":[11.42,0,6.03],"rotation":[0,0.70711,0,0.70711],"children":[
       {"position":[0,1.27,0],"shape":["curtain",0.39,2.49,0],"material":"curtain"}
     ]},
-    {"name":"厨房东窗横向铝百叶","room":"kitchen","position":[3.692,0,1.17],"rotation":[0,-0.70711,0,0.70711],
+    {"name":"厨房东窗铝百叶上梁与梯绳","room":"kitchen","position":[3.692,0,1.17],"rotation":[0,-0.70711,0,0.70711],
       "asset":"Kitchen_Venetian_Blind"},
+    {"name":"补充视频的透光百叶状态","room":"kitchen","hideForShot":"sink-front","position":[3.692,0,1.17],"rotation":[0,-0.70711,0,0.70711],
+      "asset":"Kitchen_Blind_Open"},
+    {"name":"原视频正面机位的闭合百叶状态","room":"kitchen","onlyForShot":"sink-front","position":[3.692,0,1.17],"rotation":[0,-0.70711,0,0.70711],
+      "asset":"Kitchen_Blind_Closed"},
     {"name":"公卫北窗铝百叶","room":"bath","position":[4.895,1.344,1.788],"asset":"Bathroom_Window_Blind"},
     {"name":"主卫北窗铝百叶","room":"suite","position":[10.495,1.311,2.991],"asset":"Bathroom_Window_Blind"},
     {"name":"次卧窄开启扇与固定南窗","room":"bed","windowFinish":"secondary-window","position":[6.41,0,9.562],"children":[

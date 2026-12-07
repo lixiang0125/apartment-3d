@@ -295,8 +295,8 @@ def create_surface(collection, parent, name, shape, mat):
     elif kind == "faceted-front":
         w, h, d = args
         corners = [(-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2)]
-        face = [(-w/2+.021, -h/2+.015), (w/2-.022, -h/2+.015),
-                (w/2-.060, h/2-.056), (-w/2+.068, h/2-.056)]
+        face = [(-w/2+.029, -h/2+.018), (w/2-.031, -h/2+.018),
+                (w/2-.121, h/2-.119), (-w/2+.135, h/2-.119)]
         vertices = [(x, depth, z) for cross_section, depth in
                     [(corners, d/2), (corners, 0), (face, -d/2)] for x, z in cross_section]
         faces = [(3, 2, 1, 0), (8, 9, 10, 11)]
@@ -514,9 +514,10 @@ def insert_fitting(spec, room, layer, parent=None):
         obj["balconyFront"] = True
     if spec.get("windowFinish"):
         obj["windowFinish"] = spec["windowFinish"]
-    if spec.get("hideForShot"):
-        obj["hideForShot"] = spec["hideForShot"]
-        obj["shotRoom"] = room
+    for visibility in ("hideForShot", "onlyForShot"):
+        if spec.get(visibility):
+            obj[visibility] = spec[visibility]
+            obj["shotRoom"] = room
     if "areaLight" in spec:
         direction = Vector(xyz(lamp_spec["aim"])) - obj.location
         obj.rotation_mode = "QUATERNION"
@@ -619,6 +620,32 @@ def install_hall_door(architectural_mount, width, opening_top, spec):
               (.092, .020, .028), "hallLatch", .006)
 
 
+def install_kitchen_track(west, south):
+    collection, room = get_room_group("interior", "kitchen")
+    track = add_object(collection, "厨房折角三轨移门导轨", parent=room)
+    track["kitchenTrack"] = True
+    # The two runs meet around the peninsula. Each extrusion follows the same mitred turn.
+    x, z = west["x2"] + .014, south["z1"]
+    north, east, ceiling = west["z1"] - .025, south["x2"], west["top"]
+
+    def extrusion(name, low, high, bottom, top, finish):
+        footprint = [(x+low, north), (x+high, north), (x+high, z-high),
+                     (east, z-high), (east, z-low), (x+low, z-low)]
+        path = [(px, -pz) for px, pz in reversed(footprint)]
+        count = len(path)
+        vertices = [(*point, level) for level in (bottom, top) for point in path]
+        faces = [tuple(reversed(range(count))), tuple(range(count, count*2))]
+        for index in range(count):
+            following = (index + 1) % count
+            faces.append((index, following, count+following, count+index))
+        mesh = surface_mesh(name, vertices, faces, materials[finish])
+        add_object(collection, name, mesh, track)
+
+    extrusion("黑色移门轨背板", -.085, .085, ceiling-.028, ceiling+.018, "kitchenTrackCasting")
+    for low, high in [(-.085, -.063), (-.024, -.016), (.016, .024), (.063, .085)]:
+        extrusion("三槽导轨的折角边肋", low, high, ceiling-.052, ceiling-.025, "kitchenTrackEdge")
+
+
 area_specs = []
 for room in SURVEY["rooms"]:
     layer = room.get("layer", "moveable")
@@ -689,6 +716,7 @@ for i, (x1, z1, x2, z2, top) in enumerate(PLAN["structuralBays"], start=1):
     bay.location = ((x1 + x2) / 2, -(z1 + z2) / 2, top / 2)
 
 fitted_windows = {"balcony-front", "secondary-window", "study-window"}
+install_kitchen_track(*(wall for wall in PLAN["walls"] if wall["kind"] == "kitchen-track"))
 for number, data in enumerate(PLAN["walls"], start=1):
     x1, x2, z1, z2 = (data[k] for k in ("x1", "x2", "z1", "z2"))
     kind = data["kind"]
@@ -793,6 +821,10 @@ scene.view_settings.exposure = -.62
 
 bpy.context.view_layer.update()
 runpy.run_path(str(ROOT / "blender" / "export-apartment.py"))["export_apartment"]()
+for variant in (obj for obj in scene.objects if obj.get("onlyForShot")):
+    for obj in (variant, *variant.children_recursive):
+        obj.hide_render = True
+        obj.hide_set(True)
 # Keep the publication view open as a dollhouse when the editable file first loads.
 roof.hide_viewport = True
 for window in bpy.context.window_manager.windows:

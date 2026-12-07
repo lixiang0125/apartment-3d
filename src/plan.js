@@ -99,6 +99,7 @@ export const viewpoints = {
   ],
   kitchen:[
     {id:'worktop',label:'灶台与窗下水槽',alt:10,eye:[.75,2.259],eyeHeight:1.588,look:[2.514,1.439],lookHeight:1.124,roll:.45,sourceFov:82.63},
+    {id:'sink-front',label:'正面看水槽与百叶',video:17,eye:[.633,1.956],eyeHeight:1.525,look:[2.4,1.728],lookHeight:1.32,roll:1.62,sourceFov:90.38},
     {id:'peninsula',label:'从厨房看餐厅',video:14,eye:[.61,1.576],eyeHeight:1.687,look:[3.062,3.653],lookHeight:1.198,roll:.72,sourceFov:86.14},
   ],
   hall:[
