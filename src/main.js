@@ -1,6 +1,9 @@
 import { rooms, roomById, outline, walls, viewpoints } from './plan.js';
 import { startViewer } from './viewer.js';
 import entryFrame from './media/frame-10.jpg';
+import nicheFrame from './media/frame-11.jpg';
+import suiteDoorFrame from './media/frame-65.jpg';
+import suiteMirrorFrame from './media/frame-68.jpg';
 import diningFrame from './media/frame-14.jpg';
 import kitchenFrame from './media/frame-17.jpg';
 import livingFrame from './media/frame-30.jpg';
@@ -19,6 +22,9 @@ import alt16 from './media/alt-16.jpg';
 import alt19 from './media/alt-19.jpg';
 import alt22 from './media/alt-22.jpg';
 import alt25 from './media/alt-25.jpg';
+import alt30 from './media/alt-30.jpg';
+import alt32 from './media/alt-32.jpg';
+import alt33 from './media/alt-33.jpg';
 import alt34 from './media/alt-34.jpg';
 import alt37 from './media/alt-37.jpg';
 import alt38 from './media/alt-38.jpg';
@@ -41,15 +47,16 @@ const photos={
 };
 const alternative={
   7:[alt7,'玄关'],10:[alt10,'厨房'],16:[alt16,'客厅'],19:[alt19,'阳台'],22:[alt22,'客餐厅反向'],
-  25:[alt25,'餐厅与长凳'],34:[alt34,'公卫'],37:[alt37,'多功能房'],38:[alt38,'多功能房挂衣区'],39:[alt39,'多功能房地台'],41:[alt41,'次卧窗边卧榻'],43:[alt43,'次卧与书桌'],46:[alt46,'主卧与主卫入口'],
+  25:[alt25,'餐厅与长凳'],30:[alt30,'卧室过道'],32:[alt32,'公卫门口'],33:[alt33,'公卫镜柜和淋浴'],34:[alt34,'公卫'],37:[alt37,'多功能房'],38:[alt38,'多功能房挂衣区'],39:[alt39,'多功能房地台'],41:[alt41,'次卧窗边卧榻'],43:[alt43,'次卧与书桌'],46:[alt46,'主卧与主卫入口'],
   52:[alt52,'主卧床品'],54:[alt54,'主卧玻璃展柜'],57:[alt57,'南窗坐榻'],58:[alt58,'主卧床头'],59:[alt59,'主卫外墙饰面'],61:[alt61,'主卧过道'],63:[alt63,'过道挂画'],64:[alt64,'主卫'],
 };
 const roomAlternative={entry:7,kitchen:10,dining:25,balcony:19,study:37,bed:43,bath:34,suite:64};
 
 const references = {
-  10:entryFrame,14:diningFrame,17:kitchenFrame,30:livingFrame,41:balconyFrame,49:bathFrame,
-  53:studyFrame,57:bedFrame,66:suiteFrame,82:primaryFrame,
+  10:entryFrame,11:nicheFrame,14:diningFrame,17:kitchenFrame,30:livingFrame,41:balconyFrame,49:bathFrame,
+  53:studyFrame,57:bedFrame,65:suiteDoorFrame,66:suiteFrame,68:suiteMirrorFrame,82:primaryFrame,
 };
+const videoLabels = {11:'玄关柜开放格',65:'主卫门口',68:'主卫镜柜收纳'};
 const $ = selector=>document.querySelector(selector);
 const $$ = selector=>[...document.querySelectorAll(selector)];
 const icon = name=>'<i class="ph ph-'+name+'" aria-hidden="true"></i>';
@@ -104,7 +111,7 @@ for(const room of rooms) {
 }
 for(const wall of walls) {
   if(wall.kind==='door'||wall.kind==='balcony-upper') continue;
-  svg('line',{x1:wall.x1,y1:wall.z1,x2:wall.x2,y2:wall.z2,class:'map-wall '+(['window','sliding','rail','interior-window'].includes(wall.kind)?'map-window':'')},map);
+  svg('line',{x1:wall.x1,y1:wall.z1,x2:wall.x2,y2:wall.z2,class:'map-wall '+(['window','sliding','kitchen-track','rail','interior-window'].includes(wall.kind)?'map-window':'')},map);
 }
 svg('text',{x:11.23,y:.61},map).textContent='N';
 svg('path',{d:'M11.23 .79 L10.98 1.41 L11.23 1.25 L11.48 1.41 Z',fill:'#6b785d'},map);
@@ -119,11 +126,12 @@ function currentSource() {
     const {image,label}=photos[shot.photo];
     return {image,label,tab:'extra',key:shot.photo,stamp:'',aspect:4/3};
   }
-  const alt=shot?.alt??roomAlternative[room.id];
+  const alt=shot?.alt??(!shot?.video&&roomAlternative[room.id]);
   if(alt){
     return {image:alternative[alt][0],label:'补充视频',tab:'extra',key:String(alt),stamp:timestamp(alt),aspect:9/16};
   }
-  return room.frame?{image:references[room.frame],label:'原视频',tab:'video',key:String(room.frame),stamp:timestamp(room.frame),aspect:9/16}:null;
+  const frame=shot?.video??room.frame;
+  return frame?{image:references[frame],label:'原视频',tab:'video',key:String(frame),stamp:timestamp(frame),aspect:9/16}:null;
 }
 function updateRoomShots(room) {
   const host=$('#room-shots');
@@ -355,8 +363,11 @@ function showSource(tab,frame) {
   if(tab==='plan') return;
   const host=tab==='video'?frames:supplement;
   if(!host.childElementCount&&tab==='video') {
-    for(const room of rooms.filter(item=>item.frame).sort((a,b)=>a.frame-b.frame))
-      sourceFigure(host,String(room.frame),references[room.frame],room.name,timestamp(room.frame));
+    for(const [key,image] of Object.entries(references)) {
+      const frame=Number(key);
+      const label=videoLabels[frame]??rooms.find(room=>room.frame===frame)?.name??'原视频';
+      sourceFigure(host,key,image,label,timestamp(frame));
+    }
   }
   if(!host.childElementCount&&tab==='extra') {
     for(const [key,photo] of Object.entries(photos))

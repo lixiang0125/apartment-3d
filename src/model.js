@@ -1,7 +1,9 @@
 import * as T from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import furnishingsKit from './media/furnishings.glb';
 import stoneColor from './media/stone-from-video.jpg';
+import bathStone from './media/bath-stone-from-video.jpg';
 import marbleColor from './media/marble-wall-tone.jpg';
 import marbleNormal from './media/marble_01-nor_gl.jpg';
 import marbleRoughness from './media/marble_01-Rough.jpg';
@@ -18,8 +20,9 @@ import joineryTexture from './media/joinery-from-photo.jpg';
 import sofaWallArt from './media/sofa-wall-art.jpg';
 import easelArt from './media/easel-art.jpg';
 import passageArt from './media/primary-passage-art.jpg';
+import entryArt from './media/entry-relief-from-video.jpg';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { height, outline, rooms, walls, structuralBays, livingFurniture, bedroomFurniture } from './plan.js';
+import { height, outline, rooms, walls, structuralBays, livingFurniture, bedroomFurniture, bathroomFurniture } from './plan.js';
 
 const standard = (color, options={}) => new T.MeshStandardMaterial({ color, roughness:.82, ...options });
 const palette = {
@@ -29,9 +32,19 @@ const palette = {
   rail:standard('#afcfd6',{transparent:true,opacity:.76,depthWrite:false,roughness:.41,side:T.DoubleSide}),
   trim:standard('#c9c1b5'), counter:standard('#dfd8ce',{roughness:.34}), cabinet:standard('#b7aa9a'), walnut:standard('#77604f'),
   oak:standard('#a18b76'), clay:standard('#986956'), linen:standard('#ded8cb'), ivory:standard('#efebe0'),
+  entryDoor:standard('#574337',{roughness:.63}), foyerJoinery:standard('#a89e90',{roughness:.58}),
   sand:standard('#bc9d7c'), green:standard('#747d60'), leaf:standard('#59714c'), leafLight:standard('#7d905e'),
   rug:standard('#c8bda5'), metal:standard('#a29478',{metalness:.55}), ceramic:standard('#f5f3e8',{roughness:.31}),
   screen:standard('#282e2b',{roughness:.35}), mirror:standard('#a6b1aa',{metalness:.45,roughness:.27}),
+  bathTile:standard('#d5cfc4',{roughness:.32}),
+  bathFloor:standard('#d4bdaa',{roughness:.44}),
+  ochreFrame:standard('#b67936',{roughness:.42}),
+  kitchenLacquer:standard('#d4cabb',{roughness:.31}),
+  bathJoinery:standard('#ac9b86',{roughness:.44}),
+  basin:standard('#eee8dd',{roughness:.27,side:T.DoubleSide}),
+  chrome:standard('#c7c5bf',{metalness:.87,roughness:.20}),
+  sinkSteel:standard('#716e67',{metalness:.57,roughness:.23,side:T.DoubleSide}),
+  showerGlass:new T.MeshPhysicalMaterial({color:'#b3aea1',transparent:true,opacity:.128,depthWrite:false,roughness:.10,metalness:.17,clearcoat:.62}),
   darkTile:standard('#9d968a'), ceiling:standard('#e6e3dc',{side:T.DoubleSide,emissive:'#d9d5ca',emissiveIntensity:.29}),
   track:standard('#313132'), glow:new T.MeshBasicMaterial({color:'#ffe4bd',toneMapped:false}),
   curtain:standard('#d3c8b7',{side:T.DoubleSide}), wallFabric:standard('#bdbab0'),
@@ -189,18 +202,32 @@ function makeWall(parent,part) {
   let span;
   let stiles=[];
   let header;
+  if(kind==='kitchen-track') {
+    opening=group(host);
+    box(opening,0,top-.019,0,length,.037,.108,P.hardware,.005);
+    for(const z of [-.024,.024]) box(opening,0,top-.040,z,length-.004,.006,.012,P.screen);
+    return {segments,opening,kind};
+  }
   if (!solid) {
     opening=group(host);
     if (kind==='door') {
       [-1,1].forEach(sign=>box(opening,sign*(length/2-.022),top/2,0,.044,top,.15,P.walnut));
       box(opening,0,top,0,length,.058,.15,P.walnut);
+      if(!part.withLeaf) return {segments,opening,kind};
       const hinge=part.hinge;
-      const leafMaterial=z1===0?P.walnut:P.cabinet;
+      const leafMaterial=z1===0?P.entryDoor:P.foyerJoinery;
       const hinged=group(opening,hinge*(length/2-.034),0,part.angle);
       box(hinged,-hinge*(length-.07)/2,1.04,0,length-.07,2.08,.038,leafMaterial,.009);
       for(const side of [-1,1]) {
-        box(hinged,-hinge*(length-.19),1.00,side*.028,.083,.019,.024,P.metal,.004);
-        box(hinged,-hinge*(length-.15),1.00,side*.025,.016,.119,.014,P.hardware,.003);
+        const edge=-hinge*(length-.15);
+        if(z1===0) {
+          box(hinged,edge,1.106,side*.031,.058,.355,.032,P.hardware,.009);
+          box(hinged,edge-hinge*.028,1.084,side*.056,.036,.197,.034,P.screen,.007);
+          box(hinged,edge,1.227,side*.051,.043,.083,.013,P.controlPanel,.004);
+        } else {
+          box(hinged,-hinge*(length-.19),1.00,side*.028,.083,.019,.024,P.metal,.004);
+          box(hinged,edge,1.00,side*.025,.016,.119,.014,P.hardware,.003);
+        }
       }
     } else {
       const count = kind==='balcony-upper'?2:Math.max(1,Math.round(length / (kind==='rail'?1.58:1.15)));
@@ -281,34 +308,205 @@ function book(parent,x,z,y,color=P.green) {
   box(parent,x,y,z,.23,.045,.17,color,.008);
   box(parent,x+.005,y,z,.22,.023,.165,P.ivory,.006);
 }
-function bathVanity(parent,x,z,angle) {
-  const g=group(parent,x,z,angle);
-  box(g,0,.43,0,.70,.68,.46,P.cabinet,.02);
-  box(g,0,.80,0,.74,.085,.50,P.counter,.017);
-  box(g,0,.872,0,.50,.072,.34,P.ceramic,.024);
-  box(g,0,.914,.01,.33,.008,.19,P.darkTile,.02);
-  cylinder(g,0,.967,-.17,.018,.018,.19,P.metal);
-  box(g,0,1.03,-.132,.04,.03,.10,P.metal,.01);
-  box(g,0,1.47,-.26,.71,.79,.036,P.mirror,.022);
+function roundedPath(path,w,d,r,x=0,z=0) {
+  const left=x-w/2,right=x+w/2,bottom=-z-d/2,top=-z+d/2;
+  path.moveTo(left+r,bottom);
+  path.lineTo(right-r,bottom);
+  path.quadraticCurveTo(right,bottom,right,bottom+r);
+  path.lineTo(right,top-r);
+  path.quadraticCurveTo(right,top,right-r,top);
+  path.lineTo(left+r,top);
+  path.quadraticCurveTo(left,top,left,top-r);
+  path.lineTo(left,bottom+r);
+  path.quadraticCurveTo(left,bottom,left+r,bottom);
+  return path;
 }
-function wc(parent,x,z,angle) {
-  const g=group(parent,x,z,angle);
-  box(g,0,.30,-.16,.37,.57,.18,P.ceramic,.052);
-  cylinder(g,0,.17,.093,.17,.118,.31,P.ceramic,1.16);
-  oval(g,0,.33,.12,.188,.122,.27,P.ceramic);
-  oval(g,0,.424,.145,.137,.023,.183,P.cabinet);
-  oval(g,0,.421,.145,.106,.009,.153,P.darkTile);
+
+function counterWithBasin(parent,width,depth,top,thickness,bowl,materials) {
+  const [w,d,x,z,drop]=bowl;
+  const [surface,enamel]=materials;
+  const shape=roundedPath(new T.Shape(),width,depth,.013);
+  shape.holes.push(roundedPath(new T.Path(),w,d,.031,x,z));
+  const deck=new T.Mesh(
+    new T.ExtrudeGeometry(shape,{depth:thickness,bevelEnabled:false,curveSegments:6}).rotateX(-Math.PI/2),
+    surface,
+  );
+  deck.position.y=top-thickness;
+  deck.castShadow=true;
+  deck.receiveShadow=true;
+  parent.add(deck);
+  const positions=[];
+  const indices=[];
+  const outline=roundedPath(new T.Shape(),w,d,.031).getPoints(6);
+  const count=outline.length;
+  for(const [scale,y] of [[1,top],[.967,top-.027],[.736,top-drop],[0,top-drop-.003]])
+    for(const point of outline) positions.push(x+point.x*scale,y,z-point.y*scale);
+  for(let ring=0;ring<3;ring++)
+    for(let k=0;k<count-1;k++) {
+      const a=ring*count+k, b=a+1, c=a+count, d=c+1;
+      indices.push(a,b,d,a,d,c);
+    }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const sink=new T.Mesh(geometry,enamel);
+  sink.receiveShadow=true;
+  parent.add(sink);
+  cylinder(parent,x,top-drop+.005,z+.018,.025,.026,.008,P.chrome);
+  for(let i=0;i<4;i++) cylinder(parent,x-.009+i*.006,top-drop+.010,z+.018,.0018,.0018,.0018,P.hardware);
 }
-function shower(parent,x,z,w,flipped=false) {
-  box(parent,x,.026,z-.45,w,.05,.92,P.darkTile);
-  box(parent,x,.06,z,w,.09,.040,P.trim);
-  box(parent,x,1.02,z,w,1.9,.020,P.glass);
-  box(parent,x,1.98,z,w,.036,.036,P.hardware);
-  for (const dx of [-.48,.03,.48]) box(parent,x+w*dx,1.01,z,.031,1.97,.038,P.hardware);
-  const pipe=x+(flipped?.55:-.55);
-  cylinder(parent,pipe,1.33,z-.66,.015,.015,1.17,P.metal);
-  cylinder(parent,pipe,1.925,z-.62,.104,.104,.026,P.metal);
+
+function mixer(parent,x,z,worktop,tall=false) {
+  const mount=group(parent,x,z);
+  const metal=P.chrome;
+  cylinder(mount,0,worktop+.013,0,.028,.029,.025,metal);
+  if(tall) {
+    const curve=new T.CatmullRomCurve3([
+      new T.Vector3(0,worktop+.02,0),new T.Vector3(0,worktop+.228,0),new T.Vector3(0,worktop+.296,.027),
+      new T.Vector3(0,worktop+.285,.112),new T.Vector3(0,worktop+.220,.134),
+    ]);
+    mount.add(new T.Mesh(new T.TubeGeometry(curve,24,.013,12,false),metal));
+    cylinder(mount,0,worktop+.223,.134,.018,.018,.036,metal);
+  } else {
+    cylinder(mount,0,worktop+.069,0,.020,.024,.112,metal);
+    box(mount,0,worktop+.109,.045,.039,.033,.115,metal,.013);
+    box(mount,0,worktop+.133,.018,.026,.012,.073,metal,.004);
+  }
+  rod(mount,.012,worktop+.046,0,.056,worktop+.046,0,.010,metal);
+  rod(mount,.056,worktop+.046,0,.056,worktop+.086,0,.006,metal);
 }
+
+function bathAccessories(parent,x,y,z,scale=1) {
+  const tray=group(parent,x,z);
+  tray.position.y=y;
+  tray.scale.setScalar(scale);
+  cylinder(tray,0,.009,0,.107,.105,.017,P.sand,.65);
+  cylinder(tray,-.046,.043,.009,.040,.040,.063,P.walnut);
+  cylinder(tray,-.046,.077,.009,.041,.041,.009,P.metal);
+  box(tray,-.046,.043,.048,.051,.022,.003,P.ivory,.002);
+  cylinder(tray,.041,.073,-.008,.031,.030,.121,P.trim);
+  cylinder(tray,.041,.141,-.008,.011,.011,.022,P.chrome);
+  box(tray,.044,.156,.001,.030,.011,.024,P.chrome,.004);
+}
+
+function bathVanity(parent,{vanity,basinWidth,angle}) {
+  const g=group(parent,...vanity,angle);
+  box(g,0,.443,-.016,basinWidth-.030,.571,.458,P.bathJoinery,.016);
+  const doorWidth=(basinWidth-.034)/2;
+  for(const side of [-1,1]){
+    box(g,side*doorWidth/2,.481,.222,doorWidth-.006,.505,.026,P.bathJoinery,.008);
+  }
+  box(g,0,.745,.223,basinWidth-.021,.023,.022,P.hardware,.003);
+  counterWithBasin(g,basinWidth,.506,.882,.113,[basinWidth-.168,.315,.016,.038,.120],[P.stonePanel,P.basin]);
+  mixer(g,.012,-.171,.882);
+  bathAccessories(g,-basinWidth*.322,.885,-.094,.68);
+  const card=box(g,basinWidth*.325,.960,-.186,.141,.141,.012,P.ivory,.003);
+  card.rotation.x=-.22;
+  for(let i=0;i<3;i++) box(g,basinWidth*.325,.950+i*.014,-.175,.095,.002,.002,P.trim);
+}
+
+function bathMirror(parent,{mirror,angle,mirrorWidth,shelf}) {
+  const unit=group(parent,...mirror,angle);
+  const y=2.014,h=1.307;
+  box(unit,0,y,-.043,mirrorWidth,h,.132,P.track,.004);
+  const reflection=new Reflector(new T.PlaneGeometry(mirrorWidth-.012,h-.013),{
+    color:0xc9c7c2,clipBias:.003,textureWidth:512,textureHeight:448,
+  });
+  reflection.position.set(0,y,.026);
+  reflection.visible=false;
+  unit.add(reflection);
+  box(unit,0,y,-.006,mirrorWidth-.012,h-.013,.019,P.mirror,.005);
+  const niche=group(unit,shelf,.045);
+  box(niche,0,y,-.001,.173,h-.018,.022,P.controlPanel,.002);
+  for(const side of [-1,1]) box(niche,side*.083,y,.035,.016,h-.007,.081,P.hardware,.002);
+  box(niche,.098,y,.079,.013,h-.023,.010,P.glow,.002);
+  for(const y of [1.375,1.646,1.964,2.272,2.655])
+    box(niche,0,y,.040,.155,.013,.074,P.hardware,.002);
+  for(const [x,y,w,h,mat] of [[-.036,1.449,.035,.10,P.sand],[.035,1.435,.043,.082,P.walnut],[-.038,1.802,.052,.240,P.linen],[.032,1.774,.041,.184,P.ivory],[-.021,2.026,.066,.10,P.trim]]) {
+    box(niche,x,y,.057,w,h,.036,mat,.005);
+    box(niche,x,y-.010,.076,w*.66,.020,.002,P.ivory,.002);
+  }
+  for(const x of [shelf+.284,mirrorWidth/2-.013,-mirrorWidth/2+.012])
+    box(unit,x,y,.033,.004,h-.009,.005,P.track);
+  return reflection;
+}
+
+function shower(parent,room,isSuite) {
+  const [x,z]=room.shower;
+  const w=room.glassWidth,left=x-w/2,right=x+w/2;
+  const panelTop=2.315;
+  const north=isSuite?2.994:1.802;
+  const side=isSuite?11.467:3.929;
+  const direction=isSuite?-1:1;
+  const glassMiddle=x-w*.185*direction;
+  box(parent,x,.013,(north+z)*.5,w,.024,z-north,P.bathFloor,.006);
+  box(parent,x,.024,z,w,.045,.021,P.hardware,.002);
+  box(parent,x,panelTop,z,w,.025,.037,P.hardware,.003);
+  for(const edge of [left,right]) box(parent,edge,panelTop/2,z,.023,panelTop,.033,P.hardware,.003);
+  const glassHalves=[[left,glassMiddle],[glassMiddle,right]];
+  for(const [start,end] of glassHalves) {
+    box(parent,(start+end)/2,panelTop/2,z,end-start-.014,panelTop-.056,.012,P.showerGlass);
+  }
+  box(parent,glassMiddle,1.174,z,.008,panelTop-.055,.019,P.chrome,.002);
+  const handleX=glassMiddle+direction*.255;
+  for(const offset of [-.141,.141])
+    rod(parent,handleX+offset,.965,z,handleX+offset,.965,z+.040,.007,P.chrome);
+  rod(parent,handleX-.141,.965,z+.038,handleX+.141,.965,z+.038,.009,P.chrome);
+  const riser=side+direction*.071;
+  const centerZ=north+.431;
+  rod(parent,riser,1.03,centerZ,riser,2.23,centerZ,.011,P.chrome);
+  rod(parent,riser,2.23,centerZ,riser+direction*.242,2.23,centerZ,.011,P.chrome);
+  const outlet=riser+direction*.243;
+  cylinder(parent,outlet,2.207,centerZ,.111,.109,.023,P.chrome);
+  cylinder(parent,outlet,2.194,centerZ,.104,.103,.005,P.screen);
+  for(const delta of [-.125,.125])
+    cylinder(parent,riser,.999,centerZ+delta,.024,.022,.092,P.chrome);
+  rod(parent,riser,.996,centerZ-.162,riser,.996,centerZ+.156,.020,P.chrome);
+  const wand=rod(parent,riser+direction*.051,1.445,centerZ-.113,riser+direction*.092,1.635,centerZ-.073,.016,P.chrome);
+  wand.castShadow=false;
+  const hose=new T.CatmullRomCurve3([
+    new T.Vector3(riser,.969,centerZ-.105),new T.Vector3(riser+direction*.035,.778,centerZ-.177),
+    new T.Vector3(riser+direction*.095,.731,centerZ-.205),new T.Vector3(riser+direction*.131,.889,centerZ-.218),
+    new T.Vector3(riser+direction*.050,1.445,centerZ-.113),
+  ]);
+  parent.add(new T.Mesh(new T.TubeGeometry(hose,20,.006,8,false),P.chrome));
+  box(parent,side+direction*.084,1.197,north+.170,.152,.041,.293,P.bathTile,.012);
+  for(const [delta,h,color] of [[.084,.123,P.trim],[.169,.181,P.walnut],[.228,.145,P.sand]]) {
+    cylinder(parent,side+direction*.081,1.221+h/2,north+delta,.026,.026,h,color);
+  }
+  box(parent,x+direction*.56,.029,north+.110,.212,.006,.060,P.chrome,.006);
+  for(let i=0;i<7;i++) box(parent,x+direction*.56+(i-3)*.024,.033,north+.110,.010,.004,.041,P.hardware);
+}
+
+function bathMat(parent,x,z) {
+  box(parent,x,.022,z,.674,.026,.389,P.ivory,.021);
+  for(let i=0;i<33;i++)
+    box(parent,x+(i-16)*.016,.037,z,.006,.005,.256,P.sand,.002);
+  for(const side of [-1,1]) {
+    const slipper=group(parent,x+side*.061,z-.027,Math.PI+.13*side);
+    box(slipper,0,.053,0,.092,.025,.187,P.linen,.011);
+    oval(slipper,0,.066,.042,.046,.028,.062,P.sand);
+    for(const offset of [-.024,0,.024])
+      box(slipper,offset,.091,.052,.008,.004,.054,P.linen,.002);
+  }
+}
+
+function addBathrooms(parent) {
+  const mirrors={};
+  for(const [id,room] of Object.entries(bathroomFurniture)) {
+    const fixed=group(parent);
+    fixed.userData.fixed=true;
+    bathVanity(fixed,room);
+    mirrors[id]=bathMirror(fixed,room);
+    shower(fixed,room,id==='suite');
+    const seat=group(fixed,...room.toilet,room.angle);
+    seat.userData.detail='Bathroom_Toilet';
+    bathMat(parent,...room.bathmat);
+  }
+  return mirrors;
+}
+
 function art(parent,x,z,y,angle,w=.75,h=.62) {
   const g=group(parent,x,z,angle);
   box(g,0,y,0,w+.035,h+.035,.035,P.oak);
@@ -558,65 +756,151 @@ function addFurniture(host) {
     oval(pendant,0,0,0,.184,.088,.153,P.ivory);
   }
 
-  cabinet(host,.20,.91,1.52,.39,2.62,Math.PI/2);
-  const niche=group(host,.045,2.30,Math.PI/2);
-  niche.userData.fixed=true;
-  cabinet(niche,0,0,1.00,.46,.91);
-  cabinet(niche,0,0,1.00,.46,1.03).position.y=1.61;
-  box(niche,0,1.28,-.21,1.00,.72,.036,P.walnut);
-  box(niche,0,1.60,.093,.93,.016,.047,P.glow);
-  box(niche,0,.93,.018,1.00,.048,.47,P.counter,.012);
-  art(niche,.15,-.141,1.21,0,.43,.42);
-  oval(niche,-.25,1.08,.045,.111,.13,.09,P.ivory);
-  book(niche,.20,.067,.974,P.walnut);
-
-  const kitchen=group(host);
-  kitchen.userData.fixed=true;
-  for(const [x,z,w,d] of [[2.72,.43,1.67,.61],[3.40,1.33,.63,1.61],[2.76,2.34,1.66,.54]]) {
-    box(kitchen,x,.43,z,w,.84,d,P.cabinet,.022);
-    box(kitchen,x,.896,z,w+.026,.074,d+.026,P.counter,.012);
-  }
-  cabinet(kitchen,2.78,.27,1.52,.38,.67).position.y=1.87;
-  box(kitchen,2.62,1.53,.265,.74,.23,.37,P.hardware,.012);
-  box(kitchen,2.62,1.408,.30,.71,.012,.24,P.glow);
-  box(kitchen,2.78,1.32,.113,1.65,.83,.021,P.stonePanel);
-  cabinet(kitchen,3.47,2.20,.44,.39,1.62,Math.PI).position.y=.93;
-  for(const x of [2.08,2.54,3.0]) box(kitchen,x,.44,.729,.43,.70,.024,P.cabinet,.01);
-  box(kitchen,2.65,.943,.43,.62,.020,.41,P.hardware,.019);
-  box(kitchen,2.65,.46,.749,.59,.55,.036,P.hardware,.012);
-  box(kitchen,2.65,.44,.769,.48,.31,.018,P.controlPanel,.01);
-  box(kitchen,2.65,.641,.794,.48,.021,.047,P.metal,.01);
-  for(const x of [2.49,2.80]) {
-    cylinder(kitchen,x,.97,.43,.112,.112,.015,P.screen);
-    cylinder(kitchen,x,.986,.43,.074,.074,.008,P.metal);
-  }
-  box(kitchen,3.40,.942,1.32,.44,.013,.57,P.metal,.025);
-  box(kitchen,3.40,.951,1.31,.34,.008,.45,P.screen,.023);
-  cylinder(kitchen,3.60,1.048,1.35,.019,.019,.206,P.metal);
-  box(kitchen,3.54,1.14,1.35,.147,.030,.040,P.metal,.011);
-  plant(kitchen,3.46,1.87,.29,.94);
-  box(kitchen,2.04,.965,2.26,.24,.043,.37,P.oak,.02);
-
-
+  addEntryCabinet(host);
+  addKitchenCabinets(host);
   cabinet(host,.39,9.60,1.42,.44,.94,Math.PI/2);
-
   addStudyFurniture(host);
   addSecondaryFurniture(host);
   addPrimaryFurniture(host);
+  return addBathrooms(host);
+}
 
-  const bathKit=group(host);
-  bathKit.userData.fixed=true;
-  bathVanity(bathKit,4.22,3.85,Math.PI/2);
-  wc(bathKit,4.19,3.08,Math.PI/2);
-  shower(bathKit,4.76,2.68,1.65);
-  bathVanity(bathKit,11.17,4.98,-Math.PI/2);
-  box(bathKit,11.44,1.48,4.55,.13,1.34,.26,P.hardware,.011);
-  for(const y of [1.04,1.48,1.92]) {
-    box(bathKit,11.37,y,4.55,.13,.026,.23,P.metal);
-    oval(bathKit,11.32,y+.118,4.55,.043,.104,.055,P.linen);
+function addEntryCabinet(host) {
+  const fixed=group(host,.057,0,Math.PI/2);
+  fixed.userData.fixed=true;
+  const face=.374;
+  const joinery=P.foyerJoinery;
+  box(fixed,-1.041,1.361,.160,1.592,2.675,.412,joinery,.006);
+  for(const [center,w] of [[-1.041,1.592],[-2.349,1.248]]) {
+    box(fixed,center,.030,.349,w,.056,.023,P.hardware,.003);
   }
-  wc(bathKit,11.23,4.24,-Math.PI/2);
-  shower(bathKit,10.64,3.92,1.62,true);
+  for(const [start,end] of [[-.253,-.788],[-.797,-1.285],[-1.296,-1.837]]) {
+    box(fixed,(start+end)/2,1.363,face,Math.abs(end-start),2.660,.032,joinery,.006);
+  }
+  box(fixed,-1.848,1.358,face+.008,.012,2.642,.009,P.hardware,.003);
+  const niche=group(fixed,-2.337);
+  box(niche,-.072,.479,.173,.953,.816,.392,joinery,.006);
+  box(niche,-.072,2.150,.172,.955,1.069,.393,joinery,.007);
+  box(niche,-.072,1.255,-.016,.953,.661,.044,P.stonePanel,.009);
+  for(const side of [-1,1]) box(niche,side*.453,1.32,.182,.029,.769,.375,joinery,.006);
+  box(niche,-.072,.909,.191,.947,.042,.429,P.stonePanel,.008);
+  box(niche,-.072,.729,face,.946,.304,.035,joinery,.005);
+  box(niche,-.072,.560,face+.013,.941,.016,.009,P.hardware,.002);
+  for(const px of [-.304,.165]) {
+    box(niche,px,.316,face,.463,.468,.040,joinery,.006);
+    box(niche,px,2.139,face,.461,1.053,.040,joinery,.007);
+  }
+  box(niche,-.073,1.60,.083,.918,.017,.215,P.stonePanel,.008);
+  box(niche,-.073,1.598,.256,.876,.010,.027,P.glow,.003);
+  const light=new T.PointLight('#ffd397',.76,1.16);
+  light.position.set(-.24,1.562,.178);
+  niche.add(light);
+  pictureSurface(niche,-.062,1.094,.093,.462,.337,entryArt,P.ochreFrame,-.15);
+  const sculpture=group(niche,-.363,.213);
+  const silhouette=new T.CatmullRomCurve3([
+    new T.Vector3(-.065,.937,0),new T.Vector3(-.082,1.093,0),new T.Vector3(0,1.105,0),
+    new T.Vector3(.079,1.082,0),new T.Vector3(.082,.952,0),new T.Vector3(0,.937,0),
+  ],true);
+  sculpture.add(new T.Mesh(new T.TubeGeometry(silhouette,24,.027,10,true),P.ceramic));
+  oval(sculpture,.016,1.133,.003,.042,.058,.026,P.ceramic);
+  box(niche,.186,.939,.262,.316,.024,.174,P.walnut,.010);
+  cylinder(niche,.190,.966,.257,.061,.048,.030,P.ceramic,.78);
+  box(niche,.183,.985,.262,.031,.011,.056,P.hardware,.005);
+  for(const side of [-1,1]) oval(niche,.274+side*.034,.961,.308,.031,.007,.023,P.screen);
+  rod(niche,.271,.962,.305,.276,.962,.305,.003,P.metal);
+  oval(niche,.287,.987,.219,.044,.042,.040,P.ceramic);
+  for(const skew of [-.023,.01,.019]) rod(niche,.288,1.01,.219,.28+skew,1.14,.198,.0025,P.oak);
+}
+
+function addKitchenCabinets(host) {
+  const fixed=group(host);
+  fixed.userData.fixed=true;
+  const enamel=P.kitchenLacquer;
+  const north=group(fixed,2.685,.419);
+  box(north,0,.448,-.019,1.649,.741,.602,enamel,.011);
+  box(north,0,.087,.255,1.63,.122,.031,P.hardware,.003);
+  box(north,0,.901,0,1.714,.044,.652,P.stonePanel,.008);
+  for(const [x,w] of [[-.67,.286],[.612,.42]])
+    box(north,x,.489,.301,w,.733,.026,enamel,.006);
+  box(north,-.193,.542,.301,.640,.45,.038,P.hardware,.009);
+  box(north,-.193,.547,.325,.599,.374,.012,P.screen,.006);
+  box(north,-.193,.681,.358,.557,.022,.060,P.chrome,.005);
+  box(north,-.193,.819,.312,.673,.110,.029,enamel,.006);
+
+  box(north,-.046,.929,.011,.784,.016,.524,P.hardware,.012);
+  for(const [offset,scale] of [[-.253,1],[.205,.81]]) {
+    cylinder(north,offset,.950,.013,.127*scale,.138*scale,.022,P.hardware);
+    const dinner=group(north,offset,.016);
+    dinner.position.y=.960;
+    dinner.scale.setScalar(scale);
+    dinner.userData.detail='Kitchen_Lidded_Pot';
+    cylinder(north,offset,.947,.202,.020,.022,.027,P.chrome);
+  }
+  box(north,-.056,1.373,-.267,1.618,.870,.023,P.stonePanel);
+  box(north,-.180,1.452,-.248,1.134,.438,.058,P.screen,.005);
+  box(north,-.180,1.539,-.215,1.128,.086,.016,P.hardware,.004);
+  box(north,-.180,1.230,-.200,1.100,.012,.030,P.glow,.003);
+  box(north,0,2.125,-.124,1.663,.942,.407,enamel,.007);
+  for(const x of [-.552,0,.552]) box(north,x,2.131,.091,.544,.930,.027,enamel,.008);
+  box(north,-.058,2.528,.106,1.429,.127,.019,P.trim,.004);
+  for(const [x,y,w,d,angle] of [[.50,1.076,.241,.279,.20],[.631,1.124,.207,.353,-.04]]) {
+    const board=box(north,x,y,-.190,w,d,.020,P.oak,.014);
+    board.rotation.x=-.14;
+    board.rotation.z=angle;
+    box(north,x,y+d/2-.005,-.196,.057,.090,.020,P.oak,.017);
+  }
+
+  const sink=group(fixed,3.382,1.399,-Math.PI/2);
+  box(sink,0,.411,-.025,1.350,.666,.594,enamel,.005);
+  box(sink,0,.823,.192,1.364,.107,.090,enamel,.005);
+  box(sink,0,.091,.248,1.340,.124,.030,P.track,.003);
+  for(const x of [-.333,.333]) box(sink,x,.468,.313,.656,.742,.028,enamel,.008);
+  counterWithBasin(sink,1.466,.680,.921,.041,[.707,.435,-.019,-.004,.137],[P.stonePanel,P.sinkSteel]);
+  mixer(sink,.011,-.258,.921,true);
+  cylinder(sink,-.352,.986,-.224,.011,.013,.132,P.screen);
+  rod(sink,-.352,1.041,-.229,-.352,1.074,-.179,.007,P.chrome);
+  for(let i=0;i<6;i++) box(sink,.392+i*.027,.920,.001,.006,.004,.256,P.chrome,.002);
+  const upper=group(fixed,3.493,2.254,-Math.PI/2);
+  box(upper,0,2.123,-.012,.914,.983,.404,enamel,.006);
+  for(const x of [-.228,.228]) box(upper,x,2.123,.205,.446,.969,.029,enamel,.006);
+  box(upper,.08,1.332,-.186,.109,.073,.017,P.hardware,.003);
+  box(upper,-.076,1.332,-.186,.128,.073,.017,P.trim,.003);
+
+  const peninsula=group(fixed,2.775,2.345);
+  box(peninsula,0,.462,-.008,1.694,.814,.574,enamel,.008);
+  box(peninsula,0,.093,-.257,1.648,.131,.033,P.track,.004);
+  box(peninsula,0,.898,.029,1.739,.053,.658,P.stonePanel,.010);
+  box(peninsula,-.862,.453,.030,.046,.901,.657,P.stonePanel,.008);
+  for(const [x,w] of [[.041,.580],[.587,.497]]) {
+    box(peninsula,x,.487,-.294,w,.708,.028,enamel,.007);
+    box(peninsula,x,.795,-.309,w-.021,.018,.011,P.metal,.004);
+  }
+  for(const [y,h] of [[.264,.256],[.495,.188],[.722,.240]]) {
+    box(peninsula,-.537,y,-.295,.556,h,.030,enamel,.007);
+    box(peninsula,-.537,y+h/2-.017,-.313,.529,.013,.009,P.metal,.003);
+  }
+  const binder=box(peninsula,-.540,1.046,.069,.217,.230,.015,P.ivory,.007);
+  binder.rotation.x=-.24;
+  cylinder(peninsula,.156,.991,.072,.061,.052,.142,P.clay);
+  cylinder(peninsula,.156,1.066,.072,.020,.025,.023,P.clay);
+  const kettle=group(peninsula,.566,-.028,.27);
+  oval(kettle,0,.994,0,.090,.088,.079,P.ivory);
+  cylinder(kettle,0,1.071,0,.044,.050,.015,P.metal);
+  for(const side of [-1,1]) rod(kettle,.042,1.015+side*.047,0,.109,1.015+side*.047,0,.009,P.chrome);
+  rod(kettle,.109,.966,0,.109,1.067,0,.009,P.chrome);
+  arrangement(fixed,3.345,.710,.921,.59,true);
+
+  // The sliding leaves are parked at the ends of the ceiling track in the footage.
+  for(const [x,z,angle,w,bottom] of [[1.814,.718,Math.PI/2,.57,.025],[3.443,2.650,0,.543,.933]]) {
+    const parked=group(fixed,x,z,angle);
+    for(const offset of [-.040,0,.040]){
+      const leaf=group(parked,0,offset);
+      const top=2.640;
+      box(leaf,0,(top+bottom)*.5,0,w-.029,top-bottom-.037,.008,P.showerGlass);
+      for(const side of [-1,1]) box(leaf,side*(w/2-.009),(top+bottom)*.5,0,.018,top-bottom,.025,P.hardware);
+      for(const y of [bottom+.015,top-.018]) box(leaf,0,y,0,w,.027,.025,P.hardware);
+    }
+  }
 }
 
 function rod(parent,x1,y1,z1,x2,y2,z2,r,material=P.metal) {
@@ -896,10 +1180,11 @@ function featureWall(parent,interiorTrim,interiorJoinery) {
   box(wall,-2.075,1.30,.056,.128,2.57,.19,P.tvStone,.048);
   box(wall,2.075,1.30,.056,.128,2.57,.19,P.tvStone,.048);
   const sideLeft=cabinet(sideUnits,-2.36,.04,.45,.27,2.56,0,P.cabinet);
-  const sideRight=cabinet(sideUnits,2.92,.37,1.59,.28,2.55,0,P.cabinet);
   sideLeft.userData.fixed=false;
-  sideRight.userData.fixed=false;
-  box(sideUnits,2.66,1.35,.534,.231,.103,.020,P.controlPanel,.005);
+  box(sideUnits,2.92,1.311,.352,1.587,2.609,.274,P.foyerJoinery,.008);
+  for(const x of [2.326,2.722,3.118,3.514])
+    box(sideUnits,x,1.315,.50,.388,2.601,.029,P.foyerJoinery,.004);
+  box(sideUnits,2.66,1.35,.526,.231,.103,.020,P.controlPanel,.005);
   for(const y of [1.32,1.35,1.378])
     for(const x of [2.615,2.66,2.705]) box(sideUnits,x,y,.545,.013,.011,.003,P.metal,.001);
 
@@ -945,7 +1230,7 @@ function featureWall(parent,interiorTrim,interiorJoinery) {
   }
 }
 
-function interiorFinish(parent,floors) {
+function interiorFinish(parent) {
   const bounced=coveMap();
   function strip(x1,z1,x2,z2,led=true) {
     const span=Math.hypot(x2-x1,z2-z1);
@@ -984,9 +1269,15 @@ function interiorFinish(parent,floors) {
   ceilingTrack(6.27,7.28,.53,Math.PI/2);
   tray(6.06,2.01,9.34,4.05);
   ceilingTrack(7.41,3.05,.50,Math.PI/2);
-  tray(2.00,.31,3.58,2.44);
-  for(const [x,z] of [[.92,1.49],[2.36,.96],[3.35,1.89],[4.34,3.81],[10.69,4.50],[10.83,3.55]]) {
+  for(const [x,z,w,d] of [[2.762,.356,1.54,.020],[2.762,2.422,1.54,.020],[2.008,1.39,.020,2.08],[3.531,1.39,.020,2.08]])
+    box(parent,x,2.735,z,w,.010,d,P.glow,.004);
+  cylinder(parent,2.727,2.714,1.356,.043,.045,.019,P.trim);
+  cylinder(parent,2.727,2.703,1.356,.026,.028,.008,P.ivory);
+  box(parent,4.641,2.734,2.919,.369,.011,.079,P.ceiling,.006);
+  for(const x of [4.502,4.550,4.601,4.651,4.700,4.749,4.793]) box(parent,x,2.725,2.919,.012,.009,.048,P.hardware,.002);
+  for(const [x,z] of [[.92,.98],[.93,2.57],[2.36,.96],[3.35,1.89],[4.99,3.72],[5.02,2.29],[10.69,4.50],[10.83,3.55],[4.02,4.99],[5.68,4.94],[7.08,4.94]])
     cylinder(parent,x,2.732,z,.052,.052,.019,P.glow);
+  for(const [x,z] of [[.92,1.49],[2.36,.96],[3.35,1.89],[4.99,3.57],[10.69,4.50],[10.83,3.55]]) {
     const lamp=new T.PointLight('#ffe0b6',4.3,3.0);
     lamp.position.set(x,2.63,z);
     parent.add(lamp);
@@ -1004,18 +1295,29 @@ function interiorFinish(parent,floors) {
     const count=Math.ceil((end-start)/.055);
     for(let i=0;i<count;i++) box(g,0,start+i*.055,0,w,.047,.014,P.curtain,.006);
   }
-  horizontalBlind(3.706,1.18,Math.PI/2,.72,1.48,2.30);
-  horizontalBlind(4.90,1.80,0,.62,1.49,2.27);
-  horizontalBlind(10.51,3.00,0,.63,1.49,2.29);
+  horizontalBlind(3.687,1.18,Math.PI/2,.783,1.027,2.315);
+  horizontalBlind(4.90,1.795,0,.62,1.421,2.29);
+  horizontalBlind(10.51,2.995,0,.63,1.376,2.31);
   horizontalBlind(6.43,9.51,0,2.12,.905,2.365);
 
-  const backsplash=floors.tile.clone();
-  backsplash.map=floors.tile.map.clone();
-  backsplash.map.repeat.set(1,1);
-  backsplash.map.needsUpdate=true;
-  for(const [x,z,w,d] of [[3.911,3.05,.022,2.33],[5.587,3.02,.022,2.33],
-    [9.809,3.52,.022,.96],[11.492,4.17,.022,2.31]]) {
-    box(parent,x,1.34,z,w,2.61,d,backsplash);
+  for(const [x,z,w,d] of [[3.914,3.05,.018,2.50],[5.591,3.05,.018,2.50],[9.812,3.70,.018,1.27],[11.490,4.216,.018,2.47]]) {
+    const axes=d>w;
+    const length=axes?d:w;
+    for(const offset of [-length/4,length/4]){
+      box(parent,x+(axes?0:offset),1.344,z+(axes?offset:0),axes?w:length*.5-.004,2.67,axes?length*.5-.004:d,P.bathTile,.002);
+    }
+  }
+  for(const [z,left,right,windowLeft,windowRight,sill,top] of [[1.812,3.913,5.591,4.55,5.24,1.34,2.31],[3.001,9.816,11.493,10.15,10.84,1.30,2.35]]){
+    box(parent,(left+windowLeft)/2,1.346,z,windowLeft-left,2.681,.022,P.bathTile);
+    box(parent,(right+windowRight)/2,1.346,z,right-windowRight,2.681,.022,P.bathTile);
+    box(parent,(windowLeft+windowRight)/2,sill/2,z,windowRight-windowLeft,sill,.022,P.bathTile);
+    box(parent,(windowLeft+windowRight)/2,(2.70+top)/2,z,windowRight-windowLeft,2.70-top,.022,P.bathTile);
+  }
+  box(parent,4.29,1.341,4.253,.747,2.66,.021,P.bathTile);
+  box(parent,10.69,1.339,5.480,1.733,2.665,.025,P.bathTile);
+  for(const [x,z,w,d] of [[4.785,3.05,1.668,2.49],[10.653,4.21,1.677,2.44]]) {
+    for(const xOffset of [-w/4,w/4]) for(const zOffset of [-d/3,0,d/3])
+      box(parent,x+xOffset,.008,z+zOffset,w/2-.004,.013,d/3-.004,P.bathFloor);
   }
   box(parent,4.899,1.31,7.10,.034,2.58,2.91,P.cabinet,.015);
   box(parent,4.856,1.345,7.11,.047,1.83,2.56,P.wallFabric,.019);
@@ -1058,8 +1360,9 @@ function detailTextures(floors) {
     load(linenNormal,{repeat:[7,6]}),
     load(tvStone,{color:true}),
     load(joineryTexture,{color:true}),
+    load(bathStone,{color:true}),
     ...[...displayArt.keys()].map(asset=>load(asset,{color:true})),
-  ]).then(([floor,marble,normal,roughness,fabric,wallStone,joinery,...artMaps])=>{
+  ]).then(([floor,marble,normal,roughness,fabric,wallStone,joinery,wetStone,...artMaps])=>{
     floors.stone.map=floor;
     floors.stone.roughness=.39;
     floors.stone.needsUpdate=true;
@@ -1068,6 +1371,10 @@ function detailTextures(floors) {
     P.stonePanel.roughnessMap=roughness;
     P.stonePanel.normalScale.set(.19,.19);
     P.stonePanel.needsUpdate=true;
+    P.bathTile.map=wetStone;
+    P.bathTile.needsUpdate=true;
+    P.bathFloor.map=floor;
+    P.bathFloor.needsUpdate=true;
     P.tvStone.map=wallStone;
     P.tvStone.needsUpdate=true;
     P.cabinet.map=joinery;
@@ -1135,10 +1442,10 @@ export function createApartment(scene) {
 
   const ceilings = group(shell);
   slab(ceilings,outline,height,P.ceiling);
-  interiorFinish(ceilings,floors);
+  interiorFinish(ceilings);
   const furniture=group(scene);
   const builtIns=group(scene);
-  addFurniture(furniture);
+  const bathroomMirrors=addFurniture(furniture);
   const fixed=[];
   furniture.traverse(obj=>{if(obj.userData.fixed) fixed.push(obj);});
   for(const obj of fixed) {
@@ -1160,6 +1467,9 @@ export function createApartment(scene) {
     furniture.visible=showFurniture;
     builtIns.visible=showCabinetry;
     interiorJoinery.visible=interior&&showCabinetry;
+    for(const [id,mirror] of Object.entries(bathroomMirrors)) {
+      mirror.visible=interior&&showCabinetry&&(room===id||(room==='hall'&&id==='suite'));
+    }
     fixtures.forEach(fixture=>fixture.visible=interior);
     bays.forEach(bay=>bay.material=showStructure?P.bay:P.trim);
     selections.forEach(mesh=>mesh.visible=!interior&&mesh.userData.room===room);
@@ -1178,7 +1488,7 @@ export function createApartment(scene) {
         }
       }
       if(!opening) continue;
-      if(kind==='door'){
+      if(kind==='door'||kind==='kitchen-track'){
         opening.visible=interior;
         continue;
       }

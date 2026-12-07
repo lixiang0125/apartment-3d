@@ -552,6 +552,57 @@ def build_cover():
     drape(blanket,"床侧原片针织纹搭毯",.103,1.03,.86,-1.117,.638,.519,knit,edge=-.969)
 
 
+def build_wet_room_details():
+    porcelain=material("MAT_坐便器暖白釉面","dedbd1",.29)
+    seam_grey=material("MAT_缓降座盖暗缝","858078",.55)
+    pot_glaze=material("MAT_奶白色搪瓷锅面","d4d0bd",.27)
+    rim=material("MAT_锅盖金属包边","99978a",.28)
+    rim.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.72
+    grip=material("MAT_灶具黑色把手","322f2c",.45)
+
+    toilet=asset("Bathroom_Toilet")
+    profiles=[
+        (.009,.139,.222,-.284),(.026,.150,.244,-.292),(.090,.152,.251,-.295),
+        (.258,.164,.267,-.300),(.348,.179,.280,-.311),(.377,.180,.281,-.312),
+        (.394,.177,.278,-.313),(.404,.173,.276,-.313),(.419,.172,.274,-.313),
+        (.435,.169,.268,-.313),(.445,.157,.253,-.314),
+    ]
+    sides=44
+    vertices=[]
+    uvs=[]
+    for row,(z,width,depth,center) in enumerate(profiles):
+        for i in range(sides):
+            angle=2*pi*i/sides
+            nx,ny=cos(angle),sin(angle)
+            exponent=.78 if ny<0 else .40
+            x=width*copysign(abs(nx)**exponent,nx)
+            y=center+depth*copysign(abs(ny)**exponent,ny)
+            vertices.append((x,y,z))
+            uvs.append((i/sides,row/(len(profiles)-1)))
+    faces=[]
+    slots=[]
+    for row in range(len(profiles)-1):
+        for i in range(sides):
+            a=row*sides+i
+            b=row*sides+((i+1)%sides)
+            faces.append((a,b,b+sides,a+sides))
+            slots.append(1 if row==6 else 0)
+    cap=(len(profiles)-1)*sides
+    faces.append(tuple(cap+i for i in range(sides)))
+    slots.append(0)
+    mesh(toilet,"SM_一体陶瓷坐便和缓降盖",vertices,faces,uvs,[porcelain,seam_grey],slots)
+    pipe(toilet,"坐盖分体缝",[(-.144,-.237,.444),(-.107,-.231,.447),(.107,-.231,.447),(.144,-.237,.444)],.0027,seam_grey,False)
+    pipe(toilet,"侧置冲洗旋钮",[(.163,-.158,.281),(.179,-.158,.281)],.011,rim,False)
+
+    pot=asset("Kitchen_Lidded_Pot")
+    lathe(pot,"锅身搪瓷",[(.0,.084),(.007,.099),(.018,.118),(.043,.128),(.079,.130),(.099,.126),(.103,.119)],pot_glaze)
+    lathe(pot,"锅沿卷边",[(.099,.125),(.101,.131),(.104,.132),(.107,.130)],rim)
+    lathe(pot,"穹面锅盖",[(.104,.128),(.109,.130),(.116,.125),(.142,.081),(.147,.050),(.149,.021)],pot_glaze)
+    lathe(pot,"锅盖提手",[(.146,.012),(.164,.020),(.174,.025),(.181,.017)],grip)
+    for side in (-1,1):
+        pipe(pot,"搪瓷锅侧耳",[(side*.115,-.037,.074),(side*.161,-.032,.079),(side*.169,0,.080),(side*.161,.032,.079),(side*.115,.037,.074)],.0095,grip,False)
+
+
 def adopt_asset(key, name, triangle_budget=18000):
     if not SUPPLIED:
         return
@@ -585,6 +636,7 @@ build_cover()
 build_tables()
 build_small_bedrooms()
 build_bedroom_details()
+build_wet_room_details()
 adopt_asset("potted_plant_01","Potted_Plant",14000)
 adopt_asset("potted_plant_04","Small_Plant",8000)
 adopt_asset("tea_set_01","Tea_Set",7500)
@@ -616,6 +668,7 @@ for name, xy in {
     "Secondary_Animal_Ottoman":(4.1,-3.7), "Study_Throw":(6.1,-1), "Secondary_Daybed_Throw":(7.4,-1),
     "Bedroom_Jacket":(6.0,1.3), "Bedroom_Hanging_Bag":(6.8,1.3), "Secondary_Ukulele":(7.6,1.3),
     "Primary_Bay_Throw":(7.9,-2.3),
+    "Bathroom_Toilet":(6.3,2.7), "Kitchen_Lidded_Pot":(7.3,2.7),
 }.items():
     item=bpy.data.objects.get(name)
     if item:

@@ -4,7 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import landscape from './media/view-from-video.jpg';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createApartment } from './model.js';
-import { center, inside, outline, roomById, viewpoints, bedroomThresholds } from './plan.js';
+import { center, inside, outline, roomById, viewpoints, cameraApproaches } from './plan.js';
 
 export function startViewer({element, onPick, onMeasure, onFrame}) {
   const renderer = new T.WebGLRenderer({antialias:true,alpha:false});
@@ -239,12 +239,13 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     panorama.position.y=next.room==='primary'||next.room==='bed'?3.12:4.28;
     floorReflection.visible=indoors&&['living','dining','balcony'].includes(next.room);
     const bedroom=indoors&&roomById[next.room]?.floor==='bedroom';
+    const warmInterior=indoors&&['entry','kitchen','hall','bath','suite'].includes(next.room);
     const warmPhoto=indoors&&next.compareAspect&&next.room==='living'&&(!next.shot||next.shot==='forward');
-    renderer.toneMappingExposure=bedroom?.85:warmPhoto?.86:1.05;
-    ambient.color.set(bedroom?'#e5e9ec':warmPhoto?'#ffe1c0':'#f5f3ed');
-    ambient.intensity=bedroom?.86:warmPhoto?1.08:indoors?1.24:1.35;
-    sun.intensity=bedroom?.81:warmPhoto?.96:indoors?1.22:2.1;
-    scene.environmentIntensity=bedroom?.34:warmPhoto?.38:indoors?.46:.49;
+    renderer.toneMappingExposure=bedroom?.85:warmInterior?.82:warmPhoto?.86:1.05;
+    ambient.color.set(bedroom?'#e5e9ec':warmInterior?'#f9e8d6':warmPhoto?'#ffe1c0':'#f5f3ed');
+    ambient.intensity=bedroom?.86:warmInterior?1.00:warmPhoto?1.08:indoors?1.24:1.35;
+    sun.intensity=bedroom?.81:warmInterior?.86:warmPhoto?.96:indoors?1.22:2.1;
+    scene.environmentIntensity=bedroom?.34:warmInterior?.39:warmPhoto?.38:indoors?.46:.49;
     renderer.shadowMap.needsUpdate=true;
     invalidate();
   }
@@ -290,7 +291,8 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     const camera=interior.position;
     const shapes=[currentRoom.shape];
     if(currentRoom.id==='living') shapes.push(roomById.dining.shape);
-    const approach=bedroomThresholds[currentRoom.id];
+    if(currentRoom.id==='hall') shapes.push(roomById.dining.shape);
+    const approach=cameraApproaches[currentRoom.id];
     if(approach) shapes.push(approach);
     const valid=(x,z)=>[[x-.17,z],[x+.17,z],[x,z-.17],[x,z+.17]]
       .every(point=>shapes.some(shape=>inside(point,shape)));
