@@ -235,6 +235,7 @@ def build_sofa():
     body=asset("Living_Sofa")
     woven=photo_surface("MAT_实拍沙发暖米灰织物","sofa-woven-from-photo.jpg",.86,True,repeat=(3,2))
     throw=photo_surface("MAT_实拍沙发搭毯横纹","sofa-throw-from-photo.jpg",.92,True,repeat=(2.8,3))
+    base_trim=material("MAT_沙发底缘哑光茶褐木线","816d59",.61)
     near=[(-1.435,.316),(-1.455,-.25),(-1.363,-.442),(-1.212,-.512),(-.947,-.487),
           (-.768,-.43),(-.533,-.343),(-.512,.288),(-.727,.408),(-1.17,.402)]
     middle=[(-.505,.297),(-.51,-.317),(-.43,-.379),(-.179,-.415),(.038,-.428),(.084,.293),
@@ -243,8 +244,8 @@ def build_sofa():
          (1.219,-.516),(1.321,-.252),(1.337,.19),(1.276,.363),(1.083,.422),(.52,.427)]
     for label,hull,peak in [("餐厅侧宽沙发段",near,.397),("中央窄软包托盘段",middle,.436),
                             ("窗侧弧形宽沙发段",bay,.374)]:
-        upholstered_outline(body,"SM_"+label+"内缩木脚线",hull,[(.019,.957),(.043,.994),(.072,.963),(.082,.924)],wood_rim)
-        shell=upholstered_outline(body,"SM_"+label+"落地软包",hull,[(.073,.959),(.116,1),
+        upholstered_outline(body,"SM_"+label+"内缩木脚线",hull,[(.014,.944),(.026,.962),(.049,.96),(.056,.935)],base_trim)
+        shell=upholstered_outline(body,"SM_"+label+"落地软包",hull,[(.045,.974),(.095,1),
             (peak-.072,1),(peak-.021,.989),(peak,.935)],woven)
         if hull is near:
             shell.name="SM_餐厅侧宽沙发段落地软包及一体扶手"

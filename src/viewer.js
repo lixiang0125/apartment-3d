@@ -293,18 +293,18 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     const wallPhoto=indoors&&next.compareAspect&&next.room==='living'&&next.shot==='wall';
     renderer.toneMappingExposure=bedroom?.73:warmInterior?.82:1.05;
     ambient.color.set(bedroom?'#f4e6d4':warmInterior?'#f9e8d6':'#f5f3ed');
-    ambient.groundColor.set(warmLiving?'#c28d68':'#8a8073');
+    ambient.groundColor.set(warmLiving?'#c48c65':'#8a8073');
     ambient.intensity=bedroom?.77:warmInterior?1.00:indoors?1.24:1.35;
     sun.intensity=bedroom?.93:warmInterior?.86:indoors?1.22:2.1;
     scene.environmentIntensity=bedroom?.36:warmInterior?.39:indoors?.46:.49;
     fill.intensity=.61;
     if(warmLiving) {
       renderer.toneMappingExposure=.72;
-      ambient.color.set('#ffc38a');
-      ambient.intensity=.77;
+      ambient.color.set('#ffbb86');
+      ambient.intensity=.79;
       sun.intensity=.47;
       fill.intensity=.22;
-      scene.environmentIntensity=.27;
+      scene.environmentIntensity=.24;
     }
     if(indoors&&next.room==='living'&&next.shot==='reverse') {
       renderer.toneMappingExposure=.87;

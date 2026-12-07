@@ -769,12 +769,14 @@ for number, data in enumerate(PLAN["walls"], start=1):
             leaf = add_object(architecture, "门扇", box_mesh("门扇", length - .07, leaf_height, .038, leaf_mat), pivot)
             leaf.location = (-data["hinge"] * (length - .07) / 2, 0, leaf_height / 2)
 
+camera_room_ids = {room_id: index for index, room_id in enumerate(PLAN["viewpoints"], start=1)}
 for room_id, shots in PLAN["viewpoints"].items():
     for shot in shots:
         camera = bpy.data.cameras.new(room_names[room_id] + " · " + shot["label"])
         camera.sensor_fit = "VERTICAL"
         camera.angle_y = (shot.get("sourceFov") or shot.get("fov") or 61) * pi / 180
         obj = add_object(cameras, camera.name, camera)
+        obj["roomPreviewIndex"] = camera_room_ids[room_id]
         x, z = shot["eye"]
         obj.location = (x, -z, shot.get("eyeHeight", 1.59))
         x, z = shot["look"]
@@ -821,6 +823,18 @@ scene.view_settings.exposure = -.62
 
 bpy.context.view_layer.update()
 runpy.run_path(str(ROOT / "blender" / "export-apartment.py"))["export_apartment"]()
+for preview in (obj for obj in scene.objects if obj.get("roomPreview")):
+    # Keep projections for adjacent rooms from overlapping in the Blender camera render.
+    room_id = preview["roomPreview"]
+    driver = preview.driver_add("hide_render").driver
+    active_room = driver.variables.new()
+    active_room.name = "active_room"
+    active_room.type = "SINGLE_PROP"
+    active_room.targets[0].id_type = "SCENE"
+    active_room.targets[0].id = scene
+    active_room.targets[0].data_path = 'camera["roomPreviewIndex"]'
+    driver.expression = f"active_room != {camera_room_ids[room_id]}"
+    preview.hide_set(room_id != "living")
 for variant in (obj for obj in scene.objects if obj.get("onlyForShot")):
     for obj in (variant, *variant.children_recursive):
         obj.hide_render = True

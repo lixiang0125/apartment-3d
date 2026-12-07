@@ -281,6 +281,7 @@
   "balconyCeiling": {"color":"#c1baa6","roughness":0.85,"emission":0.075},
   "balconyGlassStamp": {"color":"#444c48","image":"balcony-glass-mark-from-video.png","imageAlpha":true,"roughness":0.55},
   "balconySunnyView": {"color":"#ffffff","image":"balcony-sunny-view-from-video.jpg","unlit":true},
+  "livingSouthView": {"color":"#ffffff","image":"living-south-view-from-footage.jpg","unlit":true},
   "bathJoinery": {
     "color": "#a49078",
     "roughness": 0.36,
@@ -353,7 +354,8 @@
     "washOpacity": 0.52,
     "twoSided": true
   },
-  "Cove wash living": {"color":"#ffe4cc","roughness":0.83,"emission":1.95,"washOpacity":0.95,"twoSided":true},
+  "Cove wash living": {"color":"#ffc695","roughness":0.83,"emission":1.44,"washOpacity":0.95,"twoSided":true},
+  "Cove wash media wall": {"color":"#ffe5ce","roughness":0.83,"emission":1.58,"washOpacity":0.95,"twoSided":true},
   "Cove wash bedroom": {
     "color": "#ffc18d",
     "roughness": 0.8,
@@ -610,12 +612,12 @@
       {"position":[-0.31,1.891,0],"light":{"color":"#ffe1aa","power":0.87,"range":1.94}},
       {"position":[0.17,1.891,0],"light":{"color":"#ffe1aa","power":0.87,"range":1.94}}
     ]},
-    {"name":"餐厅向客厅延伸的窄条回风口","layer":"interior","position":[3.506,2.539,4.041],"children":[
-      {"position":[0.07,0.103,0],"shape":["box",0.423,0.19,2.89,0.011],"material":"ceiling"},
-      {"position":[0,-0.005,0],"shape":["box",0.182,0.012,2.81,0.007],"material":"hardware"},
-      {"position":[-0.043,-0.014,0],"shape":["box",0.006,0.004,2.779,0.001],"material":"trim"},
-      {"position":[0,-0.014,0],"shape":["box",0.006,0.004,2.779,0.001],"material":"trim"},
-      {"position":[0.043,-0.014,0],"shape":["box",0.006,0.004,2.779,0.001],"material":"trim"}
+    {"name":"餐厅嵌入式窄条回风口","layer":"interior","position":[3.506,2.581,3.85],"children":[
+      {"position":[0.07,0.083,0],"shape":["box",0.423,0.165,2.44,0.011],"material":"livingCoveLip"},
+      {"position":[0,-0.005,0],"shape":["box",0.182,0.012,2.36,0.007],"material":"hardware"},
+      {"position":[-0.043,-0.014,0],"shape":["box",0.006,0.004,2.329,0.001],"material":"trim"},
+      {"position":[0,-0.014,0],"shape":["box",0.006,0.004,2.329,0.001],"material":"trim"},
+      {"position":[0.043,-0.014,0],"shape":["box",0.006,0.004,2.329,0.001],"material":"trim"}
     ]},
     {"name":"客厅侧透入餐厅的柔和日光","layer":"interior","position":[1.98,1.93,5.71],"areaLight":{
       "size":[2.41,1.26],"color":"#d5e8f3","aim":[2.48,0.73,3.11],"watts":95,"intensity":0.87,"webShadow":[5.2,51,5.3]
@@ -1562,6 +1564,8 @@
     ]},
     {"name":"阳台晴天实拍山景","room":"balcony","roomPreview":"balcony","position":[7.02,7.164,28.8],
       "rotation":[0,1,0,0],"shape":["plane",42.08,11.67],"material":"balconySunnyView","noShadow":true},
+    {"name":"客厅远眺的连续山脊","room":"living","roomPreview":"living","position":[6.69,3.663,18.7],
+      "rotation":[0,1,0,0],"shape":["plane",17.52,4.85],"material":"livingSouthView","noShadow":true},
     {"name":"封窗过滤的冷色漫射日光","room":"balcony","position":[2.6,1.58,10.393],"areaLight":{
       "size":[4.01,1.19],"color":"#d5edf8","aim":[2.58,0.34,8.64],"watts":165,"intensity":1.17
     }},
@@ -1630,8 +1634,11 @@
     {"name":"客厅阳台侧透窗主光","room":"living","position":[2.72,1.86,9.53],"areaLight":{
       "size":[3.31,1.38],"color":"#d7e8ed","aim":[3.09,0.83,6.02],"watts":147,"intensity":1.48,"webShadow":[10.0,52,7.5]
     }},
-    {"name":"沙发墙上方暖灯槽反射光","room":"living","position":[4.32,2.61,7.16],"areaLight":{
-      "size":[3.69,0.23],"color":"#ffc390","aim":[3.89,2.746,7.16],"watts":28,"intensity":2.4
+    {"name":"沙发墙侧灯槽抬头暖光","room":"living","position":[3.407,2.655,6.92],"areaLight":{
+      "size":[3.81,0.13],"color":"#ffc390","aim":[3.01,2.745,6.92],"watts":30,"intensity":2.8
+    }},
+    {"name":"窗前吊顶的短边暖光","room":"living","position":[1.95,2.655,8.77],"areaLight":{
+      "size":[2.62,0.14],"color":"#ffc295","aim":[1.95,2.745,8.37],"watts":14,"intensity":1.65
     }},
     {"name":"沙发墙柔和暖色洗墙光","room":"living","position":[4.45,2.50,7.13],"areaLight":{
       "size":[0.21,2.9],"color":"#ffce9e","aim":[4.823,0.95,7.11],"watts":31,"intensity":2.2
@@ -1679,8 +1686,15 @@
       {"name":"壁灯乳白暖光灯罩","position":[1.375,1.486,0.105],"shape":["box",0.055,0.564,0.058,0.026],"material":"tvSconceOpal"},
       {"name":"壁灯下端半圆收口","position":[1.375,1.219,0.107],"shape":["box",0.056,0.042,0.057,0.019],"material":"tvSconceBronze"}
     ]},
-    {"name":"贯通客餐厅的圆角跌级吊顶","position":[0,2.553,0],"ceilingOpening":[3.58,4.386,4.935,5.505],"shape":["soffit-ring",[[0.099,2.736],[3.67,2.736],[3.67,4.3],[4.9,4.3],[4.9,8.893],[0.099,8.893]],[[0.588,2.867],[3.421,2.867],[3.421,4.552],[4.642,4.552],[4.642,8.768],[0.588,8.768]],0.328,0.162],"material":"livingCoveLip"},
-    {"name":"暖白光沿内沿渐变","position":[0,2.738,0],"shape":["cove-wash",[[0.557,2.766],[3.452,2.766],[3.452,4.521],[4.673,4.521],[4.673,8.799],[0.557,8.799]],[[1.03,3.24],[2.98,3.24],[2.98,4.995],[4.20,4.995],[4.20,8.326],[1.03,8.326]],0.328],"material":"Cove wash living","noShadow":true},
+    {"name":"贯通客餐厅的圆角跌级吊顶","position":[0,2.553,0],"ceilingOpening":[3.58,4.386,4.935,5.505],"shape":["soffit-ring",[[0.099,2.736],[3.67,2.736],[3.67,4.3],[4.9,4.3],[4.9,8.893],[0.099,8.893]],[[0.588,2.867],[3.365,2.867],[3.365,4.552],[3.395,4.552],[3.395,8.768],[0.588,8.768]],0.328,0.162],"material":"livingCoveLip"},
+    {"name":"客厅暖琥珀色灯槽渐变","room":"living","hideForShot":"wall","position":[0,2.738,0],"shape":["cove-wash",[[0.557,2.835],[3.397,2.835],[3.397,8.799],[0.557,8.799]],[[1.03,3.24],[2.95,3.24],[2.95,8.326],[1.03,8.326]],0.32],"material":"Cove wash living","noShadow":true},
+    {"name":"电视墙实拍机位的中性暖白灯槽渐变","room":"living","onlyForShot":"wall","position":[0,2.738,0],"shape":["cove-wash",[[0.557,2.835],[3.397,2.835],[3.397,8.799],[0.557,8.799]],[[1.03,3.24],[2.95,3.24],[2.95,8.326],[1.03,8.326]],0.32],"material":"Cove wash media wall","noShadow":true},
+    {"name":"起居区吊顶内侧三道线性风槽","room":"living","position":[3.365,2.616,6.665],"children":[
+      {"name":"连续暖黑色风槽暗腔","position":[-0.006,0,0],"shape":["box",0.022,0.116,3.89,0.003],"material":"hardware"},
+      {"name":"第一道内缩烤漆格栅","position":[-0.021,0.033,0],"shape":["box",0.009,0.005,3.86,0.001],"material":"track"},
+      {"name":"第二道内缩烤漆格栅","position":[-0.021,0,0],"shape":["box",0.009,0.005,3.86,0.001],"material":"track"},
+      {"name":"第三道内缩烤漆格栅","position":[-0.021,-0.033,0],"shape":["box",0.009,0.005,3.86,0.001],"material":"track"}
+    ]},
     {"name":"电视墙灯槽上反射面光源","room":"living","position":[0.578,2.663,5.814],"areaLight":{"size":[0.15,5.02],"color":"#ffe6ce","aim":[0.92,2.744,5.814],"watts":41,"intensity":3.1}},
     {"name":"竖壁灯暖色洗石纹","room":"living","layer":"interior-fixed","position":[0.279,1.484,5.075],"areaLight":{"size":[0.069,0.554],"color":"#ffe8bd","aim":[0.168,1.503,5.061],"watts":4.1,"intensity":1.85}},
     {"name":"矮柜内藏书槽灯光","room":"living","layer":"interior-fixed","position":[0.352,0.331,6.669],"areaLight":{"size":[0.046,2.15],"color":"#ffe6c1","aim":[0.135,0.16,6.669],"watts":13,"intensity":4.4}},
@@ -1699,51 +1713,54 @@
       {"name":"内缩圆形灯片","position":[0,-0.004,0],"shape":["cylinder",0.027,0.022,0.006],"material":"tvRecessedLight"}
     ]},
     {"name":"石墙上方筒灯洗墙 3","room":"living","position":[0.36,2.524,5.074],"areaLight":{"size":[0.12,0.09],"disk":true,"color":"#fff2df","aim":[0.184,1.59,5.074],"watts":2.1,"intensity":1.4}},
-    {"name":"背景墙前的长线性磁吸轨道","position":[1.166,2.727,5.789],"rotation":[0,0.70711,0,0.70711],"children":[
-      {"name":"嵌入式细黑轨道","position":[0,0,0],"shape":["box",5.05,0.027,0.018,0.002],"material":"track"},
-      {"name":"轨道微型灯珠","position":[-1.69,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[-1.655,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[-1.62,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[-1.585,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[-1.55,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[-1.515,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[-1.48,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[-1.445,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[-1.41,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[0.04,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[0.075,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[0.11,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[0.145,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[0.18,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[0.215,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[0.25,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[0.285,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[0.32,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[1.23,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[1.265,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[1.3,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[1.335,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[1.37,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[1.405,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[1.44,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[1.475,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[1.51,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[2.12,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[2.155,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[2.19,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[2.225,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[2.26,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[2.295,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[2.33,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[2.365,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
-      {"name":"轨道微型灯珠","position":[2.4,-0.016,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"}
+    {"name":"背景墙前的长线性磁吸轨道","position":[1.045,2.736,5.789],"rotation":[0,0.70711,0,0.70711],"children":[
+      {"name":"嵌入式细黑轨道","position":[0,0,0],"shape":["box",5.05,0.014,0.016,0.001],"material":"track"},
+      {"name":"轨道微型灯珠","position":[-1.69,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[-1.655,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[-1.62,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[-1.585,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[-1.55,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[-1.515,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[-1.48,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[-1.445,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[-1.41,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[0.04,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[0.075,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[0.11,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[0.145,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[0.18,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[0.215,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[0.25,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[0.285,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[0.32,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[1.23,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[1.265,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[1.3,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[1.335,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[1.37,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[1.405,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[1.44,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[1.475,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[1.51,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[2.12,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[2.155,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[2.19,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[2.225,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[2.26,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[2.295,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[2.33,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[2.365,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
+      {"name":"轨道微型灯珠","position":[2.4,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"}
     ]},
-    {"position":[4.4,0,6.62],"rotation":[0,0.70711,0,0.70711],"children":[
-      {"position":[0,2.727,0],"shape":["box",3.21,0.026,0.033,0],"material":"track"},
-      {"position":[-0.963,2.711,0],"shape":["box",0.064,0.009,0.013,0],"material":"glow"},
-      {"position":[-0.7062,2.711,0],"shape":["box",0.064,0.009,0.013,0],"material":"glow"},
-      {"position":[0.7383,2.711,0],"shape":["box",0.064,0.009,0.013,0],"material":"glow"},
-      {"position":[0.9951,2.711,0],"shape":["box",0.064,0.009,0.013,0],"material":"glow"}
+    {"name":"沙发墙侧吊顶内嵌磁吸轨","room":"living","position":[2.86,2.736,6.615],"rotation":[0,0.70711,0,0.70711],"children":[
+      {"name":"平顶细黑灯轨","position":[0,0,0],"shape":["box",3.07,0.014,0.016,0.001],"material":"track"},
+      {"name":"短组暖白灯珠","position":[0.58,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"短组暖白灯珠","position":[0.544,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"短组暖白灯珠","position":[0.508,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"短组暖白灯珠","position":[0.472,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"短组暖白灯珠","position":[0.436,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"短组暖白灯珠","position":[0.4,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"短组暖白灯珠","position":[0.364,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"}
     ]},
     {"name":"双三孔嵌入式射灯面板","position":[2.077,2.728,7.07],"rotation":[0,0.70711,0,0.70711],"children":[
       {"name":"拉丝银色低凸面框","position":[0,0,0],"shape":["box",0.387,0.029,0.112,0.004],"material":"metal"},
