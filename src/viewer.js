@@ -4,8 +4,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import landscape from './media/view-from-video.jpg';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createInteriorOutput } from './interior-output.js';
 import { createApartment } from './model.js';
 import { balconySun, center, inside, livingWindowSun, outline, roomById, rooms, viewpoints } from './plan.js';
 import { walkStep } from './navigation.js';
@@ -150,15 +150,13 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   const sceneColor=new T.WebGLRenderTarget(1,1,{
     type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),samples:2,
   });
-  const shadedColor=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false});
   const contactShadows=new GTAOPass(scene,interior,1,1,undefined,{
     radius:.28,thickness:.36,distanceExponent:1.5,samples:12,
   },{radius:3});
   // Use the opaque scene's depth so glass, translucent shades and reflections stay clear.
   contactShadows.setGBuffer(sceneColor.depthTexture);
-  contactShadows.blendIntensity=.72;
-  const output=new OutputPass();
-  output.renderToScreen=true;
+  contactShadows.output=GTAOPass.OUTPUT.Off;
+  const output=createInteriorOutput(contactShadows.gtaoMap,.72);
   const renderSize=new T.Vector2();
   const controls=new OrbitControls(exterior,element);
   controls.enableDamping=true;
@@ -211,6 +209,23 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     previousFov=interior.fov;
   }
 
+  function sizeInteriorTargets() {
+    renderer.getDrawingBufferSize(renderSize);
+    if(!supportsContactShadows) return;
+    const pixelRatio=renderer.getPixelRatio();
+    const scale=moving?Math.min(1,1/pixelRatio):1;
+    const width=Math.max(1,Math.floor(renderSize.x*scale));
+    const height=Math.max(1,Math.floor(renderSize.y*scale));
+    const samples=moving?0:2;
+    if(sceneColor.samples!==samples&&sceneColor.width===width&&sceneColor.height===height) sceneColor.dispose();
+    sceneColor.samples=samples;
+    sceneColor.setSize(width,height);
+    const aoScale=moving?.31:.67;
+    contactShadows.setSize(Math.ceil(width*aoScale),Math.ceil(height*aoScale));
+    output.uniforms.sourceTexel.value.set(1/width,1/height);
+    output.uniforms.recoverEdges.value=moving&&scale<1;
+  }
+
   function size() {
     const {clientWidth:w,clientHeight:h}=element;
     if(!w || !h) return;
@@ -218,15 +233,10 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     const referenceAspect=state?.compareAspect;
     const canvasWidth=referenceAspect?Math.min(w,Math.round(h*referenceAspect)):w;
     const canvasHeight=referenceAspect?Math.min(h,Math.round(w/referenceAspect)):h;
-    const movingPixelRatio=state?.room==='primary'?.54:.62;
-    const pixelRatio=Math.min(window.devicePixelRatio,moving?movingPixelRatio:1.7);
+    const pixelRatio=Math.min(window.devicePixelRatio,1.7);
     if(renderer.getPixelRatio()!==pixelRatio) renderer.setPixelRatio(pixelRatio);
     renderer.setSize(canvasWidth,canvasHeight,false);
-    renderer.getDrawingBufferSize(renderSize);
-    sceneColor.setSize(renderSize.x,renderSize.y);
-    shadedColor.setSize(renderSize.x,renderSize.y);
-    const aoScale=moving?.50:.67;
-    contactShadows.setSize(Math.ceil(renderSize.x*aoScale),Math.ceil(renderSize.y*aoScale));
+    sizeInteriorTargets();
     renderer.domElement.style.width=canvasWidth+'px';
     renderer.domElement.style.height=canvasHeight+'px';
     const vertical=Math.max(7.18,7.70/aspect);
@@ -599,17 +609,16 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       if(moving) movingFrames=0;
       floorReflection.material.uniforms.reuseReflection.value=Number(moving);
       renderer.transmissionResolutionScale=moving?.5:1;
-      sceneColor.samples=moving?0:2;
-      sceneColor.dispose();
-      size();
+      sizeInteriorTargets();
+      invalidate();
     }
     if(!dirty) return;
     model.setCameraView(moving?interior:undefined,movingFrames,!renderer.shadowMap.needsUpdate);
     if(indoors&&supportsContactShadows) {
       renderer.setRenderTarget(sceneColor);
       renderer.render(scene,interior);
-      contactShadows.render(renderer,shadedColor,sceneColor);
-      output.render(renderer,null,shadedColor);
+      contactShadows.render(renderer);
+      output.render(renderer,null,sceneColor);
     } else {
       renderer.render(scene,activeCamera);
     }
