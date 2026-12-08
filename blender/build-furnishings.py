@@ -1,7 +1,7 @@
 """Make the video-matched furnishings as editable Blender meshes and a glTF kit."""
 import bpy
 import numpy as np
-from math import cos, pi, sin, copysign
+from math import cos, exp, pi, sin, copysign
 from pathlib import Path
 import sys
 from mathutils import Vector
@@ -2382,48 +2382,6 @@ def build_bedroom_details():
             pipe(ukulele,"调音旋钮",[(side*.028,.001,z),(side*.045,.001,z)],.0043,bronze,False)
     ukulele.rotation_euler.x=-.19
 
-    throw=asset("Primary_Bay_Throw")
-    bay_throw=photo_surface("MAT_主卧窗榻实拍葡萄红披毯","primary-bay-throw.jpg",.87,True)
-    drape(throw,"主卧坐榻葡萄红披毯",.016,.61,.33,-.61,.635,.565,bay_throw,edge=-.35,fringe=False,wave_scale=.53)
-    seat=asset("Primary_Bay_Seat")
-    seat_cloth=photo_surface("MAT_主卧窗榻实拍米灰坐垫","primary-bench-fabric.jpg",.87,True,repeat=(4,1))
-    seat_cols,seat_rows=46,14
-    vertices=[]
-    uv=[]
-    for row in range(seat_rows+1):
-        v=row/seat_rows
-        for col in range(seat_cols+1):
-            u=col/seat_cols
-            x=(u-.5)*3.175
-            y=(v-.5)*.728
-            tuck=max(abs(u-.5)*2,abs(v-.5)*2)**12*.028
-            hollow=.008*cos(x*pi/.97)**2 * cos(v*pi-pi/2)**4
-            vertices.append((x,y,.597-tuck-hollow))
-            uv.append((u,v))
-    faces=[]
-    for row in range(seat_rows):
-        for col in range(seat_cols):
-            i=row*(seat_cols+1)+col
-            faces.append((i,i+1,i+seat_cols+2,i+seat_cols+1))
-    stride=seat_cols+1
-    rim=[*range(stride),*(row*stride+seat_cols for row in range(1,seat_rows+1)),
-         *(seat_rows*stride+col for col in range(seat_cols-1,-1,-1)),
-         *(row*stride for row in range(seat_rows-1,0,-1))]
-    underside=len(vertices)
-    for i in rim:
-        x,y,_=vertices[i]
-        vertices.append((x*.993,y*.973,.483))
-        u,v=uv[i]
-        uv.append((u*.97+.015,v*.97+.015))
-    for edge,i in enumerate(rim):
-        following=(edge+1)%len(rim)
-        faces.append((rim[following],i,underside+edge,underside+following))
-    faces.append(tuple(reversed(range(underside,len(vertices)))))
-    mesh(seat,"SM_窗榻软垫压痕",vertices,faces,uv,seat_cloth)
-    rounded_block(seat,"窗下长软包靠背",(0,-.329,.646),(3.154,.119,.145),.05,seat_cloth)
-    for x in (-1.525,1.525):
-        rounded_block(seat,"窗榻两端软包",(x,-.125,.633),(.128,.386,.126),.052,seat_cloth)
-
     lamp=asset("Primary_Mushroom_Lamp")
     base=material("MAT_主卧台灯暖灰陶瓷","a79b83",.43)
     matte=material("MAT_主卧台灯乳白磨砂罩","f5e9cc",.47)
@@ -2434,14 +2392,6 @@ def build_bedroom_details():
           (.153,.048),(.197,.047),(.209,.063)],base,sides=32)
     lathe(lamp,"蘑菇灯磨砂伞罩",[(.181,.09),(.189,.135),(.202,.149),(.235,.143),
           (.275,.118),(.305,.079),(.32,.037),(.323,.005)],matte,sides=36)
-    bay=asset("Primary_Bay_Pillows")
-    geometric=photo_surface("MAT_主卧坐榻实拍曲线靠垫","primary-bay-pillow.jpg",.86,True)
-    for i,(x,y,z,width,height,mat) in enumerate([
-        (-1.29,-.105,.732,.385,.306,linen_wrap),(-.905,-.018,.718,.328,.289,geometric),
-        (1.07,-.124,.728,.381,.314,linen_wrap),(1.31,-.032,.708,.35,.276,off_white),
-    ]):
-        plush(bay,"窗榻方靠枕",(x,y,z),(width,.137,height),mat,.27,i*2,
-              tilts=(-.16,(i%3-1)*.16,-.077),piping=True,front_uv=True,segments=(16,24))
 
 
 def build_primary_display():
@@ -2758,7 +2708,7 @@ def primary_side_drape(parent,name,mat,rows,columns,knit=False):
     return mesh(parent,"SM_"+name,vertices,faces,uv,mat)
 
 
-def settle_primary_knit(knit,underlay,rows,columns):
+def settle_primary_drape(knit,underlay,rows,columns):
     colliders=bpy.data.collections.new("主卧搭毯试算碰撞面")
     scene.collection.children.link(colliders)
     colliders.objects.link(underlay)
@@ -2769,14 +2719,14 @@ def settle_primary_knit(knit,underlay,rows,columns):
     colliders.objects.link(floor)
     floor.modifiers.new("地毯接触面","COLLISION")
     floor.collision.thickness_outer=.0025
-    anchor=knit.vertex_groups.new(name="针织毯床面与定型垂边")
+    anchor=knit.vertex_groups.new(name="毯面锚定与定型垂边")
     for row in range(rows+1):
         amount=float(np.clip((.986-row/rows)/.12,0,1))
         if amount:
             anchor.add(list(range(row*(columns+1),(row+1)*(columns+1))),amount,"REPLACE")
     for col in (0,5,11,18,23,columns):
         anchor.add([rows*(columns+1)+col],.27,"REPLACE")
-    cloth=knit.modifiers.new("针织毯末段自重垂坠","CLOTH")
+    cloth=knit.modifiers.new("搭毯末段自重垂坠","CLOTH")
     cloth.settings.vertex_group_mass=anchor.name
     cloth.settings.mass=.26
     cloth.settings.tension_stiffness=26
@@ -2807,11 +2757,125 @@ def settle_primary_knit(knit,underlay,rows,columns):
     scene.frame_set(1)
 
 
+def build_primary_bench():
+    seat=asset("Primary_Bay_Seat")
+    cloth=photo_surface("MAT_主卧坐榻连续米灰坐垫","primary-bench-fabric.jpg",.88,True,repeat=(5.3,1.9))
+    rows,columns=24,66
+    points,uv,faces=[],[],[]
+    tufts=[(-1.31,.120),(-.93,.111),(-.57,.159),(.22,.127),(.68,.109),(1.09,.132)]
+    for row in range(rows+1):
+        v=row/rows
+        for col in range(columns+1):
+            u=col/columns
+            x=(u-.5)*3.178*(1-.010*abs(2*v-1)**19)
+            y=(v-.5)*.814*(1-.031*abs(2*u-1)**16)
+            rim=max(abs(2*u-1)**60,abs(2*v-1)**11)
+            pinch=sum(.010*exp(-((x-a)/.035)**2-((y-b)/.043)**2) for a,b in tufts)
+            points.append((x,y,.621-.035*rim-pinch+.0013*sin(13*x+9*y)))
+            uv.append((u,v))
+            if row and col:
+                i=len(points)-1
+                faces.append((i-columns-2,i-columns-1,i,i-1))
+    stride=columns+1
+    rim=[*range(stride),*(row*stride+columns for row in range(1,rows+1)),
+         *(rows*stride+col for col in range(columns-1,-1,-1)),
+         *(row*stride for row in range(rows-1,0,-1))]
+    count=len(rim)
+    for stage,sx,sy,height in ((0,1.002,1.005,.532),(1,.994,.984,.487)):
+        start=len(points)
+        for i in rim:
+            x,y,_=points[i]
+            points.append((x*sx,y*sy,height+.0015*sin(x*13+y*9)))
+            uv.append(uv[i])
+        prior=rim if stage==0 else range(start-count,start)
+        for i in range(count):
+            j=(i+1)%count
+            faces.append((prior[j],prior[i],start+i,start+j))
+    faces.append(tuple(reversed(range(len(points)-count,len(points)))))
+    cushion=mesh(seat,"SM_南窗一体长坐垫及六处浅凹点",points,faces,uv,cloth)
+    piping=material("MAT_南窗坐榻暖米色同色滚边","c5baa0",.86,True)
+    line=[(x*1.003,y*1.007,.518+.0015*sin(x*13+y*9)) for x,y,_ in [points[i] for i in rim][::2]]
+    trace=pipe(seat,"坐垫下沿细压线",line,.00185,piping)
+    trace.data.bevel_resolution=0
+    rounded_block(seat,"窗下低靠背和上缘软包",(0,-.353,.656),(3.149,.126,.129),.039,cloth,segments=3)
+    for x in (-1.518,1.518):
+        rounded_block(seat,"坐榻两端圆角扶边",(x,-.101,.664),(.137,.493,.133),.035,cloth,segments=3)
+
+    bay=asset("Primary_Bay_Pillows")
+    sand=material("MAT_坐榻浅麦色宽边方靠包","c5af91",.87,True)
+    taupe=material("MAT_坐榻灰驼色宽边靠包","ac9d84",.86,True)
+    pattern=photo_surface("MAT_坐榻实拍深褐曲线靠包","primary-bay-pillow.jpg",.87,True)
+    for i,(label,x,y,z,width,height,mat,tilt,roll) in enumerate([
+        ("展柜端麦色方靠包",-.569,.194,.800,.435,.371,sand,-.33,-.05),
+        ("展柜端棕白曲线图案靠包",-.367,-.025,.772,.441,.343,pattern,-.29,.24),
+        ("窗帘端左后灰驼靠包",1.029,.203,.796,.370,.357,taupe,-.31,-.09),
+        ("窗帘端右后暖米靠包",1.395,.155,.821,.351,.365,sand,-.30,.15),
+        ("窗帘端前侧白色长靠包",1.138,-.128,.757,.389,.244,off_white,-.32,.13),
+    ]):
+        primary_pillow(bay,label,(x,y,z),(width,.136,height),mat,(tilt,.04*(-1)**i,roll),i*2.9)
+
+    throw=asset("Primary_Bay_Throw")
+    wool=photo_surface("MAT_主卧坐榻砖红色实拍搭毯","primary-bay-throw.jpg",.88,True,repeat=(1.8,1.2))
+    wool.node_tree.nodes.get("Principled BSDF").inputs["Sheen Weight"].default_value=.29
+    points,uv,faces=[],[],[]
+    rows,columns=35,26
+    for row in range(rows+1):
+        t=row/rows
+        for col in range(columns+1):
+            u=col/columns
+            phase=2*pi*(1.82*u+.48*t+.13*sin(pi*t))
+            ridge=.016*cos(phase)+.009*sin(2*phase+.34*t)
+            x=(u-.5)*(.607-.027*t)+.155*(min(.65,t)/.65-.52)+.020*sin(2*pi*t)
+            if t<=.51:
+                progress=t/.51
+                y=-.268+.622*progress
+                z=.642+ridge*(.4+.6*progress)
+            elif t<=.65:
+                turn=(t-.51)/.14*pi/2
+                y=.354+(.103+.53*ridge)*sin(turn)
+                z=.642-.122*(1-cos(turn))+ridge
+            elif t<=.94:
+                falling=(t-.65)/.29
+                diagonal=exp(-((u-(.35+.36*falling))/.088)**2)
+                y=.457+.055*falling+ridge*(.8+.7*falling)-.024*diagonal*sin(falling*pi)
+                z=.520-.472*falling+ridge*(1-.63*falling)
+                x-=.040*falling*sin(pi*u)
+            else:
+                trailing=(t-.94)/.06
+                y=.512+(.102+.043*u)*trailing+1.5*ridge
+                z=.048-.021*trailing+.37*ridge+.005*sin(trailing*pi)
+                x-=.040*sin(pi*u)+.027*trailing
+            if t<=.65 and y<=.407:
+                z=max(z,.629-.035*(abs(y)/.407)**11)
+            points.append((x,y,z))
+            uv.append((u,1-t))
+            if row and col:
+                i=len(points)-1
+                faces.append((i-columns-2,i-columns-1,i,i-1))
+    drape=mesh(throw,"SM_砖红搭毯跨过坐垫与地毯的斜褶",points,faces,uv,wool)
+    settle_primary_drape(drape,cushion,rows,columns)
+    # Keep the back of the fabric clear of the joinery just below the cushion.
+    for vertex in drape.data.vertices:
+        if vertex.co.z<=.487:
+            vertex.co.y=max(vertex.co.y,.452)
+    drape.data.update()
+    drape.modifiers.new("砖红搭毯包边厚度","SOLIDIFY").thickness=.0059
+    hem=material("MAT_砖红搭毯深红包边与短绒","94534a",.93,True)
+    end=columns+1
+    edge=[vertex.co.copy() for vertex in list(drape.data.vertices)[-end:]]
+    pipe(throw,"砖红搭毯末端起伏的锁边",edge,.0028,hem,False).data.bevel_resolution=0
+    for i,(x,y,z) in enumerate(edge):
+        distance=.026+.013*(.5+.5*sin(i*1.87))
+        path=[(x,y,z),(x+.004*sin(i),y+distance*.56,max(.024,z-.009)),
+              (x+.010*cos(i*1.2),y+distance,max(.022,z-.018))]
+        pipe(throw,"地面毯沿零散的砖红短穗",path,.0016,hem,False).data.bevel_resolution=0
+
+
 def build_primary_blankets(cover,runner_material,knitted_material):
     underlay=primary_side_drape(cover,"可可棕铺巾横跨床面及长垂边",runner_material,25,23)
     rows,columns=34,31
     knit=primary_side_drape(cover,"奶油针织搭毯的六道长褶",knitted_material,rows,columns,knit=True)
-    settle_primary_knit(knit,underlay,rows,columns)
+    settle_primary_drape(knit,underlay,rows,columns)
     for cloth,thickness in ((underlay,.0046),(knit,.0062)):
         hem=cloth.modifiers.new("织物收边厚度","SOLIDIFY")
         hem.thickness=thickness
@@ -3448,6 +3512,7 @@ build_study_joinery()
 build_study_tabletop()
 build_bedroom_details()
 build_primary_display()
+build_primary_bench()
 build_primary_bed_frame()
 build_primary_window_garment()
 build_entry_sculpture()
