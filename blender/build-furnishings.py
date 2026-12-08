@@ -236,6 +236,7 @@ def build_sofa():
     body=asset("Living_Sofa")
     woven=photo_surface("MAT_实拍沙发暖米灰织物","sofa-woven-from-photo.jpg",.86,True,repeat=(3,2))
     throw=photo_surface("MAT_实拍沙发搭毯横纹","sofa-throw-from-photo.jpg",.92,True,repeat=(2.8,3))
+    embroidered=photo_surface("MAT_窗侧米色枕面实拍刺绣","living-sofa-embroidered-pillow-from-photo.jpg",.91,True)
     base_trim=material("MAT_沙发底缘哑光茶褐木线","816d59",.61)
     near=[(-1.435,.316),(-1.455,-.25),(-1.363,-.442),(-1.212,-.512),(-.947,-.487),
           (-.768,-.43),(-.533,-.343),(-.512,.288),(-.727,.408),(-1.17,.402)]
@@ -271,7 +272,7 @@ def build_sofa():
     pillows=[
         (-.963,.628,.23,(.423,.138,.391),sofa_pillow_near),
         (.775,.605,-.15,(.39,.126,.225),sofa_pillow_far),
-        (1.012,.695,.14,(.326,.134,.324),off_white),
+        (1.012,.711,.14,(.354,.134,.367),embroidered),
     ]
     for i,(x,z,tilt,dimensions,mat) in enumerate(pillows):
         plush(body,f"靠枕_{i+1}",(x,.069 if i==0 else .119,z),dimensions,mat,.48,i*2,
@@ -1014,25 +1015,27 @@ def build_sofa_wall_accessories():
     mesh(picture,"SM_画框上半部立体干花花穗",vertices,faces,uv,seed)
 
     lamp=asset("Living_Sofa_Floor_Lamp")
-    metal=material("MAT_沙发旁灯脚深香槟拉丝金属","76614b",.34)
-    metal.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.72
+    metal=material("MAT_沙发旁浅香槟丝光灯杆","c2aa90",.45)
+    metal.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.46
     shade=photo_surface("MAT_实拍落地灯亚麻灯罩","sofa-lamp-shade-from-photo.jpg",.82,True,repeat=(2,1))
     bulb=shade.node_tree.nodes.get("Principled BSDF")
     bulb.inputs["Emission Color"].default_value=(*rgb("ffcc79"),1)
     bulb.inputs["Emission Strength"].default_value=.76
-    lathe(lamp,"落地灯深香槟底盘",[(0,.082),(.008,.104),(.019,.107),(.033,.104),(.039,.078)],
+    lathe(lamp,"落地灯薄圆底盘",[(0,.082),(.008,.104),(.019,.107),(.033,.104),(.039,.078)],
           metal,.86,sides=32)
-    pipe(lamp,"SM_沙发旁灯杆和上段弯臂",[(0,0,.03),(0,0,1.075),(-.008,.002,1.20),
-         (-.051,.014,1.278),(-.104,.022,1.329)],.009,metal,False)
+    pipe(lamp,"SM_纤细直杆到Y形分杈",[(0,0,.03),(0,0,.85),(0,0,1.033),
+         (-.016,.019,1.102),(-.071,.067,1.181),(-.114,.114,1.258)],.0082,metal,False)
+    pipe(lamp,"SM_灯杆右侧向上分枝",[(0,0,1.033),(.015,-.022,1.084),
+         (.055,-.049,1.156),(.074,-.051,1.224)],.0068,metal,False)
     vertices=[]; uv=[]; faces=[]
-    count=40
-    levels=[(1.287,.958),(1.297,1.0),(1.326,.990),(1.609,.897),(1.624,.875)]
+    count=32
+    levels=[(1.209,.962),(1.219,1.0),(1.242,.991),(1.597,.801),(1.609,.787)]
     for level,(z,ratio) in enumerate(levels):
         for i in range(count):
             a=i*2*pi/count
             x=copysign(abs(cos(a))**.58,cos(a))*.158*ratio
-            y=copysign(abs(sin(a))**.55,sin(a))*.125*ratio
-            vertices.append((x-.114,y+.022,z))
+            y=copysign(abs(sin(a))**.55,sin(a))*.176*ratio
+            vertices.append((x-.114,y+.114,z))
             uv.append((i/count,level/(len(levels)-1)))
     for level in range(len(levels)-1):
         for i in range(count):
@@ -1044,8 +1047,136 @@ def build_sofa_wall_accessories():
     upper=vertices[-count:]
     pipe(lamp,"SM_落地灯罩下缘细圈",lower,.0025,wood_rim)
     pipe(lamp,"SM_落地灯罩上缘细圈",upper,.0025,wood_rim)
-    core=lathe(lamp,"灯罩内的暖色扩散板",[(1.319,.055),(1.341,.092),(1.361,.09)],ivory_glaze,sides=24)
-    core.location.xy=(-.114,.022)
+    core=lathe(lamp,"灯罩内的暖色扩散板",[(1.249,.055),(1.271,.092),(1.291,.09)],ivory_glaze,sides=20)
+    core.location.xy=(-.114,.114)
+
+
+def build_living_window_bookcase():
+    cabinet=asset("Living_Window_Bookcase")
+    oak=photo_surface("MAT_窗边柜浅暖木饰面","living-shelf-wood-from-photo.jpg",.72)
+    lacquer=material("MAT_双门下柜米灰哑光饰面","c1b49e",.73)
+    edge=material("MAT_米灰层板外缘","d9ccba",.64)
+    recess=material("MAT_层板与暗缝内的灰棕色","7b6a56",.82)
+    led=material("MAT_书柜层板暖白灯条","ffe6b7",.67)
+    led_bsdf=led.node_tree.nodes.get("Principled BSDF")
+    led_bsdf.inputs["Emission Color"].default_value=(*rgb("ffe0ad"),1)
+    led_bsdf.inputs["Emission Strength"].default_value=2.1
+
+    def board(parent,name,center,size,mat,bevel=.003):
+        obj=rounded_block(parent,name,center,size,bevel,mat)
+        obj.modifiers["RoundedJoinery"].segments=1 if bevel<.008 else 2
+        return obj
+
+    board(cabinet,"窗边陈列柜木纹背板",(0,.15,1.269),(.868,.026,2.48),oak)
+    for x in (-.426,.426):
+        board(cabinet,"通高浅木侧立板",(x,-.005,1.255),(.034,.373,2.51),oak,.007)
+    board(cabinet,"与阳台平顶相接的柜顶板",(0,-.006,2.491),(.849,.36,.038),oak,.004)
+    board(cabinet,"下柜两扇门后内缩框架",(0,-.011,.432),(.830,.323,.822),recess)
+    board(cabinet,"内缩通长踢脚",(0,.02,.028),(.829,.280,.056),recess)
+    for x in (-.208,.208):
+        board(cabinet,"齐平无拉手米灰下柜门",(x,-.184,.449),(.410,.024,.791),lacquer,.005)
+    for height in (.883,1.262,1.646,2.007):
+        board(cabinet,"前沿圆顺的独立陈列层板",(0,-.019,height-.012),(.845,.373,.024),edge,.010)
+    for height in (1.646,2.007):
+        board(cabinet,"上两层近前沿暗藏暖白灯条",(0,-.160,height-.027),(.800,.011,.005),led,0)
+
+    decor=asset("Living_Window_Shelf_Display")
+    ivory=material("MAT_陈列柜暖白薄釉陶器","e4dac8",.49)
+    red=material("MAT_陈列柜深灰红书脊","815249",.84)
+    clay=material("MAT_陈列柜浅灰陶胎","bca887",.61)
+    paper=material("MAT_柜架画册泛米色纸页","d9d0bf",.91)
+    cover_materials=[material("MAT_陈列柜书脊色 "+tone,tone,.84) for tone in
+                     ("cfc1ad","e0d8ca","b4a598","9e8e78","c2bab0")]
+
+    def print_face(parent,name,w,h,center,finish):
+        x,y,z=center
+        return mesh(parent,name,[(x-w/2,y,z-h/2),(x+w/2,y,z-h/2),
+                                  (x+w/2,y,z+h/2),(x-w/2,y,z+h/2)],
+                    [(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)],finish)
+
+    def book_row(entries,height):
+        for index,(x,depth,width,tall,lean) in enumerate(entries):
+            volume=asset("窗侧陈列独立书册")
+            volume.parent=decor
+            volume.location=(x,depth,height)
+            volume.rotation_euler.y=lean
+            color=cover_materials[(index+(1 if height<1 else 0))%len(cover_materials)]
+            board(volume,"米灰布面书脊",(0,-.032,tall/2),(width,.012,tall),color,0)
+            board(volume,"书册内侧纸页",(0,.029,tall/2),(width*.75,.114,tall-.009),paper,0)
+            for side in (-1,1):
+                board(volume,"书封两侧围边",(side*(width/2-.0015),.029,tall/2),(.003,.120,tall),color,0)
+
+    landscape=photo_surface("MAT_补充视频书柜上层风景画","living-shelf-landscape-from-video.jpg",.86)
+    top=asset("柜顶层靠背板的小幅山水照片")
+    top.parent=decor
+    top.location=(.006,.075,2.148)
+    top.rotation_euler.x=.042
+    board(top,"四边浅木相框背板",(0,0,0),(.414,.022,.255),oak,.005)
+    board(top,"米白框内衬纸",(0,-.013,0),(.350,.007,.189),ivory,.002)
+    board(top,"深棕照片压框",(0,-.019,0),(.285,.006,.135),recess,.002)
+    print_face(top,"SM_上层实拍照片画心",.258,.109,(0,-.023,0),landscape)
+    for x,height,radius in ((-.314,.178,.026),(-.246,.146,.025)):
+        vase=lathe(decor,"顶部层板左侧乳白细颈瓶",[(2.007,radius*.9),(2.018,radius),
+            (2.007+height*.65,radius*.67),(2.007+height*.94,radius*.51),
+            (2.007+height,radius*.55),(2.007+height,radius*.35),(2.007+height*.88,radius*.35)],ivory,sides=14)
+        vase.location.xy=(x,-.108)
+    bird=asset("顶层书柜细木长颈鸟")
+    bird.parent=decor
+    bird.location=(.283,-.077,2.008)
+    pipe(bird,"SM_长颈鸟弯曲轮廓",[(-.056,0,.169),(-.015,0,.18),(.013,0,.13),(.024,0,.068),
+         (.089,.009,.015)],.0055,wood_rim,False)
+    pipe(bird,"SM_鸟腹及书柜台面支脚",[(-.022,0,.17),(-.024,0,.09),(-.010,0,.04),
+         (-.001,0,.004),(.062,.011,.004)],.005,wood_rim,False)
+
+    board(decor,"环形陶摆件下面的两册深红画册",(-.260,-.067,1.659),(.235,.159,.026),red,.003)
+    pipe(decor,"SM_第二层带椭圆开口的环形陶件",[(-.264+.058*cos(t),-.072+.006*cos(t),1.756+.072*sin(t))
+         for t in np.linspace(0,2*pi,28,endpoint=False)],.026,ivory).data.bevel_resolution=1
+    cover=photo_surface("MAT_第二层实拍插图册封面","living-shelf-illustrated-cover-from-video.jpg",.86)
+    board(decor,"立放浅奶油插图册",(-.084,-.056,1.736),(.124,.049,.179),cover_materials[1],.002)
+    print_face(decor,"SM_插图册可见封面",.117,.167,(-.084,-.082,1.736),cover)
+    book_row([(.010,-.069,.026,.181,0),(.045,-.068,.034,.181,0),(.088,-.071,.030,.188,0),
+              (.124,-.067,.022,.175,0),(.155,-.064,.029,.179,0),(.190,-.062,.024,.168,0),
+              (.273,-.056,.030,.166,-.52)],1.647)
+
+    panel=asset("第三层木底板上的圆形纹样陶盘")
+    panel.parent=decor
+    panel.location=(.002,-.022,1.382)
+    panel.rotation_euler.x=.11
+    board(panel,"实拍同款方木托背",(0,0,0),(.236,.034,.238),oak,.006)
+    plate=lathe(panel,"圆盘凸起浅釉沿",[(0,.079),(.004,.093),(.010,.102),(.019,.101),(.023,.084)],ivory,sides=36)
+    plate.rotation_euler.x=pi/2
+    plate.location.y=-.021
+    plate_texture=photo_surface("MAT_透视校正的陶盘纹样","living-shelf-ceramic-plate-from-video.jpg",.62)
+    coordinates=[(0,-.045,0)]
+    uv=[(.5,.5)]
+    for i in range(36):
+        theta=i*2*pi/36
+        x,z=cos(theta),sin(theta)
+        coordinates.append((x*.084,-.045,z*.084))
+        uv.append((.5+x*.49,.5+z*.49))
+    mesh(panel,"SM_圆盘实拍图案",coordinates,[(0,i+1,(i+1)%36+1) for i in range(36)],uv,plate_texture)
+    bowl=lathe(decor,"第三层左侧矮身奶白陶罐",[(1.262,.052),(1.268,.060),(1.394,.057),
+        (1.405,.065),(1.411,.064),(1.413,.057)],ivory,sides=18)
+    bowl.location.xy=(-.278,-.086)
+    board(decor,"第三层右边斜放的米灰画册",(.240,-.019,1.367),(.236,.034,.211),cover_materials[0],.004).rotation_euler.x=.34
+    for x in (.221,.303):
+        cup=lathe(decor,"圆形陶盘右边的白色小杯",[(1.262,.027),(1.270,.034),(1.341,.038),
+            (1.344,.032),(1.282,.029)],ivory,sides=16)
+        cup.location.xy=(x,-.142)
+        pipe(decor,"SM_白杯细圈把手",[(x+.033,-.14,1.325),(x+.055,-.14,1.323),
+             (x+.056,-.14,1.306),(x+.039,-.14,1.287)],.0035,ivory,False)
+
+    book_row([(-.306,-.083,.028,.177,0),(-.270,-.081,.031,.184,0),(-.235,-.080,.021,.165,0),
+              (-.208,-.079,.023,.187,0),(-.164,-.084,.032,.173,-.27)],.884)
+    lower_art=photo_surface("MAT_底层白框实拍插页","living-shelf-low-art-from-video.jpg",.86)
+    board(decor,"下层靠右背板的窄白小画框",(.276,.062,1.005),(.139,.016,.205),ivory,.004)
+    print_face(decor,"SM_下层小框可见插画",.115,.178,(.276,.052,1.005),lower_art)
+    for x,depth,height,radius,finish in [(.130,-.095,.083,.048,ivory),(.045,-.028,.146,.043,clay),
+                                      (.095,.046,.203,.055,ivory)]:
+        cup=lathe(decor,"最下层由前低往后高的陶器",[(.883,radius*.63),(.891,radius*.79),
+            (.883+height*.59,radius*.91),(.883+height,radius),(.883+height,radius*.83),
+            (.902,radius*.55)],finish,sides=18)
+        cup.location.xy=(x,depth)
 
 
 def build_living_accessories():
@@ -1065,92 +1196,148 @@ def build_living_accessories():
     pebble.location.x=.082
 
     appliance=asset("Living_Floor_Tower")
-    powder=material("MAT_电器哑光白色外壳","dfded7",.44)
-    inset=material("MAT_电器进风暗面","565c58",.74)
-    shell=lathe(appliance,"圆柱空气设备外壳",[(0,.132),(.018,.149),(.039,.153),(.770,.150),(.821,.142),(.835,.123)],powder,.96)
-    cap=lathe(appliance,"顶盖环形出风口",[(.817,.112),(.826,.127),(.839,.119),(.843,.102)],inset,.96)
-    rounded_block(appliance,"正面状态显示窗",(0,-.145,.587),(.073,.017,.093),.021,inset)
-    for row in range(13):
-        z=.063+row*.012
-        points=[]
-        for col in range(28):
-            angle=(col/27-.5)*2.03
-            position=(.151*sin(angle),-.147*cos(angle)-.001,z)
-            points.append(position)
-        for col in range(0,len(points)-1,2):
-            start,end=points[col:col+2]
-            pipe(appliance,"下部网孔",[start,end],.00135,inset,False)
+    powder=material("MAT_电器哑光白色外壳","deddd7",.47)
+    inset=material("MAT_电器低对比度进风孔","999994",.71)
+    glass=material("MAT_电器圆角暗色显示窗","17191a",.27)
+    grille=material("MAT_空气设备顶部暗灰栅片","767a78",.64)
+    lathe(appliance,"微收腰的白色圆柱空气设备外壳",[(0,.141),(.012,.157),(.031,.160),
+          (.331,.159),(.337,.156),(.343,.160),(.820,.155),(.837,.150),(.843,.132)],powder,.96,sides=44)
+    lathe(appliance,"顶缘内缩环形出风口",[(.832,.120),(.836,.137),(.838,.138),(.841,.132),
+          (.841,.111),(.836,.106)],grille,.96,sides=36)
+    rounded_block(appliance,"圆角近方形正面状态显示窗",(0,-.149,.560),(.068,.013,.075),.022,glass)
+    vertices,faces,uv=[],[],[]
+    for row in range(12):
+        z=.067+row*.0175
+        for col in range(15):
+            angle=(col-7+.48*(row%2))*.12
+            first=len(vertices)
+            for i in range(6):
+                t=i*pi/3
+                tangent=.0026*cos(t)
+                vertices.append((.1596*sin(angle)+tangent*cos(angle),
+                                 -.1535*cos(angle)+tangent*sin(angle),z+.0031*sin(t)))
+                uv.append((.5+.5*cos(t),.5+.5*sin(t)))
+            faces.append(tuple(range(first,first+6)))
+    mesh(appliance,"SM_外壳表面分行进气微孔",vertices,faces,uv,inset)
 
 
 def build_balcony_planter():
     plant=asset("Balcony_Window_Plant")
-    pot=material("MAT_阳台米白色花盆","d1c7a9",.44)
-    soil=material("MAT_花盆深绿基质","5f6243",.91)
-    metal=material("MAT_花盆卷脚暗铜架","423a2c",.48)
-    stem=material("MAT_窗边木本盆栽树干","76674a",.87)
+    pot=photo_surface("MAT_实拍高盆黄麻肌理","living-balcony-tall-pot-from-photo.jpg",.84)
+    glazed=material("MAT_矮盆米白陶釉","e6decb",.59)
+    soil=material("MAT_花盆深绿基质","514d32",.91)
+    metal=material("MAT_矮花盆卷脚暗铜架","423a2c",.48)
+    stem=material("MAT_窗边木本盆栽树干","71634a",.87)
     greens=[material("MAT_宽叶盆栽"+str(i),color,.65) for i,color in
-            enumerate(("829347","9ba44f","717b42","abb16c"))]
+            enumerate(("798646","939f58","586b39","a7b26b"))]
     for leaf_mat in greens:
         leaf_mat.use_backface_culling=False
 
-    lathe(plant,"磨砂白陶盆外壁与卷口",[(.105,.092),(.112,.112),(.148,.125),(.249,.141),
-                                      (.307,.146),(.321,.144),(.325,.137),(.317,.130),(.282,.129)],pot,sides=44)
-    lathe(plant,"盆内苔土",[(.283,.124),(.292,.132),(.299,.126)],soil,sides=36)
-    for index in range(3):
-        angle=2*pi*index/3
-        radial=Vector((cos(angle),sin(angle),0))
-        points=[]
-        for reach,height in [(.112,.116),(.139,.093),(.163,.046),(.181,.015),(.169,.008),(.156,.017),(.165,.030)]:
-            points.append(tuple(radial*reach+Vector((0,0,height))))
-        pipe(plant,"卷脚细金属花架",points,.0055,metal,False)
-    lathe(plant,"花架环状承托",[(.113,.121),(.12,.123),(.125,.117),(.118,.113),(.113,.121)],metal,sides=36)
+    lathe(plant,"贴地编纹浅米色高盆",[(0,.106),(.014,.130),(.092,.155),(.194,.163),
+          (.500,.161),(.579,.151),(.598,.149),(.598,.136),(.574,.131),(.542,.127)],pot,.92,.012,sides=36)
+    lathe(plant,"高盆深色苔土",[(.552,.116),(.567,.131),(.574,.128)],soil,.96,sides=23)
 
     leaf_vertices,leaf_faces,leaf_uv,leaf_slots=[],[],[],[]
-    def blade(base, end, width, palette):
+    def blade(base, end, width, palette, rows=6):
         direction=end-base
         across=Vector((-direction.y,direction.x,.16)).normalized()
         normal=direction.normalized().cross(across).normalized()
         begin=len(leaf_vertices)
-        for row in range(8):
-            u=row/7
+        for row in range(rows):
+            u=row/(rows-1)
             at=base+direction*u-normal*(.025*sin(pi*u))
             span=width*(.045+.955*sin(pi*u))*(1.16-.42*u)
-            for column,v in enumerate((-1,-.46,0,.46,1)):
+            for column,v in enumerate((-1,0,1)):
                 wave=.0018*sin(8*u+palette+v)
                 leaf_vertices.append(tuple(at+across*span*v+normal*(wave-.013*v*v*sin(pi*u))))
-                leaf_uv.append((u,column/4))
-        for row in range(7):
-            for col in range(4):
-                index=begin+row*5+col
-                leaf_faces.append((index,index+1,index+6,index+5))
+                leaf_uv.append((u,column/2))
+        for row in range(rows-1):
+            for col in range(2):
+                index=begin+row*3+col
+                leaf_faces.append((index,index+1,index+4,index+3))
                 leaf_slots.append((palette+int(col==0))%4)
 
     growth=[
-        ((-.018,.017,.30),(-.07,.018,.82),(-.124,.017,1.24)),
-        ((.023,.014,.30),(.067,.045,.75),(.144,.06,1.38)),
-        ((.042,-.029,.30),(.119,-.018,.65),(.203,-.076,.97)),
+        ((-.013,.012,.56),(-.042,.072,.92),(-.155,.096,1.391),(-.174,.088,1.632)),
+        ((.020,-.029,.56),(.053,-.048,1.140),(.019,-.021,1.577),(.044,.012,1.940)),
+        ((.038,.012,.56),(.101,.047,1.102),(.135,-.012,1.451),(.107,-.066,1.62)),
     ]
     for branch,guide in enumerate(growth):
-        bottom,center,top=map(Vector,guide)
-        pipe(plant,"细分叉主枝",guide,.0055,stem,False)
-        for i in range(7):
+        low,center,turn,top=map(Vector,guide)
+        pipe(plant,"高盆三根上扬木本主枝",guide,.0063-.0009*branch,stem,False)
+        pipe(plant,"高盆侧分细枝",[turn,turn+Vector((-.096,.077,.074)),
+             turn+Vector((-.165,.087,.146))],.0032,stem,False)
+        for i in range(5 if branch else 6):
             angle=branch*1.29+i*2.21
-            spread=.048+(i%4)*.015
-            anchor=center.lerp(top,i/7)
+            spread=.052+(i%4)*.020
+            anchor=turn.lerp(top,i/5) if i else center.lerp(turn,.46+branch*.07)
             radial=Vector((cos(angle),sin(angle),.12*sin(i+branch)))
             joint=anchor+radial*spread
             pipe(plant,"木本叶柄",[anchor,joint],.0018,stem,False)
-            blade(joint,joint+radial*(.105+.017*(i%4))+Vector((0,0,.043)),.037+.004*(i%4),
+            blade(joint,joint+radial*(.118+.021*(i%4))+Vector((0,0,.031+.021*i)),.026+.004*(i%4),
                   (i+branch)%4)
+    mesh(plant,"SM_疏落枝条上的舟形绿叶",leaf_vertices,leaf_faces,leaf_uv,greens,leaf_slots)
+
+    planter=asset("Balcony_Flower_Planter")
+    lathe(planter,"矮圆白陶盆及上沿波纹",[(.112,.098),(.122,.116),(.167,.145),(.268,.157),
+          (.337,.151),(.405,.143),(.418,.143),(.418,.130),(.383,.126),(.364,.117)],glazed,.91,.019,sides=36)
+    lathe(planter,"矮盆压暗土面",[(.364,.113),(.379,.129),(.386,.123)],soil,sides=22)
+    for index in range(3):
+        angle=2*pi*index/3
+        radial=Vector((cos(angle),sin(angle),0))
+        points=[tuple(radial*reach+Vector((0,0,height))) for reach,height in
+                [(.117,.188),(.135,.152),(.155,.085),(.175,.027),(.166,.009),(.144,.016),(.144,.048),(.161,.056)]]
+        pipe(planter,"矮盆细铁花架下缘卷脚",points,.0052,metal,False)
+    lathe(planter,"矮盆铁架环状承托",[(.13,.121),(.14,.123),(.145,.118),(.138,.114),(.13,.121)],metal,sides=25)
+
+    leaf_vertices,leaf_faces,leaf_uv,leaf_slots=[],[],[],[]
     rng=np.random.default_rng(1806)
-    for i in range(58):
+    for i in range(48):
         angle=i*2.40
         radial=Vector((cos(angle),sin(angle),0))
-        radius=rng.uniform(.025,.112)
-        base=radial*radius+Vector((0,0,.29))
-        end=base+radial*rng.uniform(.021,.066)+Vector((0,0,rng.uniform(.044,.146)))
-        blade(base,end,.0044+rng.uniform(0,.004),i%4)
-    mesh(plant,"SM_显脉阔叶与盆面小叶",leaf_vertices,leaf_faces,leaf_uv,greens,leaf_slots)
+        radius=rng.uniform(.018,.120)
+        base=radial*radius+Vector((0,0,.38))
+        end=base+radial*rng.uniform(.028,.101)+Vector((0,0,rng.uniform(.05,.225)))
+        blade(base,end,.0036+rng.uniform(0,.007),i%4,4)
+    mesh(planter,"SM_矮盆向外松散展开的草叶",leaf_vertices,leaf_faces,leaf_uv,greens,leaf_slots)
+    yellow=material("MAT_窗边草花的浅黄色花瓣","d6ab4e",.81)
+    ochre=material("MAT_草花橙黄色花芯","ae7a37",.78)
+    yellow.use_backface_culling=False
+    petal_points, petal_faces, petal_uv, petal_ids=[],[],[],[]
+    for i in range(14):
+        theta=i*2.4
+        base=(.075*cos(theta),.070*sin(theta),.382)
+        end=np.array((.157*cos(theta),.151*sin(theta),rng.uniform(.505,.702)))
+        pipe(planter,"矮盆上方纤细分枝",[base,tuple((np.array(base)+end)/2),tuple(end)],.0017,stem,False).data.bevel_resolution=0
+        for petal in range(7):
+            a=theta+petal*2*pi/7
+            first=len(petal_points)
+            normal=np.array((cos(a),sin(a),.36))
+            edge=np.array((-sin(a),cos(a),0))*.0035
+            petal_points.extend((end+normal*.004,end+normal*.010+edge,end+normal*.016,end+normal*.010-edge))
+            petal_uv.extend(((.5,0),(0,.5),(.5,1),(1,.5)))
+            petal_faces.append((first,first+1,first+2,first+3))
+            petal_ids.append(0)
+        first=len(petal_points)
+        for t in np.linspace(0,2*pi,7,endpoint=False):
+            petal_points.append(end+(.0048*cos(t),.0048*sin(t),.002))
+            petal_uv.append((.5+.5*cos(t),.5+.5*sin(t)))
+        petal_faces.append(tuple(range(first,first+7)))
+        petal_ids.append(1)
+    mesh(planter,"SM_矮盆疏落小黄花花瓣与花芯",petal_points,petal_faces,petal_uv,[yellow,ochre],petal_ids)
+
+    accents=asset("Balcony_Floor_Accents")
+    wax=material("MAT_阳台地面淡奶油蜡烛","e7dac1",.72)
+    for x,y,height,radius in [(-.06,-.021,.146,.038),(.020,.024,.112,.033)]:
+        candle=lathe(accents,"阳台地面暖白短蜡烛",[(0,radius*.92),(.005,radius),(height-.013,radius),
+             (height,radius*.94),(height,radius*.79),(height-.010,radius*.62)],wax,sides=18)
+        candle.location.xy=(x,y)
+        pipe(candle,"SM_短蜡烛芯",[(0,0,height-.010),(0,0,height+.002)],.0016,metal,False).data.bevel_resolution=0
+    jug=lathe(accents,"花架旁落地白陶提耳罐",[(.004,.050),(.020,.081),(.112,.077),(.180,.057),
+        (.222,.048),(.224,.042),(.216,.037),(.191,.038)],glazed,.90,sides=22)
+    jug.location.xy=(.130,.021)
+    pipe(accents,"SM_白陶罐的细提耳",[(.174,.021,.179),(.205,.021,.166),(.215,.021,.137),
+         (.195,.021,.103)],.007,glazed,False)
 
 
 def build_secondary_rug():
@@ -2306,6 +2493,7 @@ build_cover()
 build_tables()
 build_dining()
 build_sofa_wall_accessories()
+build_living_window_bookcase()
 build_living_accessories()
 build_balcony_planter()
 build_coffee_display()
@@ -2344,10 +2532,12 @@ bpy.ops.export_scene.gltf(filepath=str(MEDIA/"furnishings.glb"),export_format="G
 # Place the library items separately in the editable .blend, after exporting with local origins.
 for name, xy in {
     "Living_Sofa":(0,0), "Living_Accent_Chair":(2.1,0), "Living_Rug":(0,3.1),
-    "Primary_Duvet":(3.4,2.9), "Balcony_Window_Plant":(3.1,0), "Small_Plant":(4.0,0), "Tea_Set":(4.8,0),
+    "Primary_Duvet":(3.4,2.9), "Balcony_Window_Plant":(3.1,0), "Balcony_Flower_Planter":(4.7,.83),
+    "Balcony_Floor_Accents":(3.92,.78), "Small_Plant":(4.0,0), "Tea_Set":(4.8,0),
     "Main_Coffee_Table":(3.8,-2), "Small_Coffee_Table":(2.7,-2), "Dining_Table":(.1,-2.8),
     "Dining_Horseshoe_Chair":(.1,-3.8), "Dining_Banquette":(.1,-1.7), "Pebble_Ottoman":(2.0,-2),
     "Dining_Pendant":(4.7,-2), "Dining_Tabletop_Display":(1.5,-4.05), "Secondary_Desk_Chair":(2.6,-3.1), "Secondary_Bowl_Sconce":(5.4,-2.7),
+    "Living_Window_Bookcase":(13.4,2.4), "Living_Window_Shelf_Display":(14.5,2.4),
     "Secondary_Stitched_Rug":(9.8,-3.4),
     "Secondary_Animal_Ottoman":(4.1,-3.7), "Study_Tatami_Bedding":(6.1,-1), "Secondary_Daybed_Throw":(7.4,-1),
     "Study_Beaded_Lamp":(8.5,-.8), "Secondary_Daybed_Pillows":(6.9,-1.8),

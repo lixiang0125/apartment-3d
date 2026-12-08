@@ -61,7 +61,7 @@ export const walls = [
   wall(5.0,5.51,6.55,5.51), hallDoor('bed',2.55,6.55,5.51,7.55,5.51,1,1.51), wall(7.55,5.51,7.70,5.51),
   wall(5.0,5.51,5.0,8.80), wall(7.70,5.51,7.70,6.88), structure(7.70,6.88,7.70,9.58),
   structure(0,8.80,.31,8.80), wall(.31,8.80,.75,8.80),
-  opening(.75,8.80,4.70,8.80,'sliding',.015,2.48), wall(4.70,8.80,5.0,8.80),
+  opening(.75,8.80,4.70,8.80,'sliding',0,2.553), wall(4.70,8.80,5.0,8.80),
   wall(0,8.80,0,10.48), {...opening(.38,10.48,4.74,10.48,'rail',.10,1.46),stops:[0,.23,.61,1],finish:'balcony-front'},
   {...opening(.38,10.48,4.74,10.48,'balcony-upper',1.46,2.43),stops:[0,1],finish:'balcony-front'},
   wall(0,10.48,.38,10.48), wall(4.74,10.48,5.0,10.48),
@@ -119,6 +119,7 @@ export const viewpoints = {
   living:[
     {id:'forward',label:'看向阳台',photo:'living',eye:[1.783,4.036],eyeHeight:1.622,look:[3.199,8.821],lookHeight:1.306,fov:85.07},
     {id:'wall',label:'电视背景墙',photo:'wall',eye:[3.411,6.888],eyeHeight:1.590,look:[.251,6.386],lookHeight:1.575,fov:86.44,roll:-1.17},
+    {id:'window-bookcase',label:'沙发旁书柜与绿植',alt:21,eye:[1.200,9.337],eyeHeight:1.213,look:[3.147,8.885],lookHeight:1.166,fov:72,sourceFov:96.2,roll:-1.97},
     {id:'reverse',label:'看向餐厅',alt:22,eye:[.942,9.921],eyeHeight:1.236,look:[1.637,7.696],lookHeight:.948,fov:70,sourceFov:91.4,roll:2.10},
   ],
   dining:[

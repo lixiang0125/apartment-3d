@@ -306,13 +306,14 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       fill.intensity=.22;
       scene.environmentIntensity=.24;
     }
-    if(indoors&&next.room==='living'&&next.shot==='reverse') {
-      renderer.toneMappingExposure=.87;
-      ambient.color.set('#e5e9e5');
-      ambient.intensity=.80;
-      sun.intensity=.78;
-      fill.intensity=.34;
-      scene.environmentIntensity=.34;
+    if(indoors&&next.room==='living'&&(next.shot==='reverse'||next.shot==='window-bookcase')) {
+      const backlitBookcase=next.shot==='window-bookcase';
+      renderer.toneMappingExposure=backlitBookcase?.77:.87;
+      ambient.color.set(backlitBookcase?'#eee6d9':'#e5e9e5');
+      ambient.intensity=backlitBookcase?.73:.80;
+      sun.intensity=backlitBookcase?.70:.78;
+      fill.intensity=backlitBookcase?.26:.34;
+      scene.environmentIntensity=backlitBookcase?.29:.34;
     }
     if(study) {
       renderer.toneMappingExposure=.72;
