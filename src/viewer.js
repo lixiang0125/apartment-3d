@@ -10,6 +10,11 @@ import { createApartment } from './model.js';
 import { balconySun, center, inside, livingWindowSun, outline, roomById, rooms, viewpoints } from './plan.js';
 import { walkStep } from './navigation.js';
 
+const restingReflectionSize=640;
+const movingReflectionSize=160;
+const floorRefreshFrames=24;
+const settleDelay=140;
+
 function createStoneReflection() {
   const stoneShapes=rooms.filter(room=>room.floor==='stone'||room.floor==='deck').map(room=>
     new T.ShapeGeometry(new T.Shape(room.shape.map(([x,z])=>new T.Vector2(x,-z)))));
@@ -18,17 +23,17 @@ function createStoneReflection() {
   const shader=Reflector.ReflectorShader;
   const floor=new Reflector(geometry,{
     clipBias:.0015,
-    textureWidth:640,
-    textureHeight:640,
+    textureWidth:restingReflectionSize,
+    textureHeight:restingReflectionSize,
     multisample:2,
     shader:{
       ...shader,
-      uniforms:{...shader.uniforms,polish:{value:1}},
+      uniforms:{...shader.uniforms,polish:{value:1},reuseReflection:{value:0}},
       vertexShader:shader.vertexShader
         .replace('varying vec4 vUv;', 'varying vec4 vUv; varying vec3 vFloorPosition;')
         .replace('vUv = textureMatrix', 'vFloorPosition = (modelMatrix * vec4(position, 1.0)).xyz; vUv = textureMatrix'),
       fragmentShader:shader.fragmentShader
-        .replace('varying vec4 vUv;', 'varying vec4 vUv; varying vec3 vFloorPosition; uniform float polish;')
+        .replace('varying vec4 vUv;', 'varying vec4 vUv; varying vec3 vFloorPosition; uniform float polish; uniform float reuseReflection;')
         .replace('vec4 base = texture2DProj( tDiffuse, vUv );', `
           vec2 uv = vUv.xy / vUv.w;
           float facing = abs(normalize(cameraPosition - vFloorPosition).y);
@@ -39,6 +44,8 @@ function createStoneReflection() {
           base += 0.11 * texture2D(tDiffuse, uv + vec2(0.0,blur)).rgb;
           base += 0.11 * texture2D(tDiffuse, uv - vec2(0.0,blur)).rgb;
           float fresnel = polish * (0.035 + 0.29 * pow(1.0 - facing, 3.1));
+          vec2 border = min(uv, 1.0 - uv);
+          fresnel *= mix(1.0, smoothstep(0.0, 0.05, min(border.x, border.y)), reuseReflection);
         `)
         .replace('vec4( blendOverlay( base.rgb, color ), 1.0 )','vec4(base, fresnel)'),
     },
@@ -130,6 +137,15 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   scene.add(floorReflection);
   const exterior=new T.OrthographicCamera(-8,8,8,-8,.03,105);
   const interior=new T.PerspectiveCamera(65,1,.035,55);
+  const floorTarget=floorReflection.getRenderTarget();
+  const drawFloorReflection=floorReflection.onBeforeRender.bind(floorReflection);
+  floorReflection.onBeforeRender=(renderer,scene,camera,...args)=>{
+    if(moving&&(camera!==interior||movingFrames%floorRefreshFrames!==0)) return;
+    const resolution=moving?movingReflectionSize:restingReflectionSize;
+    floorTarget.samples=moving?0:2;
+    floorTarget.setSize(resolution,resolution);
+    drawFloorReflection(renderer,scene,camera,...args);
+  };
   const supportsContactShadows=renderer.extensions.has('EXT_color_buffer_float');
   const sceneColor=new T.WebGLRenderTarget(1,1,{
     type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),samples:2,
@@ -170,6 +186,12 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   let dirty=true;
   let previous=0;
   let pointer;
+  let moving=false;
+  let movingFrames=0;
+  let lastMotion=-Infinity;
+  const previousPosition=new T.Vector3();
+  const previousRotation=new T.Quaternion();
+  let previousFov;
   const keys=new Set();
   const walkKeys=['KeyW','KeyA','KeyS','KeyD'];
   const lookKeys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
@@ -183,6 +205,12 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     invalidate();
   });
 
+  function trackInteriorPose() {
+    previousPosition.copy(interior.position);
+    previousRotation.copy(interior.quaternion);
+    previousFov=interior.fov;
+  }
+
   function size() {
     const {clientWidth:w,clientHeight:h}=element;
     if(!w || !h) return;
@@ -190,11 +218,15 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     const referenceAspect=state?.compareAspect;
     const canvasWidth=referenceAspect?Math.min(w,Math.round(h*referenceAspect)):w;
     const canvasHeight=referenceAspect?Math.min(h,Math.round(w/referenceAspect)):h;
+    const movingPixelRatio=state?.room==='primary'?.54:.62;
+    const pixelRatio=Math.min(window.devicePixelRatio,moving?movingPixelRatio:1.7);
+    if(renderer.getPixelRatio()!==pixelRatio) renderer.setPixelRatio(pixelRatio);
     renderer.setSize(canvasWidth,canvasHeight,false);
     renderer.getDrawingBufferSize(renderSize);
     sceneColor.setSize(renderSize.x,renderSize.y);
     shadedColor.setSize(renderSize.x,renderSize.y);
-    contactShadows.setSize(Math.ceil(renderSize.x*.67),Math.ceil(renderSize.y*.67));
+    const aoScale=moving?.50:.67;
+    contactShadows.setSize(Math.ceil(renderSize.x*aoScale),Math.ceil(renderSize.y*aoScale));
     renderer.domElement.style.width=canvasWidth+'px';
     renderer.domElement.style.height=canvasHeight+'px';
     const vertical=Math.max(7.18,7.70/aspect);
@@ -242,6 +274,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       const displayFov=shot?.photo&&!state.compareAspect?defaultFov:shot?.fov??defaultFov;
       interior.fov=state.compareAspect?shot?.sourceFov??displayFov:displayFov;
       interior.updateProjectionMatrix();
+      trackInteriorPose();
       controls.enabled=false;
     } else {
       const target=new T.Vector3(x,overhead?0:.38,z);
@@ -264,6 +297,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
         controls.update();
       }
     }
+    lastMotion=-Infinity;
     invalidate();
   }
   function update(next, {reframe=false,animate=false}={}) {
@@ -547,14 +581,31 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
         const speed=1.49*dt/(forward&&side?Math.SQRT2:1);
         moveInside((Math.cos(angles.y)*side-Math.sin(angles.y)*forward)*speed,
           (-Math.sin(angles.y)*side-Math.cos(angles.y)*forward)*speed);
-        invalidate();
       }
       const yaw=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
       const pitch=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
       if(yaw||pitch) changeLook(yaw*1.45*dt,pitch*1.45*dt);
     }
+    const indoors=activeCamera===interior;
+    if(indoors&&(!previousPosition.equals(interior.position)||
+      !previousRotation.equals(interior.quaternion)||previousFov!==interior.fov)) {
+      trackInteriorPose();
+      lastMotion=now;
+      invalidate();
+    }
+    const nextMoving=indoors&&now-lastMotion<settleDelay;
+    if(moving!==nextMoving) {
+      moving=nextMoving;
+      if(moving) movingFrames=0;
+      floorReflection.material.uniforms.reuseReflection.value=Number(moving);
+      renderer.transmissionResolutionScale=moving?.5:1;
+      sceneColor.samples=moving?0:2;
+      sceneColor.dispose();
+      size();
+    }
     if(!dirty) return;
-    if(activeCamera===interior&&supportsContactShadows) {
+    model.setCameraView(moving?interior:undefined,movingFrames,!renderer.shadowMap.needsUpdate);
+    if(indoors&&supportsContactShadows) {
       renderer.setRenderTarget(sceneColor);
       renderer.render(scene,interior);
       contactShadows.render(renderer,shadedColor,sceneColor);
@@ -562,6 +613,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     } else {
       renderer.render(scene,activeCamera);
     }
+    if(moving) movingFrames++;
     const north=projectPoint.set(0,0,-1).applyQuaternion(activeCamera.quaternion.clone().invert());
     const compassAngle=activeCamera===interior?angles.y:Math.atan2(north.x,north.y);
     onFrame(project,compassAngle);

@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import fittingsUrl from './media/apartment-fittings.glb';
 import { height, outline, rooms, walls, structuralBays } from './plan.js';
+import { batchFittings, hiddenByWall } from './render-batches.js';
 
 function addAreaLightSheen(shader) {
   // Three's rectangle lights evaluate GGX and diffuse, but omit fabric sheen.
@@ -157,8 +158,9 @@ function makeWall(parent,part) {
 
 
 const reflectionTargets=new WeakSet();
+const mirrorRefreshFrames=16;
 
-function addMirror(mesh) {
+function addMirror(mesh, drawWhileMoving) {
   const display=mesh.userData.mirrorFinish==='display';
   const appliance=mesh.userData.mirrorFinish==='appliance';
   const shower=mesh.userData.mirrorFinish==='shower';
@@ -185,10 +187,16 @@ function addMirror(mesh) {
     clipBias:.003,textureWidth:shower?384:512,textureHeight:448,multisample:shower?1:4,
     shader:{...surface,vertexShader,fragmentShader},
   });
-  reflectionTargets.add(reflector.getRenderTarget());
+  const target=reflector.getRenderTarget();
+  reflectionTargets.add(target);
   const drawReflection=reflector.onBeforeRender.bind(reflector);
-  reflector.onBeforeRender=(renderer,...args)=>{
-    if(!reflectionTargets.has(renderer.getRenderTarget())) drawReflection(renderer,...args);
+  reflector.onBeforeRender=(renderer,scene,camera,...args)=>{
+    if(reflectionTargets.has(renderer.getRenderTarget())) return;
+    drawWhileMoving(camera,moving=>{
+      target.samples=moving?0:shower?1:4;
+      target.setSize(moving?160:shower?384:512,moving?140:448);
+      drawReflection(renderer,scene,camera,...args);
+    });
   };
   if(display||shower) {
     reflector.material.transparent=true;
@@ -212,6 +220,37 @@ function addMirror(mesh) {
 }
 
 export function createApartment(scene) {
+  const roomGroups=[];
+  const culled=[];
+  let movingCamera;
+  let renderStep=0;
+
+  function setCameraView(camera, step, allowCulling) {
+    movingCamera=camera;
+    renderStep=step;
+    culled.length=0;
+    for(const {node,bounds,lights} of roomGroups) {
+      node.visible=!camera||!allowCulling||lights.some(light=>light.visible)||
+        !hiddenByWall(bounds,camera.position);
+      if(!node.visible) culled.push(node);
+    }
+  }
+
+  function mirrorRefresh(offset) {
+    return (camera,draw)=>{
+      if(!movingCamera) {
+        draw(false);
+      } else if(camera===movingCamera&&(renderStep+offset)%mirrorRefreshFrames===0) {
+        for(const room of culled) room.visible=true;
+        try {
+          draw(true);
+        } finally {
+          for(const room of culled) room.visible=false;
+        }
+      }
+    };
+  }
+
   const shell=group(scene);
   slab(shell,outline,-.265,P.slab,.26);
   slab(shell,outline,-.012,P.trim,.013);
@@ -370,10 +409,20 @@ export function createApartment(scene) {
         roomLights.push(key);
       }
     }
-    for(const node of mirrorSurfaces) mirrors.push(addMirror(node));
+    for(const node of mirrorSurfaces) mirrors.push(addMirror(node,mirrorRefresh(mirrors.length)));
     const required=['moveable','fixed','interior','interior-fixed','floor'];
     if(required.some(layer=>!layers.has(layer))) throw new Error('Blender scene is missing a layer');
     scene.add(fittings);
+    fittings.updateMatrixWorld(true);
+    for(const layer of layers.values()) {
+      for(const node of layer.children) {
+        if(!node.userData.room) continue;
+        batchFittings(node);
+        const lights=[];
+        node.traverse(object=>{ if(object.isLight) lights.push(object); });
+        roomGroups.push({node,lights,bounds:new T.Box3().setFromObject(node)});
+      }
+    }
     syncFittings();
   });
 
@@ -422,5 +471,5 @@ export function createApartment(scene) {
       header.position.y=sill+openingHeight;
     }
   }
-  return {surfaces,configure,ready};
+  return {surfaces,configure,setCameraView,ready};
 }

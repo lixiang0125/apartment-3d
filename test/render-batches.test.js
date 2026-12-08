@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Box3, BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { batchFittings, hiddenByWall } from '../src/render-batches.js';
+
+test('keep bounds visible through a doorway but cull bounds behind a solid wall', ()=>{
+  const eye=new Vector3(6.9,1.55,4.99);
+  const throughDoor=new Box3(new Vector3(6.7,.3,5.8),new Vector3(7.3,2.1,6.7));
+  assert.equal(hiddenByWall(throughDoor,eye),false);
+
+  const fromLiving=new Vector3(2.6,1.55,7.2);
+  const behindWall=new Box3(new Vector3(5.2,.3,6.2),new Vector3(7.2,2.1,8.2));
+  assert.equal(hiddenByWall(behindWall,fromLiving),true);
+});
+
+test('merge opaque meshes inside their original shot visibility group', ()=>{
+  const room=new Group();
+  const shot=new Group();
+  shot.userData.onlyForShot='detail';
+  shot.position.set(2,0,2);
+  room.add(shot);
+  const geometry=new BoxGeometry(.2,.3,.4);
+  geometry.clearGroups();
+  const material=new MeshStandardMaterial();
+  const first=new Mesh(geometry,material);
+  const second=new Mesh(geometry,material);
+  second.position.x=.4;
+  const glass=new Mesh(geometry,new MeshStandardMaterial({transparent:true}));
+  shot.add(first,second,glass);
+  room.updateMatrixWorld(true);
+  const before=new Box3().setFromObject(shot);
+
+  batchFittings(room);
+
+  assert.deepEqual(room.children,[shot]);
+  assert.equal(shot.children.length,2);
+  assert.ok(shot.children.includes(glass));
+  const after=new Box3().setFromObject(shot);
+  assert.ok(before.min.distanceTo(after.min)<1e-6);
+  assert.ok(before.max.distanceTo(after.max)<1e-6);
+});
