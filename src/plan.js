@@ -25,7 +25,7 @@ export const rooms = [
   { id:'balcony', name:'阳台', icon:'sun', floor:'stone', shape:rect(.10,8.80,4.89,10.48), label:[2.44,9.68], eye:[2.63,9.16], look:[2.63,11.30], frame:41, note:'图示进深 1.8 米。样板间石材与客厅相接，玻璃上段透明，下段磨砂。' },
   { id:'study', name:'多功能房', icon:'desk', floor:'bedroom', shape:rect(5.81,1.81,9.60,4.29), label:[7.82,3.00], eye:[7.15,4.02], look:[8.23,2.17], frame:53, note:'榻榻米连着北侧飘窗，床头靠窗对面的南墙，床尾朝窗。窗边是悬挑书桌，西侧是带挂杆和下柜的开放衣帽区。' },
   { id:'bed', name:'次卧', icon:'bed', floor:'bedroom', shape:rect(5.10,5.58,7.60,8.68), label:[6.32,7.30], eye:[6.91,5.88], look:[6.23,8.81], frame:57, note:'卧榻占据南窗凹位，西侧连续书桌和书架，床前留出绘画区和入门通道。' },
-  { id:'primary', name:'主卧', icon:'bed', floor:'bedroom', shape:[[7.79,4.44],[9.69,4.44],[9.69,5.56],[10.67,5.56],[10.67,5.88],[11.53,5.88],[11.53,9.48],[7.79,9.48]], label:[9.45,7.63], eye:[8.71,6.34], look:[10.17,8.48], frame:82, note:'主卧床头靠西墙。转角窗的东段是玻璃展示柜，南段是软垫坐榻。入口旁有开放挂衣区。' },
+  { id:'primary', name:'主卧', icon:'bed', floor:'bedroom', shape:[[7.79,4.44],[9.69,4.44],[9.69,5.56],[10.67,5.56],[10.67,5.88],[11.53,5.88],[11.53,9.48],[7.79,9.48]], label:[9.45,7.63], eye:[8.71,6.34], look:[10.17,8.48], frame:82, note:'主卧床头靠西墙。转角窗的东段是玻璃展示柜，南段是软垫坐榻。从床边透过主卧门，可以看到过道对面的多功能房挂衣区。' },
   { id:'bath', name:'公卫', icon:'bathtub', floor:'tile', shape:rect(3.91,1.81,5.59,4.29), label:[4.77,3.22], eye:[5.23,4.08], look:[4.51,1.82], frame:49, note:'台盆和坐便沿西墙，黑框玻璃在淋浴区前，窗下和侧墙保留给淋浴。' },
   { id:'suite', name:'主卫', icon:'shower', floor:'tile', shape:rect(9.81,3.00,11.49,5.45), label:[10.66,4.32], eye:[10.18,5.21], look:[10.94,3.13], frame:66, note:'台盆和坐便沿东墙，镜柜中设竖向黑色开放格。淋浴靠北窗。' },
 ];
@@ -55,7 +55,7 @@ export const walls = [
   wall(5.71,1.70,6.39,1.70), {...opening(6.39,1.70,9.70,1.70,'window',.37,2.48),stops:[0,.185,1],finish:'study-window'},
   {...opening(9.70,1.70,9.70,2.89,'window',.37,2.48),stops:[0,.39,1],finish:'study-window'},
   structure(9.70,2.89,9.70,4.32), structure(5.71,4.32,6.39,4.32),
-  hallDoor('study',2.58,6.39,4.32,7.45,4.32,-1,1.51), wall(7.45,4.32,9.70,4.32),
+  hallDoor('study',2.58,6.39,4.32,7.45,4.32,-1,1.51,false), wall(7.45,4.32,9.70,4.32),
   hallDoor('primary',2.57,7.70,4.41,7.70,5.51,-1,1.588),
   structure(9.70,2.89,10.15,2.89), opening(10.15,2.89,10.84,2.89,'window',1.11,2.43),
   structure(10.84,2.89,11.60,2.89), structure(11.60,2.89,11.60,5.61),
@@ -138,7 +138,7 @@ export const viewpoints = {
   study:[
     {id:'bed',label:'飘窗与榻榻米',alt:39,eye:[7.065,4.295],eyeHeight:1.543,look:[8.106,2.660],lookHeight:1.091,roll:.26,sourceFov:103.90},
     {id:'headboard',label:'从窗边看床头',reference:false,eye:[7.48,2.752],eyeHeight:1.52,look:[8.87,3.538],lookHeight:.70,fov:67},
-    {id:'storage',label:'挂衣区与书桌',alt:38,eye:[7.15,3.67],eyeHeight:1.58,look:[6.716,2.32],lookHeight:1.175,roll:.57,sourceFov:108},
+    {id:'storage',label:'挂衣区与书桌',alt:38,eye:[7.310,4.130],eyeHeight:1.607,look:[6.483,2.335],lookHeight:1.303,roll:-.35,sourceFov:108.44},
   ],
   bed:[
     {id:'daybed',label:'窗边卧榻',alt:41,eye:[7.009,5.63],eyeHeight:1.416,look:[7.043,7.61],lookHeight:1.050,roll:1.36,sourceFov:100},
@@ -150,8 +150,9 @@ export const viewpoints = {
     {id:'display',label:'玻璃展柜和挂架',alt:54,eye:[9.031,5.871],eyeHeight:1.456,look:[10.429,7.402],lookHeight:1.128,sourceFov:92.21,roll:.59},
     {id:'display-close',label:'展柜与窗角近景',alt:55,eye:[9.890,6.585],eyeHeight:1.566,look:[11.061,8.291],lookHeight:1.211,sourceFov:97.80,roll:.37},
     {id:'bench',label:'南侧软垫坐榻',alt:57,eye:[10.444,6.994],eyeHeight:1.740,look:[9.316,8.671],lookHeight:1.457,roll:1.63,sourceFov:85.20},
-    {id:'headboard',label:'床头与挂衣区',alt:58,eye:[10.136,8.176],eyeHeight:1.451,look:[8.284,7.126],lookHeight:1.173,fov:67,sourceFov:91.5,roll:2.52},
-    {id:'closet',label:'入口过道与饰面',alt:59,eye:[10.205,8.190],eyeHeight:1.203,look:[9.398,6.198],lookHeight:1.103,fov:65,sourceFov:94.8,roll:-1.2},
+    {id:'headboard',label:'床头与门套',alt:58,eye:[10.136,8.176],eyeHeight:1.451,look:[8.284,7.126],lookHeight:1.173,fov:67,sourceFov:91.5,roll:2.52},
+    {id:'closet',label:'入口过道与饰面',alt:59,eye:[10.083,8.192],eyeHeight:1.314,look:[9.442,6.308],lookHeight:1.112,fov:65,sourceFov:103.13,roll:-.89},
+    {id:'through-door',label:'透过主卧门看过道',video:92,eye:[9.943,6.020],eyeHeight:1.322,look:[8.141,5.152],lookHeight:1.336,fov:65,sourceFov:97.1,roll:-3.04},
   ],
 
 };

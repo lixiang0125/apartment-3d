@@ -2332,37 +2332,59 @@ def build_study_tabletop():
         print_page.rotation_euler.y=sign*.024
 
 
-def build_bedroom_details():
-    jacket=asset("Bedroom_Jacket")
-    tailoring=material("MAT_挂衣米灰色织物","b4a99a",.85,True)
-    facing=material("MAT_挂衣翻领","c2b5a4",.83,True)
-    pipe(jacket,"衣架金属挂钩",[(.003,.0,-.093),(.005,0,-.028),(.025,0,-.005),(.022,.022,.011),(.005,.034,.011),(-.013,.030,.004)],.0045,bronze,False)
-    pipe(jacket,"木衣架",[(-.204,.0,-.174),(-.171,.0,-.135),(.0,.0,-.075),(.171,.0,-.135),(.204,.0,-.174)],.008,wood,False)
-    for side in (-1,1):
-        plush(jacket,"外套前襟",(side*.093,-.003,-.362),(.227,.095,.504),tailoring,.33,side*1.3,tilts=(0,side*.03,0))
-        plush(jacket,"自然垂落衣袖",(side*.212,.007,-.381),(.121,.109,.43),tailoring,.56,side*2,tilts=(.045,side*.16,0))
-        points=[(side*.031,-.054,-.157),(side*.112,-.062,-.186),(side*.072,-.068,-.277),(side*.012,-.064,-.337)]
-        mesh(jacket,"外套翻驳领",points,[(3,2,1,0)] if side>0 else [(0,1,2,3)],[(0,1),(1,1),(1,0),(0,0)],facing)
-        pipe(jacket,"驳领边缘",points,.003,tailoring,False)
-    for z in (-.362,-.421,-.481,-.541):
-        plush(jacket,"棕色衣扣",(.025,-.053,z),(.012,.007,.012),wood,.84,segments=(8,12))
+def build_study_wardrobe_linens():
+    linen=photo_surface("MAT_多功能房挂毯实拍浅驼色织物","study-wardrobe-throw.jpg",.84,True)
+    band=material("MAT_挂毯下缘宽咖色织纹","9c7e65",.88,True)
+    fringe=material("MAT_挂毯浅茶色流苏","b6a083",.88)
+    hanging=asset("Study_Wardrobe_Hanging_Throw")
+    # Sample across the fold over the rail, then down to the broad woven band.
+    rows=(0,.035,.09,.16,.23,.30,.38,.46,.54,.62,.70,.78,.845,.89,.945,1)
+    columns=18
+    vertices,coords,faces,material_ids=[],[],[],[]
+    for t in rows:
+        for j in range(columns+1):
+            u=j/columns
+            x=(u-.5)*(.412+.016*sin(pi*t))
+            fold=.009*cos(7*pi*u+.4*t)+.005*sin(16*pi*u-.7*t)
+            y=-.023*(1-exp(-56*t))+fold*(.34+.66*t)
+            z=-.012-.716*t-.016*(1-(2*u-1)**2)*exp(-8*t)+.007*sin(u*13)*t**4
+            vertices.append((x,y,z))
+            coords.append((u,1-t))
+    for row,t in enumerate(rows[:-1]):
+        for column in range(columns):
+            i=row*(columns+1)+column
+            faces.append((i,i+columns+1,i+columns+2,i+1))
+            material_ids.append(int(t>=.78))
+    cloth=mesh(hanging,"SM_挂杆旁自然垂褶的双色披毯",vertices,faces,coords,[linen,band],material_ids)
+    hem=cloth.modifiers.new("双面织物厚度","SOLIDIFY")
+    hem.thickness=.0025
+    end=[Vector(point) for point in vertices[-(columns+1):]]
+    for index in range(27):
+        position=(index+.35)/27*columns
+        column=int(position)
+        root=end[column].lerp(end[column+1],position-column)
+        tip=root+Vector((.003*sin(index*1.7),-.006+.004*cos(index*2.3),-.044-.007*sin(index*1.3)))
+        strand=pipe(hanging,"双色披毯不等长流苏",[root,root.lerp(tip,.57),tip],.00125,fringe,False)
+        strand.data.bevel_resolution=0
 
-    bag=asset("Bedroom_Hanging_Bag")
-    leather=material("MAT_手袋焦糖皮革","94724f",.52)
-    edging=material("MAT_手袋深色封边","615043",.54)
-    pipe(bag,"挂袋挂钩",[(0,0,-.102),(0,0,-.028),(.017,0,-.003),(.018,.017,.009),(0,.032,.008),(-.010,.032,0)],.0045,bronze,False)
-    plush(bag,"皮革袋身",(0,0,-.371),(.292,.137,.224),leather,.30,tilts=(0,-.04,0))
-    plush(bag,"折叠翻盖",(0,-.067,-.324),(.284,.039,.119),leather,.31)
-    for y in (-.041,.039):
-        handle=[(.105*cos(i*pi/16),y,-.307+.199*sin(i*pi/16)) for i in range(17)]
-        pipe(bag,"双提手",handle,.013,edging,False)
-    for x in (-.10,.10):
-        pipe(bag,"手柄黄铜扣环",[(x+.014*cos(i*pi/8),-.065,-.284+.019*sin(i*pi/8)) for i in range(16)],.0035,bronze)
-    plush(bag,"锁扣",(0,-.092,-.363),(.040,.010,.023),bronze,.32)
+    folded=asset("Study_Wardrobe_Folded_Throw")
+    for i in range(3):
+        layer=plush(folded,"开放格里的叠毯圆折",(0,.003*i,.016+.022*i),
+                    (.189-.008*i,.247-.013*i,.037),linen,.31,phase=i*.94,segments=(10,18))
+        layer.rotation_euler.z=.029*i-.04
+    for i in range(16):
+        x=.169*(i/15-.5)
+        stem=pipe(folded,"叠毯前折短穗",[(x,-.103,.067),(x+.001,-.122,.059),(x-.002,-.131,.049)],
+                  .0011,band,False)
+        stem.data.bevel_resolution=0
+
+
+def build_bedroom_details():
 
     ukulele=asset("Secondary_Ukulele")
     spruce=photo_surface("MAT_尤克里里暖白植物纹面板","secondary-instrument-face.jpg",.49)
     dark=material("MAT_尤克里里指板","493328",.66)
+    edging=material("MAT_尤克里里深棕镶边","615043",.54)
     outline=[(0,.012),(.063,.020),(.098,.050),(.102,.100),(.082,.137),(.067,.154),(.075,.188),(.064,.221),(.039,.239),(0,.242)]
     outline += [(-x,z) for x,z in outline[-2:0:-1]]
     perimeter=len(outline)
@@ -2393,15 +2415,22 @@ def build_bedroom_details():
     ukulele.rotation_euler.x=-.19
 
     lamp=asset("Primary_Mushroom_Lamp")
-    base=material("MAT_主卧台灯暖灰陶瓷","a79b83",.43)
+    base=material("MAT_主卧台灯米白陶瓷","c9c0ab",.48)
     matte=material("MAT_主卧台灯乳白磨砂罩","f5e9cc",.47)
     diffuser=matte.node_tree.nodes.get("Principled BSDF")
     diffuser.inputs["Emission Color"].default_value=(*rgb("ffd9a0"),1)
     diffuser.inputs["Emission Strength"].default_value=.62
-    lathe(lamp,"蘑菇灯弧面陶瓷底座",[(.003,.066),(.011,.078),(.027,.078),(.057,.064),
-          (.153,.048),(.197,.047),(.209,.063)],base,sides=32)
-    lathe(lamp,"蘑菇灯磨砂伞罩",[(.181,.09),(.189,.135),(.202,.149),(.235,.143),
-          (.275,.118),(.305,.079),(.32,.037),(.323,.005)],matte,sides=36)
+    lathe(lamp,"奶米直身陶瓷灯柱",[(.002,.040),(.011,.053),(.029,.055),
+          (.166,.047),(.188,.044),(.198,.038)],base,sides=32)
+    lathe(lamp,"蘑菇灯乳白矮圆顶",[(.185,.04),(.186,.106),(.191,.129),(.207,.133),
+          (.237,.124),(.264,.105),(.286,.076),(.300,.043),(.304,.001)],matte,sides=40)
+    control=material("MAT_台灯圆触控点","544c3e",.58)
+    button=lathe(lamp,"陶瓷灯身正面小触控点",[(0,.005),(.002,.005),(.003,.004)],control,sides=16)
+    button.location=(.012,-.052,.066)
+    button.rotation_euler.x=pi/2
+    cord=pipe(lamp,"台灯背后弯向墙面的深色电线",[(0,.049,.039),(.035,.092,.013),(.069,.151,.004),
+              (.085,.196,.004),(.099,.241,.039),(.122,.252,.125)],.0024,control,False)
+    cord.data.bevel_resolution=0
 
 
 def build_primary_display():
@@ -3518,6 +3547,7 @@ build_coffee_display()
 build_secondary_rug()
 build_small_bedrooms()
 build_study_jacket()
+build_study_wardrobe_linens()
 build_study_joinery()
 build_study_tabletop()
 build_bedroom_details()
@@ -3564,7 +3594,8 @@ for name, xy in {
     "Study_Beaded_Lamp":(8.5,-.8), "Secondary_Daybed_Pillows":(6.9,-1.8),
     "Study_Swivel_Stool":(8.6,-1.75), "Study_Window_Desk":(12.2,-4.45), "Study_Desk_Display":(9.25,-2.55),
     "Study_Linen_Jacket":(9.7,-1.2), "Study_Window_Bouquet":(10.2,-2.5), "Study_Open_Book":(10.4,-1.62),
-    "Bedroom_Jacket":(6.0,1.3), "Bedroom_Hanging_Bag":(6.8,1.3), "Secondary_Ukulele":(7.6,1.3),
+    "Study_Wardrobe_Hanging_Throw":(6.0,1.3), "Study_Wardrobe_Folded_Throw":(6.4,1.3),
+    "Secondary_Ukulele":(7.6,1.3),
     "Primary_Bay_Throw":(7.9,-2.3), "Primary_Bay_Pillows":(8.0,-3.0), "Primary_Display_Tray":(6.55,-2.8),
     "Primary_Display_Tray_North":(6.55,-3.52), "Primary_Display_Tray_South":(6.55,-4.24),
     "Primary_Corner_Display":(7.55,-4.14), "Primary_Window_Handbag":(10.45,-3.92),

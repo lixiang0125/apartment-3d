@@ -291,7 +291,8 @@ export function createApartment(scene) {
       alternate.visible=onlyForShot?visibleShot===onlyForShot:visibleShot!==hideForShot;
     }
     for(const light of roomLights) {
-      light.visible=interior&&(light.userData.room===room||(looksIntoLiving&&light.userData.livingDaylight));
+      light.visible=interior&&(light.userData.room===room||light.userData.adjacentRoom===room||
+        (looksIntoLiving&&light.userData.livingDaylight));
     }
   }
 
@@ -346,11 +347,12 @@ export function createApartment(scene) {
     });
     if(lightMounts.length) RectAreaLightUniformsLib.init();
     for(const mount of lightMounts) {
-      const {areaColor,areaIntensity,areaSize,lightingRoom,windowShadow}=mount.userData;
+      const {areaColor,areaIntensity,areaSize,lightingRoom,adjacentLightingRoom,windowShadow}=mount.userData;
       const light=new T.RectAreaLight(areaColor,areaIntensity,...areaSize);
       // The Blender mount's local -Z is local -Y after glTF axis conversion.
       light.rotation.x=-Math.PI/2;
       light.userData.room=lightingRoom;
+      if(adjacentLightingRoom) light.userData.adjacentRoom=adjacentLightingRoom;
       light.userData.livingDaylight=lightingRoom==='living'&&Boolean(windowShadow);
       light.visible=false;
       mount.add(light);

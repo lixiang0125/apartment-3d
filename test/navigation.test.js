@@ -36,10 +36,11 @@ for (const [name, first, second] of passages) {
   });
 }
 
-test('walls, glazing, and open door leaves still limit movement', () => {
+test('walls, glazing, and the study cabinet still limit movement', () => {
   assert.ok(walk([3.25, 3.56], [4.27, 3.56])[0] < 3.7);
   assert.ok(walk([2.7, 9.95], [2.7, 10.7])[1] < 10.3);
-  assert.ok(walk([7.04, 3.74], [6.13, 3.74])[0] > 6.61);
+  const [x] = walk([7.04, 3.74], [6.13, 3.74]);
+  assert.ok(x > 6.51 && x < 6.53);
 });
 
 test('a diagonal movement can slide along a wall', () => {

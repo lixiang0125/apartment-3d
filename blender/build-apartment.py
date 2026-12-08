@@ -515,6 +515,8 @@ def insert_fitting(spec, room, layer, parent=None):
         obj["areaIntensity"] = lamp_spec["intensity"]
         obj["areaSize"] = lamp_spec["size"]
         obj["lightingRoom"] = room
+        if "adjacentRoom" in lamp_spec:
+            obj["adjacentLightingRoom"] = lamp_spec["adjacentRoom"]
         if "webShadow" in lamp_spec:
             obj["windowShadow"] = lamp_spec["webShadow"]
         area_specs.append((obj, lamp_spec))
@@ -660,7 +662,7 @@ def install_hall_door(architectural_mount, width, opening_top, spec):
     pivot.rotation_euler.z = spec["angle"]
     leaf_width, leaf_height = width-.070, opening_top-.071
     piece(pivot, "暖浅木皮平开门扇", (-hinge*leaf_width/2, leaf_height/2+.011, 0),
-          (leaf_width, leaf_height, .038), "hallOak", .005)
+          (leaf_width, leaf_height, .038), "hallWarmPanel" if door_id == "primary" else "hallOak", .005)
     latch = -hinge * (leaf_width-.075)
     for face in (-1, 1):
         piece(pivot, "哑灰门锁竖向底板", (latch, 1.020, face*.022),

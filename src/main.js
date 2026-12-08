@@ -14,6 +14,7 @@ import studyFrame from './media/frame-53.jpg';
 import bedFrame from './media/frame-57.jpg';
 import suiteFrame from './media/frame-66.jpg';
 import primaryFrame from './media/frame-82.jpg';
+import primaryDoorFrame from './media/frame-92.jpg';
 
 import photoLiving from './media/ref-living-room.jpg';
 import photoWall from './media/ref-tv-wall.jpg';
@@ -63,9 +64,9 @@ const roomAlternative={entry:7,kitchen:10,dining:25,balcony:19,study:37,bed:43,b
 
 const references = {
   10:entryFrame,11:nicheFrame,14:diningFrame,17:kitchenFrame,24.5:diningChairs,25:diningNear,30:livingFrame,41:balconyFrame,47:hallFrame,49:bathFrame,
-  53:studyFrame,57:bedFrame,65:suiteDoorFrame,66:suiteFrame,68:suiteMirrorFrame,82:primaryFrame,
+  53:studyFrame,57:bedFrame,65:suiteDoorFrame,66:suiteFrame,68:suiteMirrorFrame,82:primaryFrame,92:primaryDoorFrame,
 };
-const videoLabels = {11:'玄关柜开放格',17:'厨房正面与闭合百叶',24.5:'两把餐椅和长凳',25:'餐厅桌面与吊灯',47:'从餐厅看卧室过道',57:'次卧百叶升起时的卧榻',65:'主卫门口',68:'主卫镜柜收纳'};
+const videoLabels = {11:'玄关柜开放格',17:'厨房正面与闭合百叶',24.5:'两把餐椅和长凳',25:'餐厅桌面与吊灯',47:'从餐厅看卧室过道',57:'次卧百叶升起时的卧榻',65:'主卫门口',68:'主卫镜柜收纳',92:'主卧门套与过道对面的挂衣区'};
 const $ = selector=>document.querySelector(selector);
 const $$ = selector=>[...document.querySelectorAll(selector)];
 const icon = name=>'<i class="ph ph-'+name+'" aria-hidden="true"></i>';

@@ -5,7 +5,8 @@ const maxStride = radius / 3;
 const contactDistanceSquared = (radius - 1e-6) ** 2;
 const portalKinds = new Set(['door', 'kitchen-track', 'sliding']);
 const walkable = rooms.map(room => room.shape);
-const obstacles = [];
+// Floor footprint of the study's low cabinet, which stays at the open doorway.
+const obstacles = [segment(6.074, 2.384, Math.PI / 2, 1.646, .543)];
 const openings = [];
 
 function segment(x, z, heading, length, thickness) {

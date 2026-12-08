@@ -453,7 +453,8 @@
   "primaryDisplayFace": {"color":"#c0b7a2","image":"primary-display-joinery.jpg","roughness":0.58},
   "primaryOutlet": {"color":"#787a72","roughness":0.68},
   "primaryEntryWall":{"color":"#aea18f","image":"primary-entry-panel.jpg","roughness":0.73},
-  "primaryWardrobeOak":{"color":"#9f896f","image":"primary-wardrobe-wood.jpg","roughness":0.61},
+  "primaryPartitionLinen":{"color":"#d4d0c5","normal":"fabric_pattern_07-nor_gl.jpg","normalStrength":0.14,"roughness":0.84},
+  "primaryDoorNotice":{"color":"#ffffff","image":"primary-door-notice.jpg","roughness":0.84},
   "primaryCoveLip":{"color":"#c8c1b3","roughness":0.84,"emission":0.071,"twoSided":true},
   "primaryCoveFade":{"color":"#ffd5ae","roughness":0.9,"emission":1.32,"washOpacity":0.84,"twoSided":true},
   "primaryWallShadowGap":{"color":"#413a34","roughness":0.64},
@@ -854,7 +855,7 @@
       {"name":"窗下实拍暖木书桌","position":[7.09,0,2.293],"asset":"Study_Window_Desk"}
     ]},
     {"name":"南墙床头至北面飘窗的榻榻米床铺","position":[8.846,0,3.205],"asset":"Study_Tatami_Bedding"},
-    {"name":"书桌前半圆软面旋转凳","position":[7.30,0,2.74],"rotation":[0,-0.05234,0,0.99863],"asset":"Study_Swivel_Stool"},
+    {"name":"书桌前半圆软面旋转凳","position":[7.30,0,2.85],"rotation":[0,-0.05234,0,0.99863],"asset":"Study_Swivel_Stool"},
     {"name":"人头形摆件、小镜和器皿","position":[7.48,0.778,2.177],"asset":"Study_Desk_Display"},
     {"position":[7.28,0.797,2.104],"shape":["box",0.186,0.04,0.133,0.008],"material":"clay"},
     {"position":[7.28,0.799,2.104],"shape":["box",0.181,0.023,0.129,0.006],"material":"ivory"},
@@ -868,45 +869,66 @@
     ]},
     {"name":"西墙通长开放衣柜","position":[6.06,0,3.207],"rotation":[0,0.70711,0,0.70711],"layer":"fixed","children":[
       {"position":[0,1.294,-0.228],"shape":["box",1.62,2.53,0.029,0.011],"material":"studyClosetLinen"},
-      {"position":[0,0.297,-0.017],"shape":["box",1.62,0.476,0.454,0.013],"material":"studyDeskBacking"},
+      {"name":"低柜抽屉后的中心柜体","position":[-0.08,0.307,-0.018],"shape":["box",0.904,0.446,0.446,0.009],"material":"studyDeskBacking"},
       {"position":[0,0.555,0.014],"shape":["box",1.646,0.039,0.543,0.009],"material":"studyPaleSlab"},
       {"position":[0,2.302,0.036],"shape":["box",1.673,0.060,0.563,0.008],"material":"studyPaleSlab"},
       {"name":"衣柜侧壁竖向拼缝","position":[-0.187,1.447,-0.208],"shape":["box",0.008,1.672,0.005,0.0],"material":"studyDeskBacking"},
-      {"name":"衣柜浅灰门板纵缝","position":[0,0.296,0.284],"shape":["box",0.008,0.431,0.007,0.0],"material":"studyDeskBacking"},
+      {"name":"衣柜浅灰门板纵缝","position":[-0.08,0.296,0.284],"shape":["box",0.008,0.431,0.007,0.0],"material":"studyDeskBacking"},
       {"position":[0,2.267,0.264],"shape":["box",1.54,0.01,0.026,0.003],"material":"glow"},
       {"name":"低柜踢脚内缩的暖光灯条","position":[0,0.061,0.25],"shape":["box",1.554,0.011,0.030,0.003],"material":"studyLampEdge"},
       {"position":[0,0.03,0.187],"shape":["box",1.54,0.049,0.03,0.005],"material":"studyDesktop"},
       {"position":[-0.793,1.468,0.011],"shape":["box",0.036,1.82,0.466,0.006],"material":"oak"},
-      {"position":[-0.40986,0.173,0.267],"shape":["box",0.7614,0.204,0.022,0.006],"material":"studyWardrobeFace"},
-      {"name":"低柜浅铜短拉手与圆脚","position":[-0.40986,0.191,0.284],"children":[
+      {"position":[-0.305,0.173,0.267],"shape":["box",0.445,0.204,0.022,0.006],"material":"studyWardrobeFace"},
+      {"name":"低柜浅铜短拉手与圆脚","position":[-0.305,0.191,0.284],"children":[
         {"position":[0,0,0.014],"shape":["box",0.048,0.008,0.008,0.003],"material":"studyPullBronze"},
         {"position":[-0.018,0,0.005],"rotation":[0.70711,0,0,0.70711],"shape":["cylinder",0.004,0.004,0.012],"material":"studyPullBronze"},
         {"position":[0.018,0,0.005],"rotation":[0.70711,0,0,0.70711],"shape":["cylinder",0.004,0.004,0.012],"material":"studyPullBronze"}
       ]},
-      {"position":[-0.40986,0.396,0.267],"shape":["box",0.7614,0.204,0.022,0.006],"material":"studyWardrobeFace"},
-      {"name":"低柜浅铜短拉手与圆脚","position":[-0.40986,0.414,0.284],"children":[
+      {"position":[-0.305,0.396,0.267],"shape":["box",0.445,0.204,0.022,0.006],"material":"studyWardrobeFace"},
+      {"name":"低柜浅铜短拉手与圆脚","position":[-0.305,0.414,0.284],"children":[
         {"position":[0,0,0.014],"shape":["box",0.048,0.008,0.008,0.003],"material":"studyPullBronze"},
         {"position":[-0.018,0,0.005],"rotation":[0.70711,0,0,0.70711],"shape":["cylinder",0.004,0.004,0.012],"material":"studyPullBronze"},
         {"position":[0.018,0,0.005],"rotation":[0.70711,0,0,0.70711],"shape":["cylinder",0.004,0.004,0.012],"material":"studyPullBronze"}
       ]},
       {"position":[0.793,1.468,0.011],"shape":["box",0.036,1.82,0.466,0.006],"material":"oak"},
-      {"position":[0.40986,0.173,0.267],"shape":["box",0.7614,0.204,0.022,0.006],"material":"studyWardrobeFace"},
-      {"name":"低柜浅铜短拉手与圆脚","position":[0.40986,0.191,0.284],"children":[
+      {"position":[0.145,0.173,0.267],"shape":["box",0.445,0.204,0.022,0.006],"material":"studyWardrobeFace"},
+      {"name":"低柜浅铜短拉手与圆脚","position":[0.145,0.191,0.284],"children":[
         {"position":[0,0,0.014],"shape":["box",0.048,0.008,0.008,0.003],"material":"studyPullBronze"},
         {"position":[-0.018,0,0.005],"rotation":[0.70711,0,0,0.70711],"shape":["cylinder",0.004,0.004,0.012],"material":"studyPullBronze"},
         {"position":[0.018,0,0.005],"rotation":[0.70711,0,0,0.70711],"shape":["cylinder",0.004,0.004,0.012],"material":"studyPullBronze"}
       ]},
-      {"position":[0.40986,0.396,0.267],"shape":["box",0.7614,0.204,0.022,0.006],"material":"studyWardrobeFace"},
-      {"name":"低柜浅铜短拉手与圆脚","position":[0.40986,0.414,0.284],"children":[
+      {"position":[0.145,0.396,0.267],"shape":["box",0.445,0.204,0.022,0.006],"material":"studyWardrobeFace"},
+      {"name":"低柜浅铜短拉手与圆脚","position":[0.145,0.414,0.284],"children":[
         {"position":[0,0,0.014],"shape":["box",0.048,0.008,0.008,0.003],"material":"studyPullBronze"},
         {"position":[-0.018,0,0.005],"rotation":[0.70711,0,0,0.70711],"shape":["cylinder",0.004,0.004,0.012],"material":"studyPullBronze"},
         {"position":[0.018,0,0.005],"rotation":[0.70711,0,0,0.70711],"shape":["cylinder",0.004,0.004,0.012],"material":"studyPullBronze"}
+      ]},
+      {"name":"靠门的两层开放格","position":[-0.669,0,0],"children":[
+        {"name":"靠门低格暖木背衬","position":[0,0.31,-0.183],"shape":["box",0.25,0.44,0.024,0.003],"material":"studyPaleSlab"},
+        {"name":"靠门端板","position":[-0.137,0.308,0.012],"shape":["box",0.028,0.45,0.48,0.004],"material":"studyPaleSlab"},
+        {"name":"靠门底层暖木搁板","position":[0,0.092,0.018],"shape":["box",0.247,0.024,0.47,0.003],"material":"studyDesktop"},
+        {"name":"靠门中层暖木搁板","position":[0,0.313,0.018],"shape":["box",0.247,0.019,0.463,0.003],"material":"studyPaleSlab"},
+        {"name":"中层前端内嵌暖光","position":[0,0.301,0.22],"shape":["box",0.214,0.005,0.012,0.001],"material":"studyLampEdge","noShadow":true},
+        {"name":"可见的浅茶色叠毯","position":[0.013,0.324,0.105],"asset":"Study_Wardrobe_Folded_Throw"}
+      ]},
+      {"name":"书桌端的双层开放格","position":[0.589,0,0],"children":[
+        {"name":"后退的暖木衬板","position":[0,0.307,-0.187],"shape":["box",0.423,0.445,0.023,0.003],"material":"studyPaleSlab"},
+        {"name":"靠书桌端板","position":[0.217,0.307,0.013],"shape":["box",0.028,0.45,0.48,0.003],"material":"studyPaleSlab"},
+        {"name":"靠书桌底层暖木搁板","position":[0,0.092,0.018],"shape":["box",0.419,0.024,0.47,0.003],"material":"studyDesktop"},
+        {"name":"靠书桌中层暖木搁板","position":[0,0.311,0.018],"shape":["box",0.419,0.018,0.46,0.003],"material":"studyPaleSlab"},
+        {"name":"中层前端内嵌暖光","position":[0,0.298,0.219],"shape":["box",0.384,0.005,0.012,0.001],"material":"studyLampEdge","noShadow":true}
       ]},
       {"position":[0,2.117,0.129],"rotation":[0,0,-0.70711,0.70711],"shape":["cylinder",0.014,0.014,1.458],"material":"linen"},
       {"position":[0.475,2.161,0.129],"shape":["cylinder",0.01,0.01,0.219],"material":"hardware"},
       {"position":[0.475,2.110,0.129],"shape":["cylinder",0.022,0.022,0.024],"material":"hardware"},
       {"position":[0.475,2.262,0.129],"shape":["cylinder",0.028,0.028,0.013],"material":"hardware"},
-      {"name":"靠末端挂杆的浅色外套","position":[0.462,2.117,0.154],"asset":"Study_Linen_Jacket"},
+      {"name":"入口端挂杆的双色流苏披毯","position":[-0.569,2.117,0.135],"asset":"Study_Wardrobe_Hanging_Throw"},
+      {"name":"披毯上方层板的暖米收纳盒","position":[-0.538,2.379,0.022],"children":[
+        {"shape":["box",0.359,0.079,0.274,0.006],"material":"studyDeskBacking"},
+        {"position":[0,0.039,0],"shape":["box",0.365,0.019,0.280,0.004],"material":"studyPaleSlab"},
+        {"position":[0,0.006,0.139],"shape":["box",0.025,0.016,0.006,0.002],"material":"studyPullBronze"}
+      ]},
+      {"name":"挂杆靠书桌侧的浅色外套","position":[0.147,2.117,0.154],"asset":"Study_Linen_Jacket"},
       {"position":[0,2.168,0.211],"light":{"color":"#ffd6a2","power":0.72,"range":1.62}},
       {"name":"靠窗的深色开放格","position":[0.674,0,0],"scale":[1,0.973,1],"children":[
         {"name":"深色窄格的奶米外框背板","position":[0,1.442,-0.191],"shape":["box",0.275,1.737,0.03,0.004],"material":"studyPaleSlab"},
@@ -928,7 +950,7 @@
         {"name":"层板上的小香氛瓶","position":[-0.049,1.148,-0.063],"shape":["cylinder",0.028,0.028,0.11],"material":"ivory"},
         {"name":"窄格竖放薄盒","position":[0.055,1.244,-0.079],"shape":["box",0.048,0.284,0.082,0.004],"material":"studyPaleSlab"}
       ]},
-      {"name":"带金属搭扣的叠放圆帽盒","position":[0.263,0.575,0.068],"children":[
+      {"name":"带金属搭扣的叠放圆帽盒","position":[-0.246,0.575,0.068],"children":[
         {"position":[0,0.042,0],"scale":[1,1,0.82],"shape":["cylinder",0.19,0.19,0.079],"material":"trim"},
         {"position":[0,0.073,0],"scale":[1,1,0.82],"shape":["cylinder",0.193,0.193,0.014],"material":"metal"},
         {"position":[0,0.104,0],"scale":[1,1,0.82],"shape":["cylinder",0.163,0.163,0.051],"material":"trim"},
@@ -1217,7 +1239,7 @@
       {"name":"主卧入口过道内的连续短平顶","position":[8.697,2.659,4.978],"shape":["box",1.85,0.052,1.107,0.002],"material":"hallPlaster"},
       {"name":"主卧入口处白色窄边筒灯","position":[8.703,2.635,4.984],"shape":["cylinder",0.036,0.033,0.012],"material":"hallLinen"},
       {"name":"主卧入口处筒灯透镜","position":[8.703,2.626,4.984],"shape":["cylinder",0.025,0.023,0.009],"material":"hallLightFace"},
-      {"name":"主卧入口筒灯","room":"hall","position":[8.706,2.612,4.979],"areaLight":{"aim":[8.695,0.46,4.954],"size":[0.06,0.06],"watts":6.0,"intensity":1.9,"color":"#ffebcf","disk":true,"specular":0.65}}
+      {"name":"主卧入口筒灯","room":"hall","position":[8.706,2.612,4.979],"areaLight":{"adjacentRoom":"primary","aim":[8.695,0.46,4.954],"size":[0.06,0.06],"watts":6.0,"intensity":1.9,"color":"#ffebcf","disk":true,"specular":0.65}}
     ]},
     {"name":"客餐厅透向走道入口的天光","room":"hall","position":[3.019,1.975,5.79],"areaLight":{"aim":[4.994,1.04,5.481],"size":[1.61,1.38],"watts":11.5,"intensity":0.94,"color":"#ececde","specular":0.25}},
     {"name":"公卫暖光溢入走道","room":"hall","position":[5.059,1.94,4.197],"areaLight":{"aim":[5.426,0.4,4.922],"size":[0.593,0.521],"watts":17.0,"intensity":1.2,"color":"#ffe3c3","disk":true,"specular":0.65}},
@@ -1237,28 +1259,32 @@
       {"asset":"Primary_Duvet"}
     ]},
     {"layer":"fixed","children":[
-      {"position":[7.812,1.842,6.16],"shape":["box",0.037,1.65,0.405,0.006],"material":"primaryHeadboardSlat"},
-      {"position":[7.812,1.842,6.574],"shape":["box",0.037,1.65,0.405,0.006],"material":"primaryHeadboardSlat"},
-      {"position":[7.812,1.842,6.988],"shape":["box",0.037,1.65,0.405,0.006],"material":"primaryHeadboardSlat"},
-      {"position":[7.812,1.842,7.402],"shape":["box",0.037,1.65,0.405,0.006],"material":"primaryHeadboardSlat"},
-      {"position":[7.812,1.842,7.816],"shape":["box",0.037,1.65,0.405,0.006],"material":"primaryHeadboardSlat"},
-      {"position":[7.812,1.842,8.23],"shape":["box",0.037,1.65,0.405,0.006],"material":"primaryHeadboardSlat"},
-      {"position":[7.841,1.006,7.28],"shape":["box",0.055,0.237,2.5,0.009],"material":"primaryHeadboardBand"},
-      {"position":[7.849,1.131,7.28],"shape":["box",0.019,0.016,2.5,0.004],"material":"glow"},
+      {"name":"床头墙浅米直缝饰板","position":[7.818,1.874,5.7695],"shape":["box",0.044,1.543,0.439,0.0015],"material":"primaryHeadboardSlat"},
+      {"name":"床头墙浅米直缝饰板","position":[7.818,1.874,6.2575],"shape":["box",0.044,1.543,0.529,0.0015],"material":"primaryHeadboardSlat"},
+      {"name":"床头墙浅米直缝饰板","position":[7.818,1.874,6.764],"shape":["box",0.044,1.543,0.476,0.0015],"material":"primaryHeadboardSlat"},
+      {"name":"床头墙浅米直缝饰板","position":[7.818,1.874,7.244],"shape":["box",0.044,1.543,0.476,0.0015],"material":"primaryHeadboardSlat"},
+      {"name":"床头墙浅米直缝饰板","position":[7.818,1.874,7.6995],"shape":["box",0.044,1.543,0.427,0.0015],"material":"primaryHeadboardSlat"},
+      {"name":"床头墙浅米直缝饰板","position":[7.818,1.874,8.1295],"shape":["box",0.044,1.543,0.425,0.0015],"material":"primaryHeadboardSlat"},
+      {"name":"床头墙浅米直缝饰板","position":[7.818,1.874,8.448],"shape":["box",0.044,1.543,0.204,0.0015],"material":"primaryHeadboardSlat"},
+      {"name":"床头墙下部连续米灰软包","position":[7.831,0.454,7.05],"shape":["box",0.074,0.822,3.004,0.012],"material":"primaryNightstand"},
+      {"name":"床头墙薄暗脚线","position":[7.861,0.024,7.05],"shape":["box",0.014,0.031,3.004,0.002],"material":"primaryWallShadowGap"},
+      {"name":"床头墙贯通的烟粉色软包腰带","position":[7.847,0.986,7.05],"shape":["box",0.086,0.245,3.004,0.011],"material":"primaryHeadboardBand"},
+      {"name":"床头腰带上沿内藏暖光","position":[7.845,1.109,7.05],"shape":["box",0.015,0.007,2.988,0.001],"material":"primaryUnderBenchLed","noShadow":true},
       {"position":[8.12,2.026,8.37],"shape":["cylinder",0.004,0.004,1.12],"material":"metal"},
       {"position":[8.12,1.386,8.37],"scale":[0.059,0.105,0.063],"shape":["sphere"],"material":"glow","noShadow":true},
-      {"position":[10.17,1.265,5.595],"shape":["box",0.932,2.5,0.036,0.015],"material":"trim"},
-      {"position":[11.084,1.265,5.844],"shape":["box",0.804,2.5,0.039,0.014],"material":"trim"},
+      {"name":"主卫外侧通高浅灰织纹板","position":[10.17,1.291,5.595],"shape":["box",0.932,2.547,0.036,0.006],"material":"primaryPartitionLinen"},
+      {"name":"主卫外侧接东窗的浅灰织纹板","position":[11.084,1.291,5.844],"shape":["box",0.804,2.547,0.039,0.006],"material":"primaryPartitionLinen"},
       {"position":[10.17,0.04,5.629],"shape":["box",0.93,0.053,0.017,0.004],"material":"hardware"},
       {"position":[11.084,0.04,5.875],"shape":["box",0.8,0.053,0.017,0.004],"material":"hardware"},
-      {"name":"主卧入口橙白渐染原画","position":[8.986,1.443,4.467],"children":[
-        {"name":"天然木边框底板","position":[0,0,0],"shape":["box",0.583,0.856,0.023,0.005],"material":"hallOakEdge"},
-        {"name":"画框内留白卡纸","position":[0,0,0.013],"shape":["box",0.531,0.807,0.006,0.002],"material":"ivory"},
-        {"name":"原片橙白渐染画面","position":[0,0,0.017],"shape":["plane",0.491,0.759],"material":"primary-passage-art.jpg","noShadow":true}
+      {"name":"主卧入口橙白渐染原画","position":[8.858,1.6205,4.467],"children":[
+        {"name":"天然木边框底板","position":[0,0,0],"shape":["box",0.764,1.201,0.023,0.005],"material":"hallOakEdge"},
+        {"name":"画框内留白卡纸","position":[0,0,0.013],"shape":["box",0.699,1.128,0.006,0.002],"material":"ivory"},
+        {"name":"原片橙白渐染画面","position":[0,0,0.017],"shape":["plane",0.641,1.064],"material":"primary-passage-art.jpg","noShadow":true}
       ]},
-      {"name":"床头入口侧竖触控面板","position":[7.843,1.244,5.979],"shape":["box",0.012,0.158,0.075,0.004],"material":"controlPanel"},
-      {"name":"床头柜后原位横向黑色五孔面板","position":[7.843,0.676,5.962],"shape":["box",0.012,0.081,0.165,0.003],"material":"controlPanel"},
-      {"name":"窗侧床头柜背后深色插座","position":[7.843,0.668,8.196],"shape":["box",0.012,0.076,0.177,0.003],"material":"controlPanel"},
+      {"name":"主卧入口挂画旁的实拍小卡","position":[8.275,1.538,4.457],"shape":["plane",0.184,0.126],"material":"primaryDoorNotice","noShadow":true},
+      {"name":"床头入口侧竖触控面板","position":[7.846,1.287,5.654],"shape":["box",0.012,0.158,0.075,0.004],"material":"controlPanel"},
+      {"name":"床头柜后原位横向黑色五孔面板","position":[7.872,0.676,5.895],"shape":["box",0.012,0.081,0.165,0.003],"material":"controlPanel"},
+      {"name":"窗侧床头柜背后深色插座","position":[7.872,0.668,8.196],"shape":["box",0.012,0.076,0.177,0.003],"material":"controlPanel"},
       {"name":"主卧东窗玻璃展柜与黄铜挂架","position":[11.115,0,7.35],"rotation":[0,-0.70711,0,0.70711],"children":[
         {"name":"东窗通长柜身","position":[0,0.286,0.003],"shape":["box",2.925,0.536,0.896,0.013],"material":"primaryDisplayFace"},
         {"name":"贴面覆盖飘窗结构的下柜门","position":[0,0.228,0.462],"shape":["box",2.928,0.395,0.036,0.005],"material":"primaryDisplayFace"},
@@ -1318,29 +1344,6 @@
       {"name":"坐榻原位深灰插座","position":[10.52,0.337,8.662],"shape":["box",0.139,0.081,0.012,0.007],"material":"primaryOutlet"},
       {"name":"插座面板细孔","position":[10.513,0.352,8.654],"shape":["box",0.026,0.006,0.003,0],"material":"hardware"},
       {"name":"主卧坐榻实拍两端靠包组合","position":[9.686,0,9.108],"rotation":[0,1,0,0],"asset":"Primary_Bay_Pillows","layer":"moveable"}
-    ]},
-    {"name":"主卧门侧层板及挂衣格","position":[7.946,0,5.754],"rotation":[0,0.70711,0,0.70711],"layer":"fixed","children":[
-      {"name":"衣柜暖木背板","position":[0,1.236,-0.183],"shape":["box",0.527,2.448,0.029,0.004],"material":"primaryWardrobeOak"},
-      {"name":"近入口暖木竖收边","position":[-0.256,1.222,-0.008],"shape":["box",0.03,2.428,0.388,0.004],"material":"primaryWardrobeOak"},
-      {"name":"挂衣格靠床侧齐平立板","position":[0.255,1.222,-0.008],"shape":["box",0.03,2.428,0.389,0.004],"material":"primaryWardrobeOak"},
-      {"name":"下部收纳台面","position":[0,0.437,0.006],"shape":["box",0.511,0.043,0.382,0.005],"material":"primaryWardrobeOak"},
-      {"name":"衣柜内缩暗色地脚","position":[0,0.048,0.071],"shape":["box",0.489,0.09,0.236,0.004],"material":"primaryWallShadowGap"},
-      {"name":"下柜单抽暖木前脸","position":[0,0.225,0.189],"shape":["box",0.482,0.238,0.024,0.007],"material":"primaryWardrobeOak"},
-      {"name":"下柜隐藏拉手","position":[0,0.32,0.203],"shape":["box",0.146,0.013,0.011,0.003],"material":"primaryWallShadowGap"},
-      {"name":"叠衣区独立层板","position":[0,1.757,-0.003],"shape":["box",0.518,0.039,0.387,0.005],"material":"primaryWardrobeOak"},
-      {"name":"层板内嵌暖光","position":[0,1.7309999999999999,0.139],"shape":["box",0.453,0.01,0.016,0.003],"material":"livingCoveLed","noShadow":true},
-      {"name":"叠衣区独立层板","position":[0,2.051,-0.003],"shape":["box",0.518,0.039,0.387,0.005],"material":"primaryWardrobeOak"},
-      {"name":"层板内嵌暖光","position":[0,2.0250000000000004,0.139],"shape":["box",0.453,0.01,0.016,0.003],"material":"livingCoveLed","noShadow":true},
-      {"name":"叠衣区独立层板","position":[0,2.351,-0.003],"shape":["box",0.518,0.039,0.387,0.005],"material":"primaryWardrobeOak"},
-      {"name":"层板内嵌暖光","position":[0,2.325,0.139],"shape":["box",0.453,0.01,0.016,0.003],"material":"livingCoveLed","noShadow":true},
-      {"name":"分层叠放的米灰织物","position":[-0.095,1.822,-0.027],"shape":["box",0.204,0.091,0.271,0.019],"material":"primaryNightstand"},
-      {"name":"分层叠放的米灰织物","position":[-0.084,1.896,-0.004],"shape":["box",0.195,0.058,0.228,0.016],"material":"primaryNightstand"},
-      {"name":"分层叠放的米灰织物","position":[0.107,2.114,-0.07],"shape":["box",0.163,0.082,0.229,0.014],"material":"primaryNightstand"},
-      {"name":"分层叠放的米灰织物","position":[0.105,2.185,-0.065],"shape":["box",0.148,0.054,0.204,0.012],"material":"primaryNightstand"},
-      {"name":"叠衣区下挂杆","position":[0,1.629,0.073],"shape":["cylinder",0.011,0.011,0.449],"material":"metal","rotation":[0,0,-0.70711,0.70711]},
-      {"name":"衣柜内浅色挂衣","position":[-0.076,1.64,0.069],"scale":[0.65,0.66,0.65],"asset":"Bedroom_Jacket"},
-      {"name":"衣柜侧焦糖提袋","position":[0.133,1.639,0.08],"scale":[0.52,0.57,0.52],"asset":"Bedroom_Hanging_Bag"},
-      {"name":"叠衣柜内的间接暖光","position":[0.007,1.703,0.091],"light":{"color":"#ffd5a6","power":0.26,"range":1.05}}
     ]},
     {"name":"主卧南窗搭毯沿座边垂落","position":[9.642,0,9.108],"asset":"Primary_Bay_Throw"}
   ]},
@@ -1663,12 +1666,12 @@
     {"name":"转角护墙下沿的暖白洗墙光","room":"study","position":[9.499,1.051,3.558],"areaLight":{"aim":[9.562,1.29,3.558],"size":[1.3,0.066],"watts":8.2,"intensity":2.3,"color":"#ffdfb9"},"layer":"interior-fixed"},
     {"name":"多功能房窗帘上方暖光","room":"study","position":[8.032,2.422,1.942],"areaLight":{"size":[3.02,0.12],"color":"#ffcb94","aim":[8.032,2.61,2.5],"watts":21,"intensity":2.9}},
     {"name":"多功能房榻榻米沿走道地光","room":"study","layer":"interior-fixed","position":[8.00,0.094,3.354],"areaLight":{"size":[1.67,0.035],"color":"#ffd0a0","aim":[7.75,0.013,3.354],"watts":5.6,"intensity":2.45}},
-    {"name":"多功能房衣柜层板暖光","room":"study","layer":"interior-fixed","position":[6.321,2.242,3.207],"areaLight":{"size":[1.51,0.045],"color":"#ffe1b0","aim":[6.69,1.2,3.207],"watts":19,"intensity":3.6}},
-    {"name":"多功能房衣柜内缩踢脚暖光","room":"study","layer":"interior-fixed","position":[6.327,0.091,3.207],"areaLight":{"size":[1.53,0.056],"color":"#ffd095","aim":[6.508,0.003,3.207],"watts":8.0,"intensity":4.2}},
+    {"name":"多功能房衣柜层板暖光","room":"study","layer":"interior-fixed","position":[6.321,2.242,3.207],"areaLight":{"adjacentRoom":"primary","size":[1.51,0.045],"color":"#ffe1b0","aim":[6.69,1.2,3.207],"watts":19,"intensity":3.6}},
+    {"name":"多功能房衣柜内缩踢脚暖光","room":"study","layer":"interior-fixed","position":[6.327,0.091,3.207],"areaLight":{"adjacentRoom":"primary","size":[1.53,0.056],"color":"#ffd095","aim":[6.508,0.003,3.207],"watts":8.0,"intensity":4.2}},
     {"name":"主卧中部哑光吊顶","room":"primary","position":[9.55,2.746,7.20],"rotation":[0.70711,0,0,0.70711],"shape":["plane",3.31,3.15],"material":"primaryCeiling","noShadow":true},
     {"name":"主卧东侧窗光","room":"primary","position":[11.47,1.62,7.24],"areaLight":{"size":[2.66,1.34],"color":"#d5e7f6","aim":[8.92,1.13,7.31],"watts":109,"intensity":1.19}},
     {"name":"主卧南侧窗光","room":"primary","position":[9.82,1.79,9.52],"areaLight":{"size":[2.89,1.39],"color":"#d5e8fa","aim":[9.46,0.24,7.23],"watts":131,"intensity":0.94,"webShadow":[8.3,42,5.6]}},
-    {"name":"主卧床头板暖色洗墙光","room":"primary","layer":"interior-fixed","position":[7.904,1.13,7.25],"areaLight":{"size":[0.043,2.36],"color":"#ffc28c","aim":[7.844,1.69,7.24],"watts":11,"intensity":2.4}},
+    {"name":"主卧床头板暖色洗墙光","room":"primary","layer":"interior-fixed","position":[7.899,1.111,7.05],"areaLight":{"size":[0.039,2.978],"color":"#ffd3a9","aim":[7.842,1.64,7.05],"watts":13,"intensity":2.3}},
     {"name":"主卧南窗坐榻线性暖光","room":"primary","layer":"interior-fixed","position":[9.66,0.462,8.675],"areaLight":{"size":[3.14,0.024],"color":"#ffd7ab","aim":[9.66,0.296,8.641],"watts":6.6,"intensity":2.7}},
     {"name":"南窗投向坐榻与搭毯的晴天光","room":"primary","position":[10.978,2.248,10.965],"spotLight":{"color":"#fff0d9","aim":[10.274,0.611,8.852],"watts":40,"intensity":16,"angle":9.5,"blend":0.21,"radius":0.035,"range":4.8,"webShadow":true}},
     {"name":"主卧床侧地面暖光","room":"primary","layer":"interior-fixed","position":[9.77,0.145,7.10],"areaLight":{"size":[0.039,1.77],"color":"#ffc993","aim":[9.92,0.01,7.1],"watts":4.9,"intensity":1.75}},
