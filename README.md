@@ -2,7 +2,7 @@
 
 用支持 WebGL 2 的浏览器打开 `户型导览.html`。Three.js、家具、材质、户型图节选以及两段视频和照片的参考画面已打包在 HTML 中，可离线使用。
 
-[Blender 客厅渲染](previews/blender-living.jpg) · [客厅实拍对照](previews/living-camera-comparison.png) · [茶几阴影与窗光对照](previews/living-lighting-comparison.jpg) · [地毯绒面近景对照](previews/living-rug-comparison.jpg) · [茶几陈设近景对照](previews/living-coffee-details-comparison.jpg) · [窗侧书柜与绿植对照](previews/living-bookcase-comparison.jpg) · [餐厅三机位对照](previews/dining-camera-comparison.jpg) · [厨房三机位对照](previews/kitchen-camera-comparison.jpg) · [阳台双机位对照](previews/balcony-camera-comparison.jpg) · [电视背景墙实拍对照](previews/tv-wall-comparison.png) · [石材地面实拍对照](previews/stone-floor-comparison.jpg) · [多功能房榻榻米](previews/study-tatami-headboard.jpg) · [多功能房 00:39 同机位对照](previews/study-camera-comparison.png) · [主卧同机位对照](previews/primary-room-comparison.jpg) · [三个卧室的镜头对照](previews/bedroom-camera-comparison.jpg) · [公卫与主卫镜头对照](previews/bathroom-camera-comparison.jpg) · [玄关双机位对照](previews/entry-camera-comparison.jpg)
+[Blender 客厅渲染](previews/blender-living.jpg) · [客厅实拍对照](previews/living-camera-comparison.png) · [茶几阴影与窗光对照](previews/living-lighting-comparison.jpg) · [地毯绒面近景对照](previews/living-rug-comparison.jpg) · [茶几陈设近景对照](previews/living-coffee-details-comparison.jpg) · [窗侧书柜与绿植对照](previews/living-bookcase-comparison.jpg) · [餐厅三机位对照](previews/dining-camera-comparison.jpg) · [厨房三机位对照](previews/kitchen-camera-comparison.jpg) · [阳台双机位对照](previews/balcony-camera-comparison.jpg) · [条纹木椅细节对照](previews/balcony-chair-detail-comparison.jpg) · [电视背景墙实拍对照](previews/tv-wall-comparison.png) · [石材地面实拍对照](previews/stone-floor-comparison.jpg) · [多功能房榻榻米](previews/study-tatami-headboard.jpg) · [多功能房 00:39 同机位对照](previews/study-camera-comparison.png) · [主卧同机位对照](previews/primary-room-comparison.jpg) · [三个卧室的镜头对照](previews/bedroom-camera-comparison.jpg) · [公卫与主卫镜头对照](previews/bathroom-camera-comparison.jpg) · [玄关双机位对照](previews/entry-camera-comparison.jpg)
 
 - 默认进入客厅室内视角。可以从房间列表切换到其他空间。玄关、厨房、客餐厅、阳台、卧室过道、三个卧室和两间卫生间有可对照原片的室内机位。
 - 「镜头对照」会把当前 3D 场景和原片并排显示。可以拖动旋转或转头，滚轮缩放，室内按 WASD 移动。轴测和俯视可看全屋布局。
@@ -20,7 +20,7 @@
 | 卧室过道 | 原视频 0:46–0:48、0:52–0:54、1:02–1:04 和补充视频 0:29、0:36。五处浅木门套带凹缝和齐平过门石，公卫保持原片的开口。左侧暖白板、客厅侧暖木板、黑踢脚、开关和筒灯按可见位置重做。主卧入口北墙延续浅木饰板，挂橙白渐染画，朝向主卫。门套高度、压边宽度和吊顶接缝位置按影像投影估算。[卧室过道三机位对照](previews/hall-camera-comparison.jpg) |
 | 客厅 | 原视频 0:30–0:44，补充视频 0:16–0:25 和 HEIC 实拍。弧形沙发按餐厅侧一体落地扶手、中间窄软包托盘、窗侧宽座和低扶手分别建模，采用实拍布纹、窗侧枕面刺绣、条纹搭毯和内缩的茶褐色脚线。沙发墙有浮纹板、立体干花画框和窗侧 Y 形灯杆的亚麻落地灯。双叶收腰的主茶几由两根柱脚支撑，窗侧是八瓣桃粉流釉瓶和层叠奶白花束。花瓶旁重做黑底台卡、书册、竖棱陶杯和波瓣陶碟，台卡及盘内样卡使用 HEIC 取样。椭圆副茶几按补充视频的画册叠放方式还原，羊羔绒脚凳在餐厅侧。三道长风槽、两条细灯轨和跌级吊顶按照片透视定位。连续山景采用补充视频取样，按客厅照片对齐山脊与窗框。 |
 | 客厅窗侧书柜 | HEIC 实拍与补充视频 00:21 对照。书柜在阳台端，底部是双门柜，上部有四层陈列台和两条暖白灯。分层还原山水画框、环形陶器、书册、纹样陶盘和杯罐，画心与部分封面取样自原片。柱状空气设备在书柜左前侧。柜深、灯位和各层尺寸按影像估算。 |
-| 阳台 | 原视频 0:35–0:44 和补充视频 0:16–0:21。条纹单椅面向客厅，球底边几在过道侧，画架靠近窗线。窗侧分置稀枝高盆和卷脚架矮白黄花盆，旁边摆短蜡烛和提耳陶罐。客厅石材铺贴延续至阳台。封窗上段为连续透明玻璃，下段按原片分出三块磨砂玻璃和深色窗台座。阳台机位使用补充视频取样的晴天山景和磨砂纹理。中梃间距、椅子角度和直射光方向按镜头投影估算。 |
+| 阳台 | 原视频 0:35–0:44 和补充视频 0:16–0:21。条纹单椅面向客厅，落脚点与朝向用 HEIC 照片、补充视频 00:18 的窗框和地面投影拟合。四根车木柱带圆球帽，后柱高出靠背。扶手布纹横绕卷面，靠背和坐垫沿竖向延续原片的深栗细条纹。宽茶棕翻边腰靠保留实拍线绣。球底边几在过道侧，画架靠近窗线。窗侧分置稀枝高盆和卷脚架矮白黄花盆，旁边摆短蜡烛和提耳陶罐。客厅石材铺贴延续至阳台。封窗上段为连续透明玻璃，下段按原片分出三块磨砂玻璃和深色窗台座。阳台机位使用补充视频取样的晴天山景和磨砂纹理。中梃间距、椅子角度和直射光方向按镜头投影估算。 |
 | 公共区石材 | 用 IMG_7195.JPG 的无遮挡地面和补充视频 0:26 的通道地面校正石纹方向。可见石纹经过透视校正并去除原片倒影，遮挡处按同类石纹补齐。六个公共空间共用铺贴坐标。拼缝按可见边线延续，砖块宽度和长度是模型估值。 |
 | 电视背景墙 | IMG_7195.JPG。透视校正后提取可见岩板纹理，用邻近石纹补全遮挡区域。按照片的同一机位核对弧形收口、两侧护墙、矮柜、图画、陈设和暖白灯带。 |
 | 多功能房 | 依据用户补充，床头靠北侧飘窗对面的南墙，床尾朝北，薄床垫铺在与飘窗相连的榻榻米地台上。补充视频 0:36–0:39 与原视频 0:52–0:54 用于核对包边灯带、转角窗磨砂面与开启扇、罗马帘、悬挑书桌和开放衣柜。浅色外套采用原片取样，床侧灯按画面重做陶瓷灯座、收腰布罩和弧垂串珠。按补充视频还原半圆凳、桌面花枝和摊开的画册。衣柜格深和部分遮挡处按视频投影估算。[窗边回看床头](previews/study-tatami-headboard.jpg) · [00:38 挂衣区同机位对照](previews/study-wardrobe-comparison.png) · [00:39 榻榻米同机位对照](previews/study-camera-comparison.png) |
@@ -34,7 +34,7 @@
 
 客厅地毯的长圈绒和短绒分别从 IMG_7195.JPG 近景取样。外圈长绒、短绒色带和茶几下的浅灰绒面有不同高度、绒向和粗糙度。Blender 导出的织物柔光和方向性反光会随观察角度与现场光线变化。外缘建有细绒束，茶几脚和脚凳下有轻微压陷。绒高与压陷深度按影像估算。
 
-客厅两个照片镜头用同一台超广角相机的焦距、窗框及背景墙边线拟合。补充视频 0:22 的反向镜头用墙角、壁灯和家具落点校准。三个卧室的主镜头以门洞、窗框及地面交线定位。对照模式中两侧采用同一画幅。地毯从 HEIC 地面投影描出边沿及露出的弯曲色带，遮挡处按相邻曲线补齐，米白和暖灰配色同时参考 JPG 与补充视频。茶几台面、地毯纤维、沙发墙浮纹和两个橙色靠枕从 HEIC 取样，单椅条纹和腰靠刺绣来自补充视频 0:18。家具的尺寸和相互间距由画面估算。
+客厅两个照片镜头用同一台超广角相机的焦距、窗框及背景墙边线拟合。补充视频 0:22 的反向镜头用墙角、壁灯和家具落点校准。三个卧室的主镜头以门洞、窗框及地面交线定位。对照模式中两侧采用同一画幅。地毯从 HEIC 地面投影描出边沿及露出的弯曲色带，遮挡处按相邻曲线补齐，米白和暖灰配色同时参考 JPG 与补充视频。茶几台面、地毯纤维、沙发墙浮纹和两个橙色靠枕从 HEIC 取样，单椅条纹、木纹和腰靠刺绣取自 HEIC 近景，补充视频 00:18 与 00:19 用于核对条纹方向及扶手侧面。家具的尺寸和相互间距由画面估算。
 
 图纸 14.JPG 的总体轴线为 11.60 m × 10.60 m，建筑面积约 107 m²。窗外背景取自第一段视频；可见纹理以实拍为依据，细节遮挡处按图纸和比例补建。图纸标有公卫门扇，导览采用视频中可见的开放门洞。净高采用 2.75 m 建模值，门窗和柜体精确尺寸、石材拼缝和家具背面尚需实测或更完整的照片核对。测距反映模型尺度。
 

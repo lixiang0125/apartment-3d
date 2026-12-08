@@ -132,7 +132,7 @@ export const viewpoints = {
     {id:'place-settings',label:'从厨房看桌面',video:25,eye:[1.291,2.700],eyeHeight:1.612,look:[2.922,3.745],lookHeight:1.114,fov:67,sourceFov:97.23,roll:2.20},
   ],
   balcony:[
-    {id:'armchair',label:'窗边单椅和边几',alt:18,eye:[1.032,8.12],eyeHeight:1.47,look:[2.10,10.876],lookHeight:.955,fov:67,roll:-1.91,sourceFov:110.98},
+    {id:'armchair',label:'窗边单椅和边几',alt:18,eye:[.987,7.599],eyeHeight:1.462,look:[2.045,10.372],lookHeight:1.031,fov:67,roll:-1.75,sourceFov:104.38},
     {id:'glass',label:'看窗玻璃和山景',alt:19,eye:[1.299,8.77],eyeHeight:1.432,look:[1.791,11.725],lookHeight:1.263,fov:78,roll:-.67,sourceFov:114.71},
   ],
   study:[

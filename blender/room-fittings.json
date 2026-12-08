@@ -535,7 +535,7 @@
     ]}
   ]},
   {"name":"balcony","layer":"fixed","children":[
-    {"layer":"moveable","position":[2.02,0,9.23],"rotation":[0,-0.99079,0,0.13538],"asset":"Living_Accent_Chair","name":"浅木框条纹单椅"},
+    {"layer":"moveable","position":[2.35,0,9.25],"rotation":[0,-0.999533,0,0.030538],"asset":"Living_Accent_Chair","name":"浅木框条纹单椅"},
     {"name":"编纹高盆内的稀枝木本盆栽","position":[4.209,0,9.739],"rotation":[0,0.120,0,0.99277],"asset":"Balcony_Window_Plant","layer":"moveable"},
     {"name":"卷脚铁架和矮白盆黄花","position":[3.864,0,9.908],"asset":"Balcony_Flower_Planter","layer":"moveable"},
     {"name":"花架旁落地蜡烛和提耳白陶罐","position":[4.105,0,9.491],"rotation":[0,-0.70711,0,0.70711],"asset":"Balcony_Floor_Accents","layer":"moveable"},
@@ -1639,6 +1639,9 @@
     }},
     {"name":"LGT_填光_沙发前磁吸轨暖光","room":"living","position":[2.99,2.713,6.143],"spotLight":{
       "aim":[3.43,0.65,7.30],"color":"#ffca98","watts":175,"intensity":8.8,"angle":36,"blend":0.72,"range":4.9,"radius":0.061
+    }},
+    {"name":"LGT_反射_客厅浅色墙面的单椅补光","room":"living","position":[2.53,1.03,8.19],"areaLight":{
+      "size":[1.18,0.68],"color":"#ffe3c6","aim":[2.35,0.56,9.26],"watts":7.5,"intensity":0.95,"specular":0.32
     }},
     {"name":"沙发墙侧灯槽抬头暖光","room":"living","position":[3.407,2.655,6.92],"areaLight":{
       "size":[3.81,0.13],"color":"#ffc390","aim":[3.01,2.745,6.92],"watts":30,"intensity":2.8

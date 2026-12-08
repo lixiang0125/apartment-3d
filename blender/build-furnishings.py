@@ -74,8 +74,8 @@ def photo_surface(name, filename, roughness, fabric=False, repeat=(1, 1)):
     return mat
 
 
-stripe=photo_surface("MAT_实拍细条纹椅布","chair-stripes-from-video.jpg",.81,True)
-lumbar=photo_surface("MAT_窗边单椅刺绣腰靠","chair-cushion-from-video.jpg",.89,True)
+stripe=photo_surface("MAT_实拍深栗与暖米双细条纹椅布","chair-stripes-from-photo.jpg",.81,True)
+lumbar=photo_surface("MAT_窗边单椅刺绣腰靠","chair-cushion-from-photo.jpg",.89,True)
 table_finish=photo_surface("MAT_实拍米色茶几台面","coffee-surface-from-photo.jpg",.37)
 table_coat=table_finish.node_tree.nodes.get("Principled BSDF")
 table_coat.inputs["Coat Weight"].default_value=.26
@@ -291,27 +291,139 @@ def build_sofa():
           edge=-.645,wave_scale=1.35)
 
 
+def accent_chair_roll(chair, side, fabric, welt):
+    # Each section follows the rolled cloth from the tucked front to the backrest.
+    profile=[(-.329,.577,.016,.023),(-.321,.575,.053,.062),(-.307,.567,.073,.084),
+             (-.282,.554,.080,.092),(-.227,.550,.082,.094),(-.136,.554,.082,.090),
+             (-.027,.566,.080,.088),(.076,.581,.076,.085),(.169,.594,.073,.082),
+             (.249,.604,.067,.082),(.292,.609,.041,.059)]
+    count=40
+    points,uv,faces=[],[],[]
+    for y,z,rx,rz in profile:
+        x=side*(.273+.012*(y+.30)/.60)
+        for j in range(count):
+            angle=j/count*2*pi
+            stretch=1+.092*sin(2*angle)+.041*cos(3*angle)
+            px=x+rx*cos(angle)*stretch
+            pz=z+rz*sin(angle)*stretch
+            # The bulbous nose turns the transverse yarn towards the post.
+            py=y+.012*cos(2*angle)*np.exp(-((y+.302)/.121)**2)
+            points.append((px,py,pz))
+            uv.append(((py+.35)/.625, j/count))
+    for row in range(len(profile)-1):
+        for j in range(count):
+            start=row*count
+            k=(j+1)%count
+            faces.append((start+j,start+count+j,start+count+k,start+k))
+    faces.extend([tuple(range(count)),tuple(range(len(points)-1,len(points)-count-1,-1))])
+    roll=mesh(chair,"SM_横向布纹与收卷端头的软包扶手",points,faces,uv,fabric)
+    surface=roll.data.uv_layers.active.data
+    for poly in roll.data.polygons:
+        if poly.loop_total==4 and any(surface[i].uv.y>.95 for i in poly.loop_indices):
+            for i in poly.loop_indices:
+                if surface[i].uv.y==0:
+                    surface[i].uv.y=1
+
+    seam_path=[Vector(points[2*count+j]).lerp(Vector(points[count+j]),.41) for j in range(count)]
+    hem=pipe(chair,"SM_扶手卷口暗绳拼缝",seam_path,.00165,welt)
+    hem.data.bevel_resolution=0
+
+
+def accent_chair_post(chair, name, x, y, height, frame):
+    rear=y>0
+    width=1.0 if rear else 1.07
+    rings=[(0,.011),(.006,.012),(.031,.013),(.191,.016),(.272,.019),(.337,.020)]
+    if rear:
+        rings.extend([(.511,.018),(.671,.017)])
+    rings.extend([(height-.067,.0145),(height-.056,.0105),(height-.045,.008),
+                  (height-.040,.012),(height-.033,.019),(height-.022,.0225),
+                  (height-.011,.019),(height-.003,.011),(height,.0024)])
+    post=lathe(chair,name,[(z,r*width) for z,r in rings],frame,sides=26)
+    for vertex in post.data.vertices:
+        ratio=vertex.co.z/height
+        vertex.co.x+=x*(1.012-.020*ratio)
+        vertex.co.y+=y+(1 if rear else -1)*(.028 if rear else .022)*(1-ratio)**2
+    surface=post.data.uv_layers.active.data
+    for poly in post.data.polygons:
+        for i in poly.loop_indices:
+            surface[i].uv.y=post.data.vertices[post.data.loops[i].vertex_index].co.z/.39
+
+
+def accent_chair_lumbar(chair, backing):
+    contour=[(.189,.148),(.184,.091),(.175,.008),(.171,-.073),(.180,-.146),
+             (.112,-.137),(.016,-.140),(-.101,-.133),(-.183,-.144),
+             (-.179,-.077),(-.177,.006),(-.186,.092),(-.191,.152),(-.118,.127),
+             (-.034,.121),(.053,.123),(.137,.132)]
+    contour=smooth_closed_path(contour[::-1],4)
+    profile=[(.18,-.060),(.48,-.061),(.72,-.056),(.85,-.041),(.91,-.024),
+             (.968,-.007),(1.0,.002),(.964,.018),(.86,.033),(.68,.052),(.19,.056)]
+    vertices,uv,faces,materials=[],[],[],[]
+    count=len(contour)
+    for scale,y in profile:
+        for x,z in contour:
+            offset=.005*sin(20*x+22*z)*scale**3+.007*z*scale/.15
+            vertices.append((x*scale,y+offset,z*scale))
+            uv.append((x*scale/.382+.5,z*scale/.308+.5))
+    for row in range(len(profile)-1):
+        for j in range(count):
+            a=row*count
+            k=(j+1)%count
+            faces.append((a+j,a+count+j,a+count+k,a+k))
+            materials.append(int(row>=6))
+    faces.extend([tuple(range(count)),tuple(range(len(vertices)-1,len(vertices)-count-1,-1))])
+    materials.extend([0,1])
+    pillow=mesh(chair,"SM_宽茶棕翻边和实拍线绣腰靠",vertices,faces,uv,[lumbar,backing],materials)
+    pillow.location=(.009,.155,.581)
+    pillow.rotation_euler=(.16,.045,-.026)
+
+
 def build_chair():
     chair=asset("Living_Accent_Chair")
-    frame=material("MAT_阳台椅暖榉木","ad8b64",.49)
-    rounded_block(chair,"单椅前侧木围板",(0,-.274,.353),(.531,.037,.072),.012,frame)
+    frame=photo_surface("MAT_窗边椅实拍暖木与竖直木纹","chair-frame-from-photo.jpg",.56)
+    welt=material("MAT_条纹木椅深米棕嵌缝","665244",.90)
+    backing=material("MAT_腰靠背面茶棕织物","99765f",.90,True)
+
+    # The seat sits inside a four-post wood frame, with the underside webbing inset.
+    rail=rounded_block(chair,"单椅前横围板与软倒角",(0,-.331,.278),(.644,.039,.071),.006,frame)
+    for face in rail.data.polygons:
+        for i in face.loop_indices:
+            x,y,z=rail.data.vertices[rail.data.loops[i].vertex_index].co
+            rail.data.uv_layers.active.data[i].uv=(z/.073+.5,x/.39+.5)
+    rounded_block(chair,"单椅后横围板",(0,.328,.279),(.628,.039,.066),.007,frame)
     for side in (-1,1):
-        x=side*.274
-        pipe(chair,"SM_单椅侧框",[(x,-.27,.02),(x,-.23,.50),(x,-.19,.56),(x,.23,.60),(x,.27,.41),(x,.30,.02)],.024,frame,False)
-        pipe(chair,"SM_编绳边框",[(x,-.21,.35),(x,.28,.34)],.016,frame,False)
-        pipe(chair,"SM_单椅带圆帽前腿",[(x,-.29,.012),(x,-.27,.623)],.025,frame,False)
-        cap=lathe(chair,"前柱球帽",[(.612,.013),(.623,.024),(.639,.027),(.658,.020),(.668,.009)],frame,sides=32)
-        cap.location.x=x
-        cap.location.y=-.268
-        plush(chair,"卷形条纹扶手",(side*.245,-.027,.564),(.135,.515,.151),stripe,.51,
-              tilts=(.03,side*.025,0),piping=True)
-    for j in range(21):
-        x=(j-10)*.0243
-        pipe(chair,"SM_单椅编绳",[(x,-.267,.36),(x,0,.343),(x,.278,.35)],.0067,seam,False)
-    plush(chair,"单椅坐垫",(0,-.011,.425),(.53,.58,.165),stripe,.35,piping=True)
-    plush(chair,"单椅靠背",(0,.255,.68),(.54,.18,.43),stripe,.40,tilts=(-.15,0,0),piping=True)
-    plush(chair,"实拍刺绣腰靠",(.016,.139,.62),(.31,.115,.246),lumbar,.43,
-          tilts=(.12,.10,0),piping=True,front_uv=True)
+        x=side*.312
+        accent_chair_post(chair,"贯通前腿与圆帽的车木前柱",x,-.348,.614 if side>0 else .602,frame)
+        accent_chair_post(chair,"后腿延伸至靠背上方的球帽长柱",x,.347,.877,frame)
+        side_rail=rounded_block(chair,"侧面连脚暖木围板",(x,.002,.273),(.646,.032,.059),.006,frame)
+        side_rail.rotation_euler.z=pi/2
+        for uv_loop in side_rail.data.uv_layers.active.data:
+            uv_loop.uv.y*=1.5
+        brace=rounded_block(chair,"衬托扶手背部的木榫短枨",(side*.287,.297,.580),(.081,.052,.039),.005,frame)
+        brace.rotation_euler.z=side*.12
+        accent_chair_roll(chair,side,stripe,welt)
+
+    for j in range(15):
+        x=(j-7)*.038
+        strap=pipe(chair,"SM_坐垫下收分编带",[(x,-.277,.280),(x,-.035,.272),(x,.312,.286)],
+                   .0069,welt,False)
+        strap.data.bevel_resolution=0
+
+    seat=plush(chair,"前缘滚边的条纹厚坐垫",(0,-.026,.371),(.606,.642,.158),stripe,.33,
+               phase=1.38,segments=(20,36))
+    for vertex in seat.data.vertices:
+        x,y,z=vertex.co
+        middle=max(0,1-(x/.279)**2)
+        vertex.co.z-=.016*middle*max(0,1-((y-.089)/.24)**2)*(z/.158+.5)
+    trace=[tuple(seat.data.vertices[1+7*36+j].co) for j in range(36)]
+    welt_line=pipe(seat,"SM_坐垫下缘的实色双车缝",trace,.0018,welt)
+    welt_line.data.bevel_resolution=0
+
+    back=plush(chair,"圆肩靠背软包",(0,.266,.646),(.587,.154,.422),stripe,.37,
+               phase=2.72,tilts=(-.142,0,0),front_uv=True,segments=(20,38))
+    for vertex in back.data.vertices:
+        x,y,z=vertex.co
+        vertex.co.y+=.018*max(0,1-(x/.291)**2)*max(0,1-(z/.22)**2)
+    accent_chair_lumbar(chair,backing)
 
 
 # Carpet contours use measured drawing metres. The visible tape-out was
