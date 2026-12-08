@@ -2,7 +2,7 @@
 
 用支持 WebGL 2 的浏览器打开 `户型导览.html`。Three.js、家具、材质、户型图节选以及两段视频和照片的参考画面已打包在 HTML 中，可离线使用。
 
-[Blender 客厅渲染](previews/blender-living.jpg) · [客厅实拍对照](previews/living-camera-comparison.png) · [窗侧书柜与绿植对照](previews/living-bookcase-comparison.jpg) · [餐厅三机位对照](previews/dining-camera-comparison.jpg) · [厨房三机位对照](previews/kitchen-camera-comparison.jpg) · [阳台双机位对照](previews/balcony-camera-comparison.jpg) · [电视背景墙实拍对照](previews/tv-wall-comparison.png) · [石材地面实拍对照](previews/stone-floor-comparison.jpg) · [多功能房榻榻米](previews/study-tatami-headboard.jpg) · [多功能房 00:39 同机位对照](previews/study-camera-comparison.png) · [主卧同机位对照](previews/primary-room-comparison.jpg) · [三个卧室的镜头对照](previews/bedroom-camera-comparison.jpg) · [公卫与主卫镜头对照](previews/bathroom-camera-comparison.jpg) · [玄关双机位对照](previews/entry-camera-comparison.jpg)
+[Blender 客厅渲染](previews/blender-living.jpg) · [客厅实拍对照](previews/living-camera-comparison.png) · [地毯绒面近景对照](previews/living-rug-comparison.jpg) · [窗侧书柜与绿植对照](previews/living-bookcase-comparison.jpg) · [餐厅三机位对照](previews/dining-camera-comparison.jpg) · [厨房三机位对照](previews/kitchen-camera-comparison.jpg) · [阳台双机位对照](previews/balcony-camera-comparison.jpg) · [电视背景墙实拍对照](previews/tv-wall-comparison.png) · [石材地面实拍对照](previews/stone-floor-comparison.jpg) · [多功能房榻榻米](previews/study-tatami-headboard.jpg) · [多功能房 00:39 同机位对照](previews/study-camera-comparison.png) · [主卧同机位对照](previews/primary-room-comparison.jpg) · [三个卧室的镜头对照](previews/bedroom-camera-comparison.jpg) · [公卫与主卫镜头对照](previews/bathroom-camera-comparison.jpg) · [玄关双机位对照](previews/entry-camera-comparison.jpg)
 
 - 默认进入客厅室内视角。可以从房间列表切换到其他空间。玄关、厨房、客餐厅、阳台、卧室过道、三个卧室和两间卫生间有可对照原片的室内机位。
 - 「镜头对照」会把当前 3D 场景和原片并排显示。可以拖动旋转或转头，滚轮缩放，室内按 WASD 移动。轴测和俯视可看全屋布局。
@@ -31,6 +31,8 @@
 室内网页使用接触阴影表现家具底部、床沿、橱柜和墙角的遮光。客厅用阳台窗光、灯槽和落地灯照亮沙发墙。看向阳台的机位采用 HEIC 实拍的琥珀色灯槽，电视背景墙机位采用 JPG 实拍的暖白灯槽。阳台近窗亮带由透过上段玻璃的方向光形成，并经过窗框和下段磨砂玻璃遮挡。餐厅用来自客厅一侧的天光和上方的吊灯。厨房保留东窗冷光、顶面灯线及吊柜下的暖光。两间卫生间使用北窗冷光、台盆筒灯和镜侧灯条。三个卧室也有带投影的窗光，并保留 Blender 工程中的窗光和暖灯布置。
 
 公共区地面在 Blender 中分别使用色彩、粗糙度和法线贴图。网页沿实际石材边界显示视角相关的反射。电视矮柜前的条状高光来自柜体灯带的倒影。
+
+客厅地毯的长圈绒和短绒分别从 IMG_7195.JPG 近景取样。外圈长绒、短绒色带和茶几下的浅灰绒面有不同高度、绒向和粗糙度。Blender 导出的织物柔光和方向性反光会随观察角度与现场光线变化。外缘建有细绒束，茶几脚和脚凳下有轻微压陷。绒高与压陷深度按影像估算。
 
 客厅两个照片镜头用同一台超广角相机的焦距、窗框及背景墙边线拟合。补充视频 0:22 的反向镜头用墙角、壁灯和家具落点校准。三个卧室的主镜头以门洞、窗框及地面交线定位。对照模式中两侧采用同一画幅。地毯从 HEIC 地面投影描出边沿及露出的弯曲色带，遮挡处按相邻曲线补齐，米白和暖灰配色同时参考 JPG 与补充视频。茶几台面、地毯纤维、沙发墙浮纹和两个橙色靠枕从 HEIC 取样，单椅条纹和腰靠刺绣来自补充视频 0:18。家具的尺寸和相互间距由画面估算。
 

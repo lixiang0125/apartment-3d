@@ -53,8 +53,8 @@ sand = material("MAT_浅棕织物", "b49c7f", .86, True)
 clay = material("MAT_陶土色织物", "ad796a", .81, True)
 seam = material("MAT_包边棉线", "b6ab98", .87)
 wood = material("MAT_浅色木架", "9e856b", .52)
-rug_threads = material("MAT_地毯基底", "dfd8cc", .88, True)
-rug_edge = material("MAT_地毯包边", "c6b9a8", .91)
+rug_threads = material("MAT_客厅地毯圈绒与短绒", "dfdad0", .80)
+rug_edge = material("MAT_客厅地毯底边基布", "b5a990", .92)
 linen_wrap = material("MAT_主卧床品", "d8c9ae", .84, True)
 
 
@@ -323,27 +323,31 @@ RUG_EDGE=[
     (3.55,8.42),(3.55,7.79),(3.63,7.18),(3.77,6.64),(3.98,6.15),(4.26,5.79),
 ]
 RUG_BANDS=[
-    ("c7bbab",[
+    ("cbc2b1",[
         (4.15,5.59),(3.85,5.48),(3.28,5.41),(2.90,5.46),(2.56,5.62),
         (2.26,5.79),(1.94,5.81),(1.64,5.95),(1.41,6.24),(1.30,6.73),
         (1.24,7.18),(1.34,7.61),(1.55,7.94),(1.70,8.24),(1.61,8.61),
         (1.83,8.91),(2.18,9.10),(2.55,9.10),(2.93,8.93),(3.21,8.61),
         (3.30,8.15),(3.37,7.63),(3.52,7.13),(3.70,6.63),(3.97,6.03),
     ]),
-    ("b5a697",[
+    ("b8ad9c",[
         (3.88,6.14),(3.54,5.95),(3.23,5.77),(2.94,5.71),(2.70,5.78),
         (2.50,5.98),(2.45,6.27),(2.42,6.55),(2.22,6.81),(1.99,7.05),
         (1.77,7.35),(1.77,7.61),(1.94,7.92),(2.11,8.18),(2.17,8.52),
         (2.38,8.77),(2.70,8.72),(2.97,8.50),(3.12,8.16),(3.14,7.74),
         (3.41,7.40),(3.60,7.04),(3.67,6.66),
     ]),
-    ("cbbca9",[
+    ("c0c1c5",[
         (3.60,6.33),(3.36,6.05),(3.13,5.88),(2.94,5.89),(2.80,6.04),
         (2.70,6.33),(2.68,6.57),(2.51,6.90),(2.23,7.16),(2.01,7.43),
         (2.03,7.71),(2.23,8.00),(2.36,8.26),(2.43,8.49),(2.64,8.51),
         (2.85,8.32),(2.94,8.02),(2.97,7.64),(3.14,7.38),(3.39,7.10),
         (3.52,6.75),
     ]),
+]
+RUG_CONTACTS=[
+    (2.524,6.816,.170,.176),(2.562,7.549,.164,.169),  # Main table feet.
+    (2.02,7.244,.180,.186),(2.185,6.111,.311,.265),  # Side table and ottoman.
 ]
 
 
@@ -377,87 +381,197 @@ def carpet_mask(points, x_values, z_values):
     return (image+.22*np.roll(image,-1,axis=0)+.22*np.roll(image,1,axis=0))/1.44
 
 
-def carpet_texture(mat):
-    width,height=768,928
-    x0,z0=RUG_ORIGIN
-    span_x,span_z=RUG_SPAN
-    x=np.linspace(x0-span_x/2,x0+span_x/2,width)
-    z=np.linspace(z0+span_z/2,z0-span_z/2,height)
-    diffuse=np.empty((height,width,4),dtype=np.float32)
-    diffuse[:]=(*rgb("dfd8cc"),1)
-    for tone,path in RUG_BANDS:
-        mask=carpet_mask(path,x,z)[...,None]
-        diffuse[...,:3]=diffuse[...,:3]*(1-mask)+np.array(rgb(tone))*mask
-    raw=bpy.data.images.load(str(MEDIA / "rug-yarn-from-photo.jpg"),check_existing=True)
-    side_x,side_y=raw.size[:]
-    sample=np.zeros(side_x*side_y*4,dtype=np.float32)
-    raw.pixels.foreach_get(sample)
-    sample=sample.reshape(side_y,side_x,4)[...,0]
-    tile=(sample-np.median(sample))*.46
-    xx,yy=np.meshgrid(np.arange(width),np.arange(height))
-    grain=tile[(yy*4+xx//47)%side_y,(xx*4+yy//59)%side_x]
-    diffuse[...,:3]=np.clip(diffuse[...,:3]*(1+grain[...,None]),0,1)
-    img=bpy.data.images.new("HEIC 地面投影 · 地毯配色与纤维",width=width,height=height)
-    img.colorspace_settings.name="Linear Rec.709"
-    img.pixels.foreach_set(diffuse.reshape(-1))
-    img.pack()
-    tree=mat.node_tree
-    tex=tree.nodes.new("ShaderNodeTexImage")
-    tex.image=img
-    tree.links.new(tex.outputs["Color"],tree.nodes.get("Principled BSDF").inputs["Base Color"])
-
-    normal=np.ones((side_y,side_x,4),dtype=np.float32)
-    dx=(np.roll(sample,-1,axis=1)-np.roll(sample,1,axis=1))*.94
-    dy=(np.roll(sample,-1,axis=0)-np.roll(sample,1,axis=0))*.94
-    length=np.sqrt(1+dx*dx+dy*dy)
-    normal[...,0]=.5-.5*dx/length
-    normal[...,1]=.5-.5*dy/length
-    normal[...,2]=.5+.5/length
-    image=bpy.data.images.new("地毯纤维法线",width=side_x,height=side_y)
-    image.colorspace_settings.name="Non-Color"
-    image.pixels.foreach_set(normal.reshape(-1))
+def carpet_image(tree, name, pixels, space):
+    height,width=pixels.shape[:2]
+    rgba=np.ones((height,width,4),dtype=np.float32)
+    rgba[...,:3]=pixels if pixels.ndim==3 else pixels[...,None]
+    image=bpy.data.images.new(name,width=width,height=height)
+    image.colorspace_settings.name=space
+    image.pixels.foreach_set(rgba.reshape(-1))
     image.pack()
     texture=tree.nodes.new("ShaderNodeTexImage")
+    texture.label=name
     texture.image=image
-    coords=tree.nodes.new("ShaderNodeTexCoord")
-    mapping=tree.nodes.new("ShaderNodeMapping")
-    mapping.inputs["Scale"].default_value=(15,18,1)
-    normal_map=tree.nodes.new("ShaderNodeNormalMap")
-    normal_map.inputs["Strength"].default_value=.79
-    tree.links.new(coords.outputs["UV"],mapping.inputs["Vector"])
-    tree.links.new(mapping.outputs["Vector"],texture.inputs["Vector"])
-    tree.links.new(texture.outputs["Color"],normal_map.inputs["Color"])
-    tree.links.new(normal_map.outputs["Normal"],tree.nodes.get("Principled BSDF").inputs["Normal"])
-    return mat
+    texture.extension="EXTEND"
+    return texture.outputs["Color"]
+
+
+def carpet_brush_noise(rng, width, height, columns, rows):
+    coarse=rng.normal(0,.43,(rows,columns))
+    horizontal=np.array([np.interp(np.linspace(0,1,width),np.linspace(0,1,columns),line) for line in coarse])
+    return np.clip(np.array([np.interp(np.linspace(0,1,height),np.linspace(0,1,rows),col)
+                             for col in horizontal.T],dtype=np.float32).T,-1,1)
+
+
+def carpet_edge_distance(x, z, path):
+    # Use a lower-resolution distance field for the bevel and the short outer hem.
+    xs=np.linspace(x[0],x[-1],193)
+    zs=np.linspace(z[-1],z[0],225)
+    xx,zz=np.meshgrid(xs,zs)
+    nearest=np.full_like(xx,10.)
+    for a,b in zip(path,path[1:]+path[:1]):
+        dx,dz=b-a
+        along=np.clip(((xx-a.x)*dx+(zz-a.y)*dz)/(dx*dx+dz*dz),0,1)
+        np.minimum(nearest,(xx-a.x-along*dx)**2+(zz-a.y-along*dz)**2,out=nearest)
+    horizontal=np.array([np.interp(x,xs,line) for line in np.sqrt(nearest)])
+    return np.array([np.interp(z,zs,col) for col in horizontal.T],dtype=np.float32).T
+
+
+def carpet_surfaces(mat, x, z, edge):
+    width,height=len(x),len(z)
+    xx,zz=np.meshgrid(x,z,indexing="xy")
+    rng=np.random.default_rng(2124)
+    brush=carpet_brush_noise(rng,width,height,25,22)
+    nap=carpet_brush_noise(rng,width,height,54,64)
+    edge_distance=carpet_edge_distance(x,z,edge)
+    short_hem=(1-np.clip(edge_distance/.24,0,1))**1.4
+    short_hem*=np.clip((zz-7.64)/1.13,0,1)*np.clip((2.92-xx)/1.22,0,1)
+    pigment=np.empty((height,width,3),dtype=np.float32)
+    pigment[:]=rgb("dfdad0")
+    pile=np.full((height,width),.0168,dtype=np.float32)
+    loops=np.full_like(pile,.96)
+    for (tone,path), depth,long in zip(RUG_BANDS,(.0094,.0078,.0147),(.27,.15,.87)):
+        mask=carpet_mask(path,x,z)
+        pigment=pigment*(1-mask[...,None])+np.array(rgb(tone),dtype=np.float32)*mask[...,None]
+        pile=pile*(1-mask)+depth*mask
+        loops=loops*(1-mask)+long*mask
+    hem=short_hem*loops
+    pigment=pigment*(1-hem[...,None]*.60)+np.array(rgb("c0b8a8"),dtype=np.float32)*hem[...,None]*.60
+    loops-=hem*.70
+    pile-=hem*.006
+    pile+=.0013*brush+.0006*nap
+    compression=np.zeros_like(pile)
+    for cx,cz,rx,rz in RUG_CONTACTS:
+        contact=np.clip(1-((xx-cx)/rx)**2-((zz-cz)/rz)**2,0,1)**1.35
+        np.maximum(compression,contact,out=compression)
+    pile-=compression*.0047
+    pile*=.37+.63*np.clip(edge_distance/.029,0,1)
+
+    def photo_pile(file, u, v):
+        sample=bpy.data.images.load(str(MEDIA/file),check_existing=True)
+        sample.colorspace_settings.name="Non-Color"
+        w,h=sample.size[:]
+        data=np.zeros(w*h*4,dtype=np.float32)
+        sample.pixels.foreach_get(data)
+        def fold(coords, length):
+            index=coords.astype(np.int32)%(2*length)
+            return np.where(index<length,index,2*length-index-1)
+        return (data.reshape(h,w,4)[fold(v,h),fold(u,w),0]-.5)*2
+
+    warp=brush*13+nap*6
+    loop=photo_pile("rug-yarn-from-photo.jpg",690*xx+59*zz+warp,920*zz-26*xx+warp)
+    cut=photo_pile("rug-cut-pile-from-photo.jpg",1020*xx-185*zz+warp,808*zz+87*xx+warp)
+    fiber=loop*loops+cut*(1-loops)
+    pigment*=np.clip(1+(fiber*(.19+.19*loops)+brush*(.046+.050*(1-loops)) + nap*.08
+                       -compression*.10)[...,None],.69,1.24)
+
+    # Larger separated tufts are visible at room scale. Fine variation in nap still
+    # follows the photographic sample and is shaded by the live window and room lights.
+    relief=.0035*loops + fiber*(.00065+.0028*loops)+.0017*nap
+    dv,du=np.gradient(relief,abs(z[1]-z[0]),x[1]-x[0])
+    factor=.5/np.sqrt(1+du*du+dv*dv)
+    normals=np.stack((.5-du*factor,.5-dv*factor,.5+factor),axis=-1)
+    roughness=np.clip(.67+.15*loops-.082*brush-.056*nap+.045*fiber-.065*compression,.55,.91)
+    sheen=np.clip(.53+.16*(1-loops)+.15*nap+.10*brush-.19*compression,.40,.82)
+    sheen_tint=sheen[::3,::3,None]*np.array([1.0,.96,.90],dtype=np.float32)
+
+    tree=mat.node_tree
+    bsdf=tree.nodes.get("Principled BSDF")
+    bsdf.inputs["Sheen Weight"].default_value=.76
+    bsdf.inputs["Sheen Roughness"].default_value=.47
+    bsdf.inputs["Specular IOR Level"].default_value=.36
+    bsdf.inputs["Anisotropic"].default_value=.27
+    bsdf.inputs["Anisotropic Rotation"].default_value=.21
+    tree.links.new(carpet_image(tree,"地毯实拍长短绒与色带",np.clip(pigment,0,1),"Linear Rec.709"),bsdf.inputs["Base Color"])
+    tree.links.new(carpet_image(tree,"地毯倒绒和高低绒粗糙度",roughness[::2,::2],"Non-Color"),bsdf.inputs["Roughness"])
+    tree.links.new(carpet_image(tree,"地毯绒毛随角度变化的柔光色",sheen_tint,"Linear Rec.709"),bsdf.inputs["Sheen Tint"])
+    normal=tree.nodes.new("ShaderNodeNormalMap")
+    normal.inputs["Strength"].default_value=.96
+    tree.links.new(carpet_image(tree,"地毯实拍绒毛法线",normals,"Non-Color"),normal.inputs["Color"])
+    tree.links.new(normal.outputs["Normal"],bsdf.inputs["Normal"])
+    return pile
 
 
 def build_rug():
     rug=asset("Living_Rug")
-    origin_x,origin_z=RUG_ORIGIN
+    x0,z0=RUG_ORIGIN
     span_x,span_z=RUG_SPAN
-    edge=[(x-origin_x,origin_z-z) for x,z in smooth_closed_path(RUG_EDGE,4)]
-    profile=carpet_texture(rug_threads)
-    points=[(0,0,.008)]
-    uv=[(.5,.5)]
-    faces=[]
+    x=np.linspace(x0-span_x/2,x0+span_x/2,1152,dtype=np.float32)
+    z=np.linspace(z0+span_z/2,z0-span_z/2,1344,dtype=np.float32)
+    edge=smooth_closed_path(RUG_EDGE,5)
+    pile=carpet_surfaces(rug_threads,x,z,edge)
+
+    # Sample the raised pile on either side of each inset rather than crossing a
+    # height transition with a long triangle. The traced perimeter is a constraint.
+    interior=[]
+    for _,path in RUG_BANDS:
+        band=smooth_closed_path(path,2)
+        for i,point in enumerate(band):
+            tangent=band[(i+1)%len(band)]-band[i-1]
+            normal=Vector((-tangent.y,tangent.x)).normalized()
+            interior.extend((point-normal*.021,point,point+normal*.021))
+    rng=np.random.default_rng(221)
+    for zz in np.arange(z[-1]+.09,z[0],.169):
+        for xx in np.arange(x[0]+.09,x[-1],.168):
+            interior.append(Vector((xx,zz))+Vector(rng.uniform(-.038,.038,2)))
     count=len(edge)
-    rows=13
-    for row in range(1,rows+1):
-        r=row/rows
-        for col,(x,y) in enumerate(edge):
-            x*=r
-            y*=r
-            height=.008+(.0009*cos(col/count*15*pi+r*33))*r
-            uv.append((.5+x/span_x,.5+y/span_z))
-            points.append((x,y,height))
-    for col in range(count):
-        nxt=(col+1)%count
-        faces.append((0,1+col,1+nxt))
-        for row in range(rows-1):
-            pos=1+row*count
-            faces.append((pos+col,pos+count+col,pos+count+nxt,pos+nxt))
-    mesh(rug,"SM_实拍色带异形地毯",points,faces,uv,profile)
-    pipe(rug,"SM_地毯织物锁边",points[-count:],.004,rug_edge)
+    surface,_,triangles,source_ids,_,_=delaunay_2d_cdt(
+        [*edge,*interior],[(i,(i+1)%count) for i in range(count)],[],1,1e-7)
+    used=sorted({i for triangle in triangles for i in triangle})
+    remap={old:new for new,old in enumerate(used)}
+    h,w=pile.shape
+    vertices,uv=[],[]
+    for index in used:
+        xx,zz=surface[index]
+        u,v=.5+(xx-x0)/span_x,.5+(z0-zz)/span_z
+        col,row=np.clip(u*(w-1),0,w-1),np.clip(v*(h-1),0,h-1)
+        left,bottom=int(col),int(row)
+        right,top=min(w-1,left+1),min(h-1,bottom+1)
+        lo=np.interp(col,[left,right],pile[bottom,[left,right]])
+        hi=np.interp(col,[left,right],pile[top,[left,right]])
+        height=np.interp(row,[bottom,top],[lo,hi])
+        vertices.append((xx-x0,z0-zz,height))
+        uv.append((u,v))
+    faces=[tuple(remap[i] for i in reversed(face)) for face in triangles]
+    materials=[0]*len(faces)
+    edge_top={origin:remap[i] for i in used for origin in source_ids[i] if origin<count}
+    perimeter=[edge_top[i] for i in range(count)]
+    start=len(vertices)
+    for i in perimeter:
+        xx,zz,_=vertices[i]
+        vertices.append((xx,zz,.0004))
+        uv.append(uv[i])
+    for i,upper in enumerate(perimeter):
+        nxt=(i+1)%count
+        faces.append((upper,start+i,start+nxt,perimeter[nxt]))
+        materials.append(1)
+    faces.append(tuple(range(start+count-1,start-1,-1)))
+    materials.append(1)
+    carpet=mesh(rug,"SM_长短绒、压痕与包边客厅地毯",vertices,faces,uv,[rug_threads,rug_edge],materials)
+    carpet["pileSurface"]=True
+
+    # A sparse fringe softens the near silhouette without replacing the density
+    # of the photographed yarn with thousands of individual strands.
+    strands,strand_uv,strand_faces=[],[],[]
+    for i,upper in enumerate(perimeter):
+        next_upper=perimeter[(i+1)%count]
+        a,b=Vector(vertices[upper]),Vector(vertices[next_upper])
+        along=Vector((b.x-a.x,b.y-a.y,0))
+        total=max(1,round(along.length/.026))
+        direction=along.normalized()
+        outward=Vector((direction.y,-direction.x,0))
+        for index in range(total):
+            fraction=(index+rng.uniform(.12,.88))/total
+            point=a.lerp(b,fraction)
+            tip=point+outward*rng.uniform(.0021,.0060)+Vector((0,0,rng.uniform(.0008,.0036)))
+            half_width=rng.uniform(.0011,.0037)
+            start=len(strands)
+            triangle=(point-direction*half_width,tip,point+direction*half_width)
+            strands.extend(triangle)
+            strand_uv.extend((.5+vertex.x/span_x,.5+vertex.y/span_z) for vertex in triangle)
+            strand_faces.append((start,start+1,start+2))
+    fringe=mesh(rug,"SM_地毯外轮廓细绒束",strands,strand_faces,strand_uv,rug_threads)
+    fringe["pileSurface"]=True
 
 
 DRAPE_GRID = 27

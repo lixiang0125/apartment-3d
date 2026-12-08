@@ -288,6 +288,11 @@ export function createApartment(scene) {
         for(const material of materials){
           if(material.transparent) material.depthWrite=false;
           if(material.map) material.map.anisotropy=8;
+          if(node.userData.pileSurface) {
+            for(const map of [material.normalMap,material.roughnessMap,material.sheenColorMap]) {
+              if(map) map.anisotropy=8;
+            }
+          }
           if(node.userData.roomPreview) material.toneMapped=false;
         }
       }
