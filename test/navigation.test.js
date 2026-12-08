@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import { walkStep } from '../src/navigation.js';
 import { viewpoints } from '../src/plan.js';
 
-function walk(from, to) {
-  const [dx, dz] = to.map((value, axis) => (value - from[axis]) / 100);
+function walk(from, to, steps = 100) {
+  const [dx, dz] = to.map((value, axis) => (value - from[axis]) / steps);
   let position = from;
-  for (let step = 0; step < 100; step++) {
+  for (let step = 0; step < steps; step++) {
     position = walkStep(...position, dx, dz);
   }
   return position;
@@ -81,6 +81,31 @@ test('walking near the inside corner crosses from the entry to the dining room',
 test('walking near the inside corner crosses from the dining room to the hallway', () => {
   const [x, z] = walk([3.10, 4.49], [4.90, 4.49]);
   assert.ok(x > 4.55 && z > 4.49, JSON.stringify({x, z}));
+});
+
+const cornerApproaches = [
+  ['diagonally from the entry to the dining room', [.897, 2.20], [-.52, 3.62], ([x, z]) => x > .60 && z > 3.16],
+  ['past the tip of the entry door into the kitchen', [1.33, .902], [2.95, .902], ([x, z]) => x > 2.3 && z > 1.07],
+  ['along the dining wall into the hallway', [3.06, 4.35], [4.85, 4.35], ([x, z]) => x > 4.56 && z > 4.49],
+  ['diagonally from the hallway to the living room', [4.65, 4.98], [6.06, 6.39], ([x, z]) => x < 4.75 && z > 6.02],
+  ['beside the balcony frame from the living room', [.71, 8.30], [.71, 9.66], ([x, z]) => x > .90 && z > 9.27],
+  ['beside the balcony frame from the balcony', [.71, 9.19], [.71, 7.81], ([x, z]) => x > .90 && z < 8.20],
+  ['diagonally past the study door to the primary bedroom', [7.28, 4.72], [8.83, 3.17], ([x]) => x > 7.98],
+  ['diagonally around the secondary bedroom jamb', [7.256, 5.09], [8.53, 6.91], ([x, z]) => x < 7.45 && z > 6.23],
+];
+
+for (const [name, from, to, crossed] of cornerApproaches) {
+  test(`hold movement ${name}`, () => {
+    for (const steps of [27, 65, 130]) {
+      const actual = walk(from, to, steps);
+      assert.ok(crossed(actual), JSON.stringify({steps, actual}));
+    }
+  });
+}
+
+test('walking directly into the wall away from an opening remains blocked', () => {
+  const [x, z] = walk([.35, 8.25], [.35, 9.40]);
+  assert.ok(x < .50 && z < 8.57, JSON.stringify({x, z}));
 });
 
 test('a large movement cannot tunnel through a closed partition', () => {

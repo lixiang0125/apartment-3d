@@ -21,7 +21,7 @@ for (const wall of walls) {
     obstacles.push(edge);
     continue;
   }
-  openings.push(edge);
+  openings.push({...edge, hasJambs: kind === 'door'});
 
   // Finish-floor polygons end at the wall faces. Cover the gap only at openings.
   const depth = z1 === 0 && z2 === 0 ? .52 : thickness / 2 + .12;
@@ -47,29 +47,54 @@ function onFloor(x, z) {
   return walkable.some(shape => inside(point, shape));
 }
 
-// Trace the outside of the combined floor and doorway polygons. Adjacent floor
-// finishes share an edge, so they must contribute no collider at that seam.
+function floorRoom(point) {
+  return rooms.find(room => inside(point, room.shape));
+}
+
+// Trace the edge of the combined floor. Keep the seams between openly connected
+// rooms as passages too, so the same corner assistance works without a door frame.
 const coordinates = [0, 1].map(axis =>
   [...new Set(walkable.flatMap(shape => shape.map(point => point[axis])))].sort((a, b) => a - b));
 for (const axis of [0, 1]) {
   const across = coordinates[axis];
   const along = coordinates[1 - axis];
   const point = (a, b) => axis === 0 ? [a, b] : [b, a];
+  const parallelWalls = walls.map(({x1, z1, x2, z2, thickness}) => axis === 0
+    ? [x1, x2, z1, z2, thickness] : [z1, z2, x1, x2, thickness])
+    .filter(([first, last]) => first === last);
   for (let i = 0; i < across.length; i++) {
     const fixed = across[i];
     const before = i === 0 ? fixed - 1 : (across[i - 1] + fixed) / 2;
     const after = i === across.length - 1 ? fixed + 1 : (across[i + 1] + fixed) / 2;
-    let start;
+    const nearbyWalls = parallelWalls.filter(([wall, , , , thickness]) =>
+      Math.abs(wall - fixed) <= thickness / 2 + .05);
+    let start, run;
     for (let j = 0; j < along.length; j++) {
       const end = along[j];
-      const middle = (end + along[j + 1]) / 2;
-      const boundary = j + 1 < along.length && onFloor(...point(before, middle)) !== onFloor(...point(after, middle));
-      if (boundary) {
-        start ??= end;
-      } else if (start !== undefined) {
-        obstacles.push(segment(...point(fixed, start), axis === 0 ? Math.PI / 2 : 0, end - start, 0));
-        start = undefined;
+      let edge;
+      if (j + 1 < along.length) {
+        const middle = (end + along[j + 1]) / 2;
+        const first = point(before, middle);
+        const second = point(after, middle);
+        const onFirst = onFloor(...first);
+        const onSecond = onFloor(...second);
+        if (onFirst !== onSecond) {
+          edge = obstacles;
+        } else if (onFirst && onSecond) {
+          const firstRoom = floorRoom(first);
+          const secondRoom = floorRoom(second);
+          if (firstRoom && secondRoom && firstRoom !== secondRoom &&
+              !nearbyWalls.some(([, , low, high]) => middle > Math.min(low, high) && middle < Math.max(low, high))) {
+            edge = openings;
+          }
+        }
       }
+      if (edge === run) continue;
+      if (run && (run === obstacles || end - start > radius * 2)) {
+        run.push(segment(...point(fixed, start), axis === 0 ? Math.PI / 2 : 0, end - start, 0));
+      }
+      start = end;
+      run = edge;
     }
   }
 }
@@ -104,27 +129,44 @@ function moveAlongObstacles(x, z, dx, dz) {
 
 function slideIntoOpening(x, z, dx, dz, next) {
   const stride = Math.hypot(dx, dz);
-  for (const {x: edgeX, z: edgeZ, cos, sin, length} of openings) {
+  for (const {x: edgeX, z: edgeZ, cos, sin, length, halfWidth, hasJambs} of openings) {
     const across = (z - edgeZ) * cos - (x - edgeX) * sin;
     const crossing = dz * cos - dx * sin;
     const direction = Math.sign(crossing);
-    if (Math.abs(across) > radius * 2.2 || direction * across > radius ||
-        Math.abs(crossing) < .75 * stride) continue;
+    if (Math.abs(across) > radius * 3 || direction * across > radius + halfWidth ||
+        Math.abs(crossing) < .5 * stride) continue;
     const progress = (next[1] - z) * cos - (next[0] - x) * sin;
     if (progress * direction >= Math.abs(crossing) / 2) continue;
 
     const along = (x - edgeX) * cos + (z - edgeZ) * sin;
-    if (along < 0 || along > length) continue;
-    // When a forward stride catches a jamb, steer the same stride away from its edge.
+    const strafe = dx * cos + dz * sin;
+    const aim = along - across * strafe / crossing;
+    const near = (position, margin) => position >= -margin && position <= length + margin;
+    if (!near(along, radius * 2) || (!near(along, radius) && !near(aim, radius))) continue;
+    // Keep angled movement around a swinging leaf unless it has effectively stopped.
+    const direct = hasJambs && Math.abs(across) <= radius * 2.2 && direction * across <= radius &&
+      Math.abs(crossing) >= .75 * stride && near(along, 0);
+    if (hasJambs && !direct && (direction * across > 0 ||
+        Math.hypot(next[0] - x, next[1] - z) > stride * .2)) continue;
+    // Keep the camera clear of the frame or corner while finishing the crossing.
     const margin = Math.min(radius * 2.4, length / 2);
     const correction = Math.max(margin, Math.min(length - margin, along)) - along;
-    if (!correction) continue;
-    const slide = Math.sign(correction) * Math.min(Math.abs(correction), Math.abs(crossing));
-    const scale = Math.abs(crossing) / Math.hypot(crossing, slide);
+    if (Math.abs(correction) < 1e-6 || (hasJambs && !direct &&
+        Math.sign(correction) * strafe < 0 && !near(aim, radius * .65))) continue;
+    const speed = direct ? Math.abs(crossing) : stride;
+    const slide = Math.sign(correction) * Math.min(Math.abs(correction), speed);
+    const scale = speed / Math.hypot(crossing, slide);
     const guided = moveAlongObstacles(x, z, (slide * cos - crossing * sin) * scale,
       (slide * sin + crossing * cos) * scale);
-    const shift = (guided[0] - next[0]) * cos + (guided[1] - next[1]) * sin;
-    if (shift * Math.sign(correction) > 0 && onFloor(...guided)) return guided;
+    const shift = (guided[0] - (direct ? next[0] : x)) * cos + (guided[1] - (direct ? next[1] : z)) * sin;
+    if (shift * Math.sign(correction) > (direct ? 0 : Math.abs(slide) * .25) && onFloor(...guided)) return guided;
+    if (direct) continue;
+
+    // An open door leaf and its frame can block both components of a diagonal
+    // stride. Step along the frame first and use the next stride to advance.
+    const sideways = moveAlongObstacles(x, z, slide * cos, slide * sin);
+    const sideShift = (sideways[0] - x) * cos + (sideways[1] - z) * sin;
+    if (sideShift * Math.sign(correction) > Math.abs(slide) * .25 && onFloor(...sideways)) return sideways;
   }
   return next;
 }
