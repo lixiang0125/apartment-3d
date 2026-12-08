@@ -1860,21 +1860,6 @@ def build_small_bedrooms():
     for x in (-.132,.139):
         plush(animal,"深棕刺绣小眼睛",(x,-.4,.156),(.021,.012,.018),wood,.82,1.27,segments=(12,18))
     plush(animal,"绒布鼻尖",(.006,-.448,.092),(.064,.022,.026),sand,.66,segments=(12,18))
-    study=asset("Study_Tatami_Bedding")
-    bedding=photo_surface("MAT_多功能房榻榻米实拍米色床布","study-bed-fabric-from-video.jpg",.89,True)
-    rounded_block(study,"榻榻米薄床垫",(0,.006,.468),(1.383,1.972,.148),.044,bedding)
-    rounded_block(study,"榻榻米薄被面",(0,.095,.547),(1.398,1.753,.052),.023,bedding)
-    for i,x in enumerate((-.326,.326)):
-        plush(study,"榻榻米靠南墙枕套",(x,-.777,.612),(.56,.339,.159),bedding,.39,i*2.7,
-              tilts=(.22,0,(i-.5)*.14),piping=True,segments=(16,24))
-    runner=photo_surface("MAT_多功能房实拍细条纹织物","study-runner-from-video.jpg",.91,True)
-    runner.node_tree.nodes.get("Principled BSDF").inputs["Sheen Weight"].default_value=.22
-    throw=asset("榻榻米靠飘窗床尾毯")
-    throw.parent=study
-    throw.location.y=.535
-    throw.rotation_euler.z=pi/2
-    drape(throw,"多功能房实拍细条纹床尾毯",0,.69,-.676,.854,.620,.220,runner,
-          edge=.700,wave_scale=1.16)
     child=asset("Secondary_Daybed_Throw")
     dotted=photo_surface("MAT_次卧实拍点线流苏织物","secondary-dotted-throw.jpg",.91)
     rust=photo_surface("MAT_次卧实拍砖红床旗","secondary-red-runner.jpg",.91,True)
@@ -1944,6 +1929,163 @@ def build_small_bedrooms():
         lathe(display,"定妆瓶和刷筒",[(.002,radius),(.012,radius),(height,radius*.81),(height+.005,radius*.71)],mat,sides=16).location.xy=(x,y)
     rounded_block(display,"长条首饰盘",(.209,-.086,.012),(.153,.101,.021),.014,ceramic)
     rounded_block(display,"盘内分格",(.201,-.087,.023),(.008,.09,.01),.002,wood_rim)
+
+
+def study_runner_surface():
+    runner=photo_surface("MAT_多功能房麻棉搭毯的双细纹和织理",
+                         "study-runner-from-video.jpg",.90,True)
+    runner.node_tree.nodes.get("Principled BSDF").inputs["Sheen Weight"].default_value=.24
+    runner.node_tree.nodes.get("Normal Map").inputs["Strength"].default_value=.58
+    return runner
+
+
+def settle_tatami_runner(throw, mattress, deck):
+    rows,columns=31,24
+    points,uv,faces=[],[],[]
+    for row in range(rows+1):
+        t=row/rows
+        for column in range(columns+1):
+            u=column/columns
+            phase=2*pi*(3.27*u+.155*sin(2*pi*u)+t*.116)
+            narrow=.005*sin(2*pi*(6.11*u+.20*t))
+            fold=.021*sin(phase)+narrow
+            y=-.013+.670*u+.020*sin(pi*u)*sin(pi*t)+.017*t*t*sin(7*pi*u+.6)
+            if t<.75:
+                x=.670-1.297*t/.75
+                z=.665+max(-.014,fold*(.57+.59*sin(pi*t/.86)**2))
+            elif t<.875:
+                turn=(t-.75)/.125*pi/2
+                x=-.627-(.113+fold)*sin(turn)
+                z=.665+fold-.093*(1-cos(turn))
+            else:
+                lower=(t-.875)/.125
+                x=-.740-fold-(.078+.014*cos(phase))*lower**1.20
+                z=.572-.154*lower+fold*(1-.71*lower)+.009*lower*sin(phase-.9)
+            points.append((x,y,z))
+            uv.append((u,1-t))
+    stride=columns+1
+    for row in range(rows):
+        for col in range(columns):
+            a=row*stride+col
+            faces.append((a,a+1,a+stride+1,a+stride))
+    runner=mesh(throw,"SM_床尾横铺麻棉毯和垂落床沿长褶",points,faces,uv,study_runner_surface())
+    anchor=runner.vertex_groups.new(name="搭毯贴床与地台触点")
+    for row in range(rows+1):
+        influence=float(np.clip((.87-row/rows)/.17,0,1))
+        if influence>0:
+            anchor.add(list(range(row*stride,(row+1)*stride)),influence,"REPLACE")
+    # These parts of the hem remain lightly anchored where fabric meets the wood.
+    for column in (1,8,16,23):
+        anchor.add([rows*stride+column],.42,"REPLACE")
+    for support in (mattress,deck):
+        support.modifiers.new("布料接触面","COLLISION")
+        support.collision.thickness_outer=.0028
+    cloth=runner.modifiers.new("床面锚定和自重垂坠","CLOTH")
+    cloth.settings.vertex_group_mass=anchor.name
+    cloth.settings.mass=.28
+    cloth.settings.tension_stiffness=32
+    cloth.settings.compression_stiffness=34
+    cloth.settings.shear_stiffness=20
+    cloth.settings.bending_stiffness=.42
+    cloth.settings.air_damping=4.2
+    cloth.settings.quality=6
+    cloth.collision_settings.distance_min=.0045
+    cloth.collision_settings.use_self_collision=True
+    cloth.collision_settings.self_distance_min=.0027
+    cloth.point_cache.frame_end=28
+    for frame in range(1,29):
+        scene.frame_set(frame)
+    evaluated=runner.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    settled=[v.co.copy() for v in evaluated.data.vertices]
+    runner.modifiers.remove(cloth)
+    for v,point in zip(runner.data.vertices,settled):
+        v.co=point
+    runner.data.update()
+    scene.frame_set(1)
+    runner["settledClothFrame"]=28
+    return runner,columns,rows
+
+
+def build_study_bedding():
+    study=asset("Study_Tatami_Bedding")
+    linen=photo_surface("MAT_多功能房榻榻米暖白棉麻床罩","study-bed-fabric-from-video.jpg",.88,True)
+    mattress_cloth=material("MAT_薄床垫浅米棉布侧带","c7b79d",.88,True)
+    binding=material("MAT_多功能房浅米压边缝线","bdad94",.91)
+    mattress=rounded_block(study,"榻榻米薄床垫",(0,.006,.500),(1.383,1.972,.200),.037,mattress_cloth,
+                           segments=3)
+
+    # Tucked corners retain the thin mattress silhouette, with a looser aisle-side edge.
+    outline=smooth_closed_path([
+        (-.644,-.938),(-.350,-.952),(.358,-.952),(.641,-.939),(.693,-.888),
+        (.701,-.543),(.702,-.019),(.699,.503),(.688,.892),(.634,.954),
+        (.320,.963),(-.335,.963),(-.647,.946),(-.694,.876),(-.702,.505),
+        (-.704,.016),(-.707,-.514),(-.694,-.872)
+    ],3)
+    points,uv,faces=[],[],[]
+    profile=[(.453,.931),(.479,.977),(.518,.995),(.554,1.0),(.599,.982),
+             (.640,.936),(.644,.62),(.645,.19)]
+    count=len(outline)
+    for row,(height,scale) in enumerate(profile):
+        for x,y in outline:
+            spread=scale*.0035*sin(10.8*y+4.1*x+row*.19)
+            cuff=(.0058*sin(10.9*y+.55)+.0036*sin(22.7*y+1.4))*(1.-row/10)
+            x=x*scale+spread
+            y=.006+y*scale+.0022*sin(17.3*x+row*.16)*scale
+            raised=height+cuff*scale*(.33+.67*abs(x)/.71)
+            points.append((x,y,raised))
+            uv.append((x/1.42+.5,y/1.94+.5))
+    for row in range(len(profile)-1):
+        for col in range(count):
+            a=row*count
+            j=(col+1)%count
+            faces.append((a+col,a+j,a+j+count,a+col+count))
+    faces.extend([tuple(range(count-1,-1,-1)),tuple(range((len(profile)-1)*count,len(points)))])
+    mesh(study,"SM_榻榻米薄被面的收角和床沿垂边",points,faces,uv,linen)
+    trace=points[3*count:4*count]
+    stitching,stitch_uv,stitch_faces=[],[],[]
+    for i,(x,y,z) in enumerate(trace):
+        center=Vector((x,y-.006))
+        ridge=center+center.normalized()*.0014
+        stitching.extend([(ridge.x,ridge.y+.006,z-.0011),(ridge.x,ridge.y+.006,z+.0011)])
+        stitch_uv.extend([(i/count,0),(i/count,1)])
+        j=(i+1)%count
+        stitch_faces.append((i*2,j*2,j*2+1,i*2+1))
+    mesh(study,"SM_床罩外露的连续细包边",stitching,stitch_faces,stitch_uv,binding)
+
+    for i,(x,pitch,thickness) in enumerate(((-.339,-.32,.146),(.320,-.24,.132))):
+        plush(study,"榻榻米靠南墙枕套",(x,-.776,.704-i*.007),(.545,.354,thickness),linen,.27,
+              1.55+i*2.21,tilts=(pitch,.018*(i-.5),(i-.5)*.098),piping=True,segments=(14,24))
+
+    throw=asset("榻榻米靠飘窗床尾毯")
+    throw.parent=study
+    padding=rounded_block(study,"临时床面碰撞体",(0,.015,.540),(1.387,1.930,.204),.040,linen,segments=4)
+    deck=rounded_block(study,"临时榻榻米地台碰撞体",(-.082,0,.376),(1.641,2.43,.052),.009,linen,segments=2)
+    runner,columns,rows=settle_tatami_runner(throw,padding,deck)
+    for part in (padding,deck):
+        data=part.data
+        bpy.data.objects.remove(part,do_unlink=True)
+        bpy.data.meshes.remove(data)
+
+    seam_shell=runner.modifiers.new("薄布厚度","SOLIDIFY")
+    seam_shell.thickness=.003
+    seam_shell.offset=0.0
+    end=[v.co.copy() for v in runner.data.vertices[rows*(columns+1):]]
+    hem=pipe(throw,"SM_搭毯贴地台的翻卷短边",end,.0014,binding,False)
+    hem.data.bevel_resolution=0
+    fibres,fibre_uv,fibre_faces=[],[],[]
+    rng=np.random.default_rng(390)
+    for i,(first,last) in enumerate(zip(end,end[1:])):
+        if i%6==2:
+            continue
+        for run in (.16,.39,.63,.83):
+            point=first.lerp(last,run)
+            tip=point+Vector((-rng.uniform(.007,.018),rng.uniform(-.004,.003),-.007))
+            tip.z=max(.405,tip.z)
+            a=len(fibres)
+            fibres.extend([point+Vector((0,-.0009,0)),tip,point+Vector((0,.001,0))])
+            fibre_uv.extend([(0,0),(.5,1),(1,0)])
+            fibre_faces.append((a,a+1,a+2))
+    mesh(throw,"SM_搭毯末端的短绒线",fibres,fibre_faces,fibre_uv,binding)
 
 
 def build_study_joinery():
@@ -2996,6 +3138,7 @@ def adopt_asset(key, name, triangle_budget=18000):
             img.scale(round(min(640,640*aspect)),round(min(640,640/aspect)))
 
 
+build_study_bedding()
 build_sofa()
 build_chair()
 build_rug()
