@@ -235,7 +235,7 @@ export function createApartment(scene) {
 
   function syncFittings() {
     if(!settings) return;
-    const {mode,room,shot,showFurniture,showCabinetry}=settings;
+    const {mode,room,shot,showFurniture,showCabinetry,compareAspect}=settings;
     const interior=mode==='interior';
     if(entryOpening) entryOpening.visible=interior&&!fittedEntryDoor;
     if(interior&&fittedBalconyFront) for(const wall of balconyOpenings) wall.opening.visible=false;
@@ -258,9 +258,10 @@ export function createApartment(scene) {
     const looksIntoLiving=(room==='kitchen'&&shot==='peninsula')||
       (room==='dining'&&(shot==='place-settings'||shot==='chair-detail'));
     for(const alternate of shotAlternates) {
-      const {hideForShot,onlyForShot,shotRoom}=alternate.userData;
+      const {hideForShot,onlyForShot,shotRoom,referenceOnly}=alternate.userData;
       const neutralCove=shotRoom==='living'&&looksIntoLiving;
-      const visibleShot=neutralCove?'wall':room===shotRoom?shot:undefined;
+      const useReference=!referenceOnly||(interior&&compareAspect);
+      const visibleShot=neutralCove?'wall':room===shotRoom&&useReference?shot:undefined;
       alternate.visible=onlyForShot?visibleShot===onlyForShot:visibleShot!==hideForShot;
     }
     for(const light of roomLights) {

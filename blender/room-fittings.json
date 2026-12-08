@@ -551,7 +551,10 @@
         {"position":[0,0,0.015],"shape":["plane",0.3956,0.3784],"material":"easel-art.jpg","noShadow":true}
       ]}
     ]},
-    {"name":"球底陶面边几与茶杯","layer":"moveable","position":[1.56,0,9.165],"asset":"Balcony_Drink_Table"},
+    {"name":"球底陶面边几与茶杯","layer":"moveable","position":[1.646,0.020,9.065],"asset":"Balcony_Drink_Table",
+      "referenceOnly":true,"hideForShot":"armchair"},
+    {"name":"补充视频近椅前的球底边几","layer":"moveable","position":[1.676,0.020,8.802],"asset":"Balcony_Drink_Table",
+      "referenceOnly":true,"onlyForShot":"armchair"},
     {"name":"阳台南向整体封窗","position":[2.56,0,10.48],"layer":"interior","balconyFront":true,"children":[
       {"name":"深铜色加宽窗台座","position":[0,0.084,-0.049],"shape":["box",4.36,0.15,0.199,0.003],"material":"balconySill"},
       {"name":"玻璃压条底槽","position":[0,0.159,-0.007],"shape":["box",4.329,0.031,0.086,0.002],"material":"balconyAluminum"},

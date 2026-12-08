@@ -532,6 +532,8 @@ def insert_fitting(spec, room, layer, parent=None):
         if spec.get(visibility):
             obj[visibility] = spec[visibility]
             obj["shotRoom"] = room
+    if spec.get("referenceOnly"):
+        obj["referenceOnly"] = True
     if "areaLight" in spec or "spotLight" in spec:
         direction = Vector(xyz(lamp_spec["aim"])) - obj.location
         obj.rotation_mode = "QUATERNION"

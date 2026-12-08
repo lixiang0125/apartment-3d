@@ -1553,21 +1553,51 @@ def build_living_window_bookcase():
         cup.location.xy=(x,depth)
 
 
+def build_balcony_drink_table():
+    table=asset("Balcony_Drink_Table")
+    clay_surface=photo_surface("MAT_球底边几实拍暖米细砂陶","balcony-side-table-clay.jpg",.65)
+    plate_finish=material("MAT_边几平整桌面哑光釉","d9c7a8",.46)
+    bronze_base=material("MAT_暖黑铜色圆形托底","57473b",.33)
+    bronze_base.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.72
+    teaware=material("MAT_杯碟低光泽暖象牙釉","e0cdae",.43)
+    decoration=material("MAT_边几浅米棕陶球","ccb493",.64)
+    stem=material("MAT_边几细柱暖米釉","b89c76",.54)
+
+    lathe(table,"向外翻边的薄深铜圆托",[(0,.122),(.003,.135),(.007,.139),
+        (.010,.136),(.014,.123),(.015,.101)],bronze_base,sides=48)
+    lathe(table,"球底边几宽腹及平底",[(.012,.061),(.017,.085),(.027,.108),
+        (.043,.121),(.069,.129),(.103,.131),(.132,.126),(.161,.115),
+        (.187,.096),(.207,.074),(.223,.049),(.232,.021),(.233,.004)],
+        clay_surface,.983,sides=54)
+    lathe(table,"球底收腰细柱和上端喇叭口",[(.223,.021),(.232,.022),
+        (.259,.021),(.323,.019),(.386,.0165),(.453,.015),(.504,.0155),
+        (.533,.018),(.549,.025),(.565,.037)],stem,.982,sides=30)
+
+    # The column joins off-centre, with the larger part of the tray facing the chair.
+    width,depth=.381,.334
+    outline=[(width*.5*cos(2*pi*i/72),depth*.5*sin(2*pi*i/72)) for i in range(72)]
+    tray=table_top(table,"朝座椅伸出的圆角薄台面",width,depth,.567,plate_finish,
+                   clay_surface,thickness=.021,outline=outline)
+    tray.location.xy=(.066,.035)
+    tray.rotation_euler.z=.16
+
+    saucer=lathe(tray,"有浅凹内沿的薄茶碟",[(.584,.037),(.586,.052),
+        (.591,.066),(.597,.068),(.598,.063),(.593,.051),(.591,.032)],
+        teaware,sides=40)
+    saucer.location.xy=(.068,.023)
+    cup=lathe(tray,"圆口内收的无柄短茶杯",[(.591,.031),(.597,.035),
+        (.605,.035),(.630,.040),(.651,.042),(.655,.043),(.656,.0395),
+        (.652,.037),(.616,.031),(.609,.024),(.609,.003)],
+        teaware,sides=42)
+    cup.location.xy=(.068,.023)
+    orb=lathe(tray,"桌上手捏暖色陶球",[(.584,.011),(.587,.017),(.596,.025),
+        (.608,.032),(.624,.035),(.640,.030),(.651,.019),(.657,.004)],
+        decoration,1.04,sides=34)
+    orb.location.xy=(-.052,-.023)
+
+
 def build_living_accessories():
-    side_table=asset("Balcony_Drink_Table")
-    plinth=material("MAT_边几深棕拉丝托底","514236",.36)
-    plinth.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.54
-    beige=material("MAT_边几暖米色磨砂釉","bdae94",.53)
-    lathe(side_table,"边几深色圆盘",[(0,.117),(.012,.127),(.026,.121)],plinth,sides=40)
-    lathe(side_table,"奶油色球形底座",[(.019,.070),(.044,.102),(.072,.116),(.121,.113),(.168,.090),(.203,.054),(.216,.025)],beige,sides=48)
-    lathe(side_table,"苗条桌柱",[(.190,.026),(.288,.022),(.485,.019),(.519,.034)],beige,sides=36)
-    table_top(side_table,"薄椭圆边几台面",.349,.31,.528,table_finish,beige,True,.031)
-    saucer=lathe(side_table,"石釉碟",[(.547,.047),(.550,.064),(.558,.062),(.562,.048)],ceramic)
-    saucer.location.x=-.066
-    cup=lathe(side_table,"暖白茶杯",[(.560,.038),(.568,.039),(.610,.047),(.622,.046),(.623,.041),(.580,.032),(.576,.010)],ivory_glaze)
-    cup.location.x=-.066
-    pebble=lathe(side_table,"茶几陶珠",[(.546,.016),(.552,.028),(.581,.033),(.606,.024),(.620,.013)],wood_rim)
-    pebble.location.x=.082
+    build_balcony_drink_table()
 
     appliance=asset("Living_Floor_Tower")
     powder=material("MAT_电器哑光白色外壳","deddd7",.47)
