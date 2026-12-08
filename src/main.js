@@ -236,7 +236,7 @@ function chooseRoom(id) {
   state.room=id;
   if(state.mode==='interior'&&!id) state.mode='orbit';
   closeMeasure();
-  update({reframe:true,animate:true});
+  update({reframe:true});
 }
 function chooseMode(mode) {
   if(mode!=='plan') closeMeasure();

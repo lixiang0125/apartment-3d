@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createInteriorOutput } from './interior-output.js';
+import { createPresetFrames } from './preset-frames.js';
 import { createApartment } from './model.js';
 import { balconySun, center, inside, livingWindowSun, outline, roomById, rooms, viewpoints } from './plan.js';
 import { walkStep } from './navigation.js';
@@ -60,6 +61,9 @@ function createStoneReflection() {
 
 export function startViewer({element, onPick, onMeasure, onFrame}) {
   const renderer = new T.WebGLRenderer({antialias:true,alpha:false});
+  const presetFrames=createPresetFrames(renderer);
+  const parallelCompile=renderer.extensions.has('KHR_parallel_shader_compile');
+  const preparingViews=new Map();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.7));
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -91,6 +95,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     map.repeat.x=4;
     landscapeMat.map=map;
     landscapeMat.needsUpdate=true;
+    presetFrames.clear();
     invalidate();
   });
   scene.fog=new T.Fog('#293831',23,64);
@@ -128,6 +133,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   model.ready.then(()=>{
     element.dataset.assets='ready';
     renderer.shadowMap.needsUpdate=true;
+    presetFrames.clear();
     invalidate();
   }).catch(error=>{
     element.dataset.assets='fallback';
@@ -158,6 +164,8 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   contactShadows.output=GTAOPass.OUTPUT.Off;
   const output=createInteriorOutput(contactShadows.gtaoMap,.72);
   const renderSize=new T.Vector2();
+  const compileFrustum=new T.Frustum();
+  const compileProjection=new T.Matrix4();
   const controls=new OrbitControls(exterior,element);
   controls.enableDamping=true;
   controls.dampingFactor=.16;
@@ -180,7 +188,6 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   let points=[];
   let state;
   let activeCamera=exterior;
-  let transition;
   let dirty=true;
   let previous=0;
   let pointer;
@@ -190,16 +197,20 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   const previousPosition=new T.Vector3();
   const previousRotation=new T.Quaternion();
   let previousFov;
+  let preset;
+  let presentUI=false;
   const keys=new Set();
   const walkKeys=['KeyW','KeyA','KeyS','KeyD'];
   const lookKeys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
   const keyboardInput='input, textarea, select, [contenteditable], dialog';
-  const motion=matchMedia('(prefers-reduced-motion: reduce)');
 
   function invalidate() { dirty=true; }
   controls.addEventListener('change',invalidate);
-  controls.addEventListener('start',()=>{
-    transition=undefined;
+  controls.addEventListener('start',invalidate);
+  renderer.domElement.addEventListener('webglcontextrestored',()=>{
+    presetFrames.clear();
+    preparingViews.clear();
+    renderer.shadowMap.needsUpdate=true;
     invalidate();
   });
 
@@ -257,18 +268,54 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       interior.fov=T.MathUtils.clamp(interior.fov-adjustment*6,37,state?.compareAspect?118:91);
       interior.updateProjectionMatrix();
     } else {
-      transition=undefined;
       controls.enabled=true;
       exterior.zoom=T.MathUtils.clamp(exterior.zoom*Math.pow(1.20,adjustment),controls.minZoom,controls.maxZoom);
       exterior.updateProjectionMatrix();
     }
     invalidate();
   }
-  function pose(animate) {
+
+  function presetKey() {
+    if(!state||state.measure||!preset||moving||element.dataset.assets!=='ready'||
+      !preset.position.equals(activeCamera.position)||!preset.rotation.equals(activeCamera.quaternion)||
+      preset.zoom!==activeCamera.zoom||preset.fov!==activeCamera.fov) return;
+    const {mode,room,shot,compareAspect,showFurniture,showCabinetry,showStructure}=state;
+    const aspect=activeCamera===interior?interior.aspect:exterior.right/exterior.top;
+    return JSON.stringify([mode,room,shot,compareAspect,showFurniture,showCabinetry,showStructure,
+      renderSize.x,renderSize.y,aspect]);
+  }
+
+  function preparingPreset(key) {
+    if(!parallelCompile||!supportsContactShadows) return false;
+    if(preparingViews.has(key)) return preparingViews.get(key);
+    preparingViews.set(key,true);
+    scene.updateMatrixWorld();
+    interior.updateMatrixWorld();
+    compileProjection.multiplyMatrices(interior.projectionMatrix,interior.matrixWorldInverse);
+    compileFrustum.setFromProjectionMatrix(compileProjection);
+    const visible=new T.Group();
+    scene.traverseVisible(object=>{
+      if(object.isMesh&&(!object.frustumCulled||compileFrustum.intersectsObject(object))) {
+        const mesh=new T.Mesh(object.geometry,object.material);
+        mesh.receiveShadow=object.receiveShadow;
+        visible.add(mesh);
+      }
+    });
+    renderer.setRenderTarget(sceneColor);
+    const prepared=renderer.compileAsync(visible,interior,scene);
+    renderer.setRenderTarget(null);
+    function finishPreparation() {
+      preparingViews.set(key,false);
+      invalidate();
+    }
+    prepared.then(finishPreparation,finishPreparation);
+    return true;
+  }
+
+  function pose() {
     const room=roomById[state.room];
     const overhead=state.mode==='plan';
     activeCamera=state.mode==='interior'?interior:exterior;
-    transition=undefined;
     const [x,z]=room ? room.label : center;
     if (activeCamera===interior) {
       const list=viewpoints[room.id]??[];
@@ -295,28 +342,38 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       controls.mouseButtons.LEFT=overhead?T.MOUSE.PAN:T.MOUSE.ROTATE;
       controls.touches.ONE=overhead?T.TOUCH.PAN:T.TOUCH.ROTATE;
       controls.maxPolarAngle=1.49;
-      if (animate && !motion.matches) {
-        controls.enabled=false;
-        transition={start:performance.now(),target,position,zoom:nextZoom,fromTarget:controls.target.clone(),fromPosition:exterior.position.clone(),fromZoom:exterior.zoom};
-      } else {
-        controls.enabled=true;
-        exterior.position.copy(position);
-        controls.target.copy(target);
-        exterior.zoom=nextZoom;
-        exterior.updateProjectionMatrix();
-        controls.update();
-      }
+      controls.enabled=true;
+      controls.enableDamping=false;
+      controls.update();
+      exterior.position.copy(position);
+      controls.target.copy(target);
+      exterior.zoom=nextZoom;
+      exterior.updateProjectionMatrix();
+      controls.update();
+      controls.enableDamping=true;
     }
+    preset={
+      position:activeCamera.position.clone(),
+      rotation:activeCamera.quaternion.clone(),
+      zoom:activeCamera.zoom,
+      fov:activeCamera.fov,
+    };
     lastMotion=-Infinity;
     invalidate();
   }
-  function update(next, {reframe=false,animate=false}={}) {
+  function update(next, {reframe=false}={}) {
     const modeChange=state?.mode!==next.mode;
     const changedRoom=state?.room!==next.room||state?.shot!==next.shot;
     const changedFraming=state?.compareAspect!==next.compareAspect;
+    const changedLayers=state?.showFurniture!==next.showFurniture||
+      state?.showCabinetry!==next.showCabinetry||state?.showStructure!==next.showStructure;
+    if(state&&(modeChange||changedRoom||changedFraming||changedLayers||reframe)) {
+      presentUI=true;
+      element.setAttribute('aria-busy','true');
+    }
     state={...next};
     if(changedFraming) size();
-    if(modeChange||changedRoom||changedFraming||reframe) pose(animate&&!modeChange);
+    if(modeChange||changedRoom||changedFraming||reframe) pose();
     const indoors=next.mode==='interior';
     const balcony=indoors&&next.room==='balcony';
     const warmLiving=indoors&&next.room==='living'&&(!next.shot||next.shot==='forward');
@@ -502,10 +559,6 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
 
   element.addEventListener('pointerdown',event=>{
     if(event.button!==0) return;
-    if (transition) {
-      transition=undefined;
-      controls.enabled=true;
-    }
     pointer={x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY,id:event.pointerId,moved:false};
     element.focus({preventScroll:true});
     if(activeCamera===interior) element.setPointerCapture(event.pointerId);
@@ -549,7 +602,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     } else if(event.key==='-') {
       event.preventDefault(); zoom(-1);
     } else if(event.key.toLowerCase()==='r') {
-      pose(false);
+      pose();
     }
   });
   window.addEventListener('keydown',event=>{
@@ -572,18 +625,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   function frame(now) {
     const dt=Math.min(.050,(now-previous)/1000);
     previous=now;
-    if(transition) {
-      const t=Math.min(1,(now-transition.start)/330);
-      const eased=1-Math.pow(1-t,3);
-      exterior.position.lerpVectors(transition.fromPosition,transition.position,eased);
-      controls.target.lerpVectors(transition.fromTarget,transition.target,eased);
-      exterior.lookAt(controls.target);
-      exterior.zoom=T.MathUtils.lerp(transition.fromZoom,transition.zoom,eased);
-      exterior.updateProjectionMatrix();
-      if(t===1) {transition=undefined;controls.enabled=true;}
-      invalidate();
-    }
-    if(controls.enabled&&!transition) controls.update();
+    if(controls.enabled) controls.update();
     if(activeCamera===interior&&keys.size) {
       const forward=Number(keys.has('KeyW'))-Number(keys.has('KeyS'));
       const side=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
@@ -613,19 +655,34 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       invalidate();
     }
     if(!dirty) return;
-    model.setCameraView(moving?interior:undefined,movingFrames,!renderer.shadowMap.needsUpdate);
-    if(indoors&&supportsContactShadows) {
-      renderer.setRenderTarget(sceneColor);
-      renderer.render(scene,interior);
-      contactShadows.render(renderer);
-      output.render(renderer,null,sceneColor);
+    const key=presetKey();
+    if(presentUI) {
+      presentUI=false;
+      if(!key||!presetFrames.has(key)) return;
+    }
+    if(key&&presetFrames.show(key)) {
+      activeCamera.updateMatrixWorld();
     } else {
-      renderer.render(scene,activeCamera);
+      model.setCameraView(moving?interior:undefined,movingFrames,!renderer.shadowMap.needsUpdate);
+      if(key&&indoors&&preparingPreset(key)) {
+        dirty=false;
+        return;
+      }
+      if(indoors&&supportsContactShadows) {
+        renderer.setRenderTarget(sceneColor);
+        renderer.render(scene,interior);
+        contactShadows.render(renderer);
+        output.render(renderer,null,sceneColor);
+      } else {
+        renderer.render(scene,activeCamera);
+      }
+      if(key) presetFrames.save(key,renderSize.x,renderSize.y);
     }
     if(moving) movingFrames++;
     const north=projectPoint.set(0,0,-1).applyQuaternion(activeCamera.quaternion.clone().invert());
     const compassAngle=activeCamera===interior?angles.y:Math.atan2(north.x,north.y);
     onFrame(project,compassAngle);
+    if(element.hasAttribute('aria-busy')) element.removeAttribute('aria-busy');
     dirty=false;
   }
   renderer.setAnimationLoop(frame);
