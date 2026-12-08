@@ -45,7 +45,7 @@ export const walls = [
   opening(1.80,2.65,3.74,2.65,'kitchen-track',0,2.68),
   structure(3.80,0,3.80,.75), opening(3.80,.75,3.80,1.59,'window',.98,2.32),
   structure(3.80,1.59,3.80,4.30), structure(3.80,1.70,4.55,1.70),
-  opening(4.55,1.70,5.24,1.70,'window',1.34,2.31), structure(5.24,1.70,5.71,1.70),
+  opening(4.55,1.70,5.24,1.70,'window',1.10,2.40), structure(5.24,1.70,5.71,1.70),
   structure(5.71,1.70,5.71,4.30), wall(3.80,4.32,4.66,4.32),
   hallDoor('bath',2.58,4.66,4.32,5.55,4.32,1,-1.51,false), wall(5.55,4.32,5.71,4.32),
   wall(5.71,1.70,6.39,1.70), {...opening(6.39,1.70,9.70,1.70,'window',.37,2.48),stops:[0,.185,1],finish:'study-window'},
@@ -53,7 +53,7 @@ export const walls = [
   structure(9.70,2.89,9.70,4.32), structure(5.71,4.32,6.39,4.32),
   hallDoor('study',2.58,6.39,4.32,7.45,4.32,-1,1.51), wall(7.45,4.32,9.70,4.32),
   hallDoor('primary',2.57,7.70,4.41,7.70,5.51,-1,1.588),
-  structure(9.70,2.89,10.15,2.89), opening(10.15,2.89,10.84,2.89,'window',1.30,2.35),
+  structure(9.70,2.89,10.15,2.89), opening(10.15,2.89,10.84,2.89,'window',1.11,2.43),
   structure(10.84,2.89,11.60,2.89), structure(11.60,2.89,11.60,5.61),
   hallDoor('suite',2.52,9.70,4.44,9.70,5.38,1,-1.50),
   wall(9.70,5.38,9.70,5.52), wall(9.70,5.52,10.69,5.52),
@@ -110,6 +110,7 @@ export const viewpoints = {
   bath:[
     {id:'doorway',label:'从过道看公卫',alt:32,eye:[5.19,4.73],eyeHeight:1.60,look:[4.79,2.95],lookHeight:1.09,roll:-2.63,sourceFov:94},
     {id:'vanity',label:'镜柜与淋浴',alt:33,eye:[5.29,4.37],eyeHeight:1.697,look:[4.025,2.681],lookHeight:1.029,roll:-2.20,sourceFov:98.65},
+    {id:'shower-entry',label:'原视频门框与北窗',video:49,eye:[4.624,5.336],eyeHeight:1.488,look:[5.401,3.506],lookHeight:1.275,roll:-.33,sourceFov:92.01},
   ],
   suite:[
     {id:'doorway',label:'从主卧看主卫',video:65,eye:[9.451,5.203],eyeHeight:1.665,look:[11.21,4.413],lookHeight:1.253,roll:1.68,sourceFov:98.69},

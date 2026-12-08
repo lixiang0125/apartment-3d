@@ -130,22 +130,45 @@ function makeWall(parent,part) {
 }
 
 
+const reflectionTargets=new WeakSet();
+
 function addMirror(mesh) {
   const display=mesh.userData.mirrorFinish==='display';
   const appliance=mesh.userData.mirrorFinish==='appliance';
+  const shower=mesh.userData.mirrorFinish==='shower';
   const surface=Reflector.ReflectorShader;
+  let vertexShader=surface.vertexShader;
   let fragmentShader=surface.fragmentShader;
   if(display) fragmentShader=fragmentShader.replace('color ), 1.0 )','color ), 0.41 )');
   if(appliance) fragmentShader=fragmentShader.replace('vec4( blendOverlay( base.rgb, color ), 1.0 )',
     'vec4(mix(vec3(0.012), base.rgb, 0.20), 1.0)');
+  if(shower) {
+    const varyings='varying vec4 vUv; varying vec3 glassPoint; varying vec3 glassNormal;';
+    vertexShader=vertexShader.replace('varying vec4 vUv;',varyings)
+      .replace('vUv = textureMatrix', `
+        glassPoint = (modelMatrix * vec4(position, 1.0)).xyz;
+        glassNormal = normalize(mat3(modelMatrix) * normal);
+        vUv = textureMatrix`);
+    fragmentShader=fragmentShader.replace('varying vec4 vUv;',varyings)
+      .replace('vec4( blendOverlay( base.rgb, color ), 1.0 )', `
+        vec4(base.rgb, 0.075 + 0.19 * pow(1.0 - abs(dot(normalize(cameraPosition - glassPoint),
+          normalize(glassNormal))), 2.7))`);
+  }
   const reflector=new Reflector(mesh.geometry,{
     color:display?0x9fa7ae:0xc9c7c2,
-    clipBias:.003,textureWidth:512,textureHeight:448,
-    shader:{...surface,fragmentShader},
+    clipBias:.003,textureWidth:shower?384:512,textureHeight:448,multisample:shower?1:4,
+    shader:{...surface,vertexShader,fragmentShader},
   });
-  if(display) {
+  reflectionTargets.add(reflector.getRenderTarget());
+  const drawReflection=reflector.onBeforeRender.bind(reflector);
+  reflector.onBeforeRender=(renderer,...args)=>{
+    if(!reflectionTargets.has(renderer.getRenderTarget())) drawReflection(renderer,...args);
+  };
+  if(display||shower) {
     reflector.material.transparent=true;
     reflector.material.depthWrite=false;
+  }
+  if(display) {
     // The fallback glass remains visible in the dollhouse without a second render pass.
     mesh.material.transmission=0;
     mesh.material.opacity=.36;
@@ -157,8 +180,9 @@ function addMirror(mesh) {
   reflector.position.copy(mesh.position);
   reflector.quaternion.copy(mesh.quaternion);
   reflector.scale.copy(mesh.scale);
+  if(shower) reflector.renderOrder=mesh.renderOrder+1;
   mesh.parent.add(reflector);
-  return {mesh,reflector};
+  return {mesh,reflector,shower,room:mesh.userData.mirrorRoom};
 }
 
 export function createApartment(scene) {
@@ -194,7 +218,7 @@ export function createApartment(scene) {
   const fittedWindows=new Set();
   const fittedDoors=new Set();
   const layers=new Map();
-  const mirrors=new Map();
+  const mirrors=[];
   const roomPreviews=[];
   const shotAlternates=[];
   const roomLights=[];
@@ -217,9 +241,9 @@ export function createApartment(scene) {
       floor:true,
     };
     for(const [layer,node] of layers) node.visible=visibility[layer];
-    for(const [id,{mesh,reflector}] of mirrors) {
-      reflector.visible=interior&&showCabinetry&&(id===room||(room==='hall'&&id==='suite'));
-      mesh.visible=!reflector.visible;
+    for(const {room:id,mesh,reflector,shower} of mirrors) {
+      reflector.visible=interior&&showCabinetry&&(id===room||(!shower&&room==='hall'&&id==='suite'));
+      mesh.visible=shower||!reflector.visible;
     }
     for(const mesh of roomPreviews) mesh.visible=interior&&mesh.userData.roomPreview===room;
     for(const alternate of shotAlternates) {
@@ -294,7 +318,7 @@ export function createApartment(scene) {
         roomLights.push(key);
       }
     }
-    for(const node of mirrorSurfaces) mirrors.set(node.userData.mirrorRoom,addMirror(node));
+    for(const node of mirrorSurfaces) mirrors.push(addMirror(node));
     const required=['moveable','fixed','interior','interior-fixed','floor'];
     if(required.some(layer=>!layers.has(layer))) throw new Error('Blender scene is missing a layer');
     scene.add(fittings);

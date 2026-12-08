@@ -366,12 +366,13 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     }
     if(indoors&&(next.room==='bath'||next.room==='suite')) {
       const commonBath=next.room==='bath';
-      renderer.toneMappingExposure=commonBath?.84:.83;
-      ambient.color.set(commonBath?'#ffdfbd':'#e7e9e3');
-      ambient.intensity=commonBath?.66:.69;
+      renderer.toneMappingExposure=commonBath?.86:.83;
+      ambient.color.set(commonBath?'#ffd0aa':'#eeede6');
+      ambient.groundColor.set(commonBath?'#bf9176':'#a2978a');
+      ambient.intensity=commonBath?.69:.71;
       sun.intensity=.43;
       fill.intensity=.30;
-      scene.environmentIntensity=.39;
+      scene.environmentIntensity=commonBath?.34:.39;
     }
     if(wallPhoto) {
       renderer.toneMappingExposure=.88;

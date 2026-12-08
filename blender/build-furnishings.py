@@ -1717,7 +1717,7 @@ def build_entry_sculpture():
 
 
 def build_wet_room_details():
-    porcelain=material("MAT_坐便器暖白釉面","dedbd1",.29)
+    porcelain=material("MAT_坐便器暖白釉面","eae5db",.24)
     seam_grey=material("MAT_缓降座盖暗缝","858078",.55)
     rim=material("MAT_坐便侧边冲洗旋钮","99978a",.28)
     rim.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.72
@@ -1728,7 +1728,7 @@ def build_wet_room_details():
         (.394,.177,.278,-.313),(.404,.173,.276,-.313),(.419,.172,.274,-.313),
         (.435,.169,.268,-.313),(.445,.157,.253,-.314),
     ]
-    sides=44
+    sides=36
     vertices=[]
     uvs=[]
     for row,(z,width,depth,center) in enumerate(profiles):
@@ -1752,57 +1752,70 @@ def build_wet_room_details():
     faces.append(tuple(cap+i for i in range(sides)))
     slots.append(0)
     mesh(toilet,"SM_一体陶瓷坐便和缓降盖",vertices,faces,uvs,[porcelain,seam_grey],slots)
-    pipe(toilet,"坐盖分体缝",[(-.144,-.237,.444),(-.107,-.231,.447),(.107,-.231,.447),(.144,-.237,.444)],.0027,seam_grey,False)
+    pipe(toilet,"坐盖分体缝",[(-.144,-.237,.444),(-.107,-.231,.447),(.107,-.231,.447),(.144,-.237,.444)],.0016,seam_grey,False)
     pipe(toilet,"侧置冲洗旋钮",[(.163,-.158,.281),(.179,-.158,.281)],.011,rim,False)
+    seal_foil=material("MAT_坐盖橄榄金色封签","80744c",.42)
+    seal_foil.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.37
+    seal_path=[(-.171,-.248,.362),(-.171,-.246,.420),(-.153,-.241,.447),
+               (0,-.237,.450),(.153,-.233,.447),(.171,-.229,.420),(.171,-.227,.362)]
+    strip=[(x,y+offset,z) for x,y,z in seal_path for offset in (-.004,.004)]
+    seal_faces=[(i,i+2,i+3,i+1) for i in range(0,len(strip)-2,2)]
+    mesh(toilet,"SM_横过坐盖及垂下两端的展示封签",strip,seal_faces,
+         [(index//2/6,index%2) for index in range(len(strip))],seal_foil)
+    rounded_block(toilet,"封签中央小扣",(0,-.237,.451),(.020,.015,.003),.001,rim)
 
     blind=asset("Bathroom_Window_Blind")
     aluminum=material("MAT_卫浴百叶暖灰铝","9f9d93",.44)
     aluminum.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.32
     dark=material("MAT_卫浴窗把手及中梃","393737",.39)
     blind_cord=material("MAT_卫浴百叶织绳","c4bcb0",.79)
-    rounded_block(blind,"灰色金属百叶上梁",(0,0,.941),(.632,.043,.032),.002,aluminum)
-    rounded_block(blind,"窗扇中横梃",(0,.016,.213),(.645,.029,.032),.002,dark)
+    rounded_block(blind,"灰色金属百叶上梁",(0,0,1.265),(.632,.043,.032),.002,aluminum)
+    rounded_block(blind,"窗扇中横梃",(0,.016,.370),(.645,.029,.032),.002,dark)
     rounded_block(blind,"底部夹片",(0,-.015,.035),(.621,.021,.016),.002,aluminum)
-    for index in range(24):
-        blade=rounded_block(blind,"透光薄铝片",(0,0,.064 + index*.036),
+    for index in range(29):
+        blade=rounded_block(blind,"透光薄铝片",(0,0,.064 + index*.0418),
                             (.621,.029,.003),0,aluminum)
         blade.rotation_euler.x=-.26
     for x in [-.243,.239]:
-        pipe(blind,"铝百叶升降梯绳",[(x,-.016,.038),(x,-.016,.926)],.0014,blind_cord,False)
+        pipe(blind,"铝百叶升降梯绳",[(x,-.016,.038),(x,-.016,1.249)],.0014,blind_cord,False)
 
-    mat=asset("Bathroom_Mat_And_Sandals")
-    cotton=material("MAT_卫浴棉边地垫","ded4bb",.91,True)
+    mat=asset("Bathroom_Woven_Mat")
+    cotton=material("MAT_卫浴棉绒宽边地垫","ebe0cc",.93,True)
     weave=photo_surface("MAT_地垫实拍编织内场","bath-mat-weave-from-video.jpg",.88,True,repeat=(3,2))
     sandal_weave=photo_surface("MAT_交叉鞋带亚麻织面","bath-mat-weave-from-video.jpg",.88,True)
     cork=material("MAT_拖鞋麻布与浅棕软底","ad9273",.84,True)
     rounded_block(mat,"浅色棉绒宽边浴垫",(0,0,.008),(.678,.391,.015),.006,cotton)
     mesh(mat,"SM_实拍编织浴垫内场",[(-.279,-.135,.016),(.279,-.135,.016),(.279,.135,.016),(-.279,.135,.016)],
          [(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)],weave)
-    for side in (-1,1):
-        shoe=asset("交叉带拖鞋左" if side<0 else "交叉带拖鞋右")
-        shoe.parent=mat
-        shoe.location=(side*.059,.027,.016)
-        shoe.rotation_euler.z=side*.11
+
+    def make_sole(shoe,side,finish,sides):
         vertices,uv,faces=[],[],[]
-        sides=24
-        for height, shrink in [(0,.94),(.006,1),(.017,1),(.020,.95)]:
+        for height, shrink in [(0,.94),(.016,1),(.020,.95)]:
             for i in range(sides):
                 angle=i*2*pi/sides
                 x=.045*cos(angle)*(1+.20*sin(angle))*shrink+side*.006*sin(angle)
                 y=.105*sin(angle)*shrink
                 vertices.append((x,y,height))
                 uv.append((.5+x/.104,.5+y/.214))
-        for ring in range(3):
+        for ring in range(2):
             base=ring*sides
             for i in range(sides):
                 after=(i+1)%sides
                 faces.append((base+i,base+after,base+sides+after,base+sides+i))
-        faces.append(tuple(range(3*sides,4*sides)))
-        mesh(shoe,"SM_拖鞋圆头软底",vertices,faces,uv,cork)
+        faces.append(tuple(range(2*sides,3*sides)))
+        mesh(shoe,"SM_拖鞋圆头软底",vertices,faces,uv,finish)
+
+    sandals=asset("Bathroom_Cross_Sandals")
+    for side in (-1,1):
+        shoe=asset("交叉带拖鞋左" if side<0 else "交叉带拖鞋右")
+        shoe.parent=sandals
+        shoe.location=(side*.053,side*.013,0)
+        shoe.rotation_euler.z=side*.14
+        make_sole(shoe,side,cork,16)
         for direction in (-1,1):
             vertices,uv,faces=[],[],[]
-            for row in range(11):
-                t=row/10
+            for row in range(8):
+                t=row/7
                 lift=sin(pi*t)
                 x=.085*(t-.5)+side*.003
                 y=.035+direction*(.071*(t-.5))
@@ -1814,6 +1827,48 @@ def build_wet_room_details():
             strap=mesh(shoe,"SM_拖鞋交叉织带",vertices,faces,uv,sandal_weave)
             thickness=strap.modifiers.new("织带厚度","SOLIDIFY")
             thickness.thickness=.003
+
+    slipper_finish=material("MAT_包头拖鞋浅米色发泡面","d7c5a8",.83)
+    slipper_finish.use_backface_culling=False
+    slipper_finish.surface_render_method="DITHERED"
+    holes=bpy.data.images.new("公卫拖鞋透气孔遮罩",width=128,height=128,alpha=True)
+    x,y=np.meshgrid(np.linspace(0,1,128),np.linspace(0,1,128))
+    rgba=np.ones((128,128,4),dtype=np.float32)
+    for row in range(5):
+        for column in range(3):
+            dx=(x-(.24+.225*column+.045*(row%2)))/.030
+            dy=(y-(.19+.139*row))/.040
+            rgba[...,3]=np.minimum(rgba[...,3],np.clip((np.hypot(dx,dy)-.86)*4,0,1))
+    holes.pixels.foreach_set(rgba.ravel())
+    holes.pack()
+    tree=slipper_finish.node_tree
+    aperture=tree.nodes.new("ShaderNodeTexImage")
+    aperture.image=holes
+    tree.links.new(aperture.outputs["Alpha"],tree.nodes.get("Principled BSDF").inputs["Alpha"])
+    slipper_sole=material("MAT_浅米色拖鞋防滑软底","cbb99b",.84)
+    slippers=asset("Bathroom_Punched_Slippers")
+    for side in (-1,1):
+        shoe=asset("包头拖鞋左" if side<0 else "包头拖鞋右")
+        shoe.parent=slippers
+        shoe.location=(side*.051,side*.006,0)
+        shoe.rotation_euler.z=side*.075
+        make_sole(shoe,side,slipper_sole,14)
+        vertices,uv,faces=[],[],[]
+        rows,columns=6,8
+        for row in range(rows):
+            t=row/(rows-1)
+            for column in range(columns):
+                u=column/(columns-1)
+                arch=1-(u*2-1)**2
+                x=(u*2-1)*.047*cos(t*pi*.46)**.46
+                y=.008+.091*t+.005*arch*t
+                z=.019+.036*arch**.75*(1-.92*t**5)
+                vertices.append((x,y,z))
+                uv.append((u,t))
+                if row and column:
+                    i=row*columns+column
+                    faces.append((i-columns-1,i-columns,i,i-1))
+        mesh(shoe,"SM_带透气孔的包头鞋面",vertices,faces,uv,slipper_finish)
 
 def build_kitchen_details():
     pot_glaze=material("MAT_奶白色搪瓷锅面","e3d7bc",.24)
@@ -2241,7 +2296,8 @@ for name, xy in {
     "Primary_Bed_Frame":(12.2,-1.8), "Primary_Bedside_Table":(10.97,-3.61),
     "Primary_Window_Garment":(11.35,-3.73),
     "Bathroom_Toilet":(6.3,2.7), "Kitchen_Lidded_Pot":(7.3,2.7),
-    "Bathroom_Window_Blind":(4.2,3.15), "Bathroom_Mat_And_Sandals":(4.9,3.15),
+    "Bathroom_Window_Blind":(4.2,3.15), "Bathroom_Woven_Mat":(4.9,3.15),
+    "Bathroom_Cross_Sandals":(5.30,3.15), "Bathroom_Punched_Slippers":(5.64,3.15),
     "Entry_Reading_Figure":(5.57,3.61),
     "Kitchen_Gas_Hob":(8,2.9), "Kitchen_Mixer_Tap":(8.9,2.9),
     "Kitchen_Soap_Pump":(9.08,2.9), "Kitchen_Venetian_Blind":(10.1,2.8),
