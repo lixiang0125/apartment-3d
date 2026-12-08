@@ -505,7 +505,7 @@
 },"rooms":[
   {"name":"living","layer":"moveable","children":[
     {"children":[
-      {"position":[2.66,0.0087,7.12],"asset":"Living_Rug"},
+      {"position":[2.66,0.0067,7.12],"asset":"Living_Rug"},
       {"position":[4.27,0,7.04],"rotation":[0,-0.70711,0,0.70711],"asset":"Living_Sofa","name":"三段弧形软包沙发"},
       {"name":"双叶主茶几与两组陈设","position":[2.54,0,7.16],"children":[
         {"asset":"Main_Coffee_Table"},

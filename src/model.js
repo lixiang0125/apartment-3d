@@ -6,6 +6,32 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 import fittingsUrl from './media/apartment-fittings.glb';
 import { height, outline, rooms, walls, structuralBays } from './plan.js';
 
+function addAreaLightSheen(shader) {
+  // Three's rectangle lights evaluate GGX and diffuse, but omit fabric sheen.
+  // Integrate the light's projected area and sample its sheen across its width.
+  const diffuse = 'reflectedLight.directDiffuse += lightColor * material.diffuseContribution * LTC_Evaluate( normal, viewDir, position, mat3( 1.0 ), rectCoords );';
+  const lighting = T.ShaderChunk.lights_physical_pars_fragment.replace(diffuse, `
+    vec3 formFactor = LTC_Evaluate( normal, viewDir, position, mat3( 1.0 ), rectCoords );
+    float diffuseEnergy = 1.0;
+    #ifdef USE_SHEEN
+      vec3 toLight = lightPos - position;
+      vec3 fromCenter = normalize( toLight );
+      vec3 fromLeft = normalize( toLight - 0.67 * halfWidth );
+      vec3 fromRight = normalize( toLight + 0.67 * halfWidth );
+      vec3 sheen = 0.5 * BRDF_Sheen( fromCenter, viewDir, normal, material.sheenColor, material.sheenRoughness )
+                 + 0.25 * BRDF_Sheen( fromLeft, viewDir, normal, material.sheenColor, material.sheenRoughness )
+                 + 0.25 * BRDF_Sheen( fromRight, viewDir, normal, material.sheenColor, material.sheenRoughness );
+      sheenSpecularDirect += PI * lightColor * formFactor * sheen;
+      diffuseEnergy -= max3( material.sheenColor ) * max(
+        IBLSheenBRDF( normal, viewDir, material.sheenRoughness ),
+        IBLSheenBRDF( normal, fromCenter, material.sheenRoughness )
+      );
+    #endif
+    reflectedLight.directDiffuse += lightColor * material.diffuseContribution * formFactor * diffuseEnergy;
+  `);
+  shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_pars_fragment>', lighting);
+}
+
 const standard = (color, options={}) => new T.MeshStandardMaterial({color,roughness:.82,...options});
 const P = {
   slab:standard('#675e55'), wall:standard('#dcd7cc'), cap:standard('#ddd4c8'),
@@ -309,6 +335,7 @@ export function createApartment(scene) {
           if(material.transparent) material.depthWrite=false;
           if(material.map) material.map.anisotropy=8;
           if(node.userData.pileSurface) {
+            if(material.sheen>0) material.onBeforeCompile=addAreaLightSheen;
             for(const map of [material.normalMap,material.roughnessMap,material.sheenColorMap,material.anisotropyMap]) {
               if(map) map.anisotropy=8;
             }

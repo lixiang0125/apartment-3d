@@ -438,21 +438,21 @@ RUG_EDGE=[
     (3.55,8.42),(3.55,7.79),(3.63,7.18),(3.77,6.64),(3.98,6.15),(4.26,5.79),
 ]
 RUG_BANDS=[
-    ("cec6b8",[
+    ("ccc6bb",[
         (4.15,5.59),(3.85,5.48),(3.28,5.41),(2.90,5.46),(2.56,5.62),
         (2.26,5.79),(1.94,5.81),(1.64,5.95),(1.41,6.24),(1.30,6.73),
         (1.24,7.18),(1.34,7.61),(1.55,7.94),(1.70,8.24),(1.61,8.61),
         (1.83,8.91),(2.18,9.10),(2.55,9.10),(2.93,8.93),(3.21,8.61),
         (3.30,8.15),(3.37,7.63),(3.52,7.13),(3.70,6.63),(3.97,6.03),
     ]),
-    ("bab1a3",[
+    ("b9b2a8",[
         (3.88,6.14),(3.54,5.95),(3.23,5.77),(2.94,5.71),(2.70,5.78),
         (2.50,5.98),(2.45,6.27),(2.42,6.55),(2.22,6.81),(1.99,7.05),
         (1.77,7.35),(1.77,7.61),(1.94,7.92),(2.11,8.18),(2.17,8.52),
         (2.38,8.77),(2.70,8.72),(2.97,8.50),(3.12,8.16),(3.14,7.74),
         (3.41,7.40),(3.60,7.04),(3.67,6.66),
     ]),
-    ("c5c3c0",[
+    ("c4c3bf",[
         (3.60,6.33),(3.36,6.05),(3.13,5.88),(2.94,5.89),(2.80,6.04),
         (2.70,6.33),(2.68,6.57),(2.51,6.90),(2.23,7.16),(2.01,7.43),
         (2.03,7.71),(2.23,8.00),(2.36,8.26),(2.43,8.49),(2.64,8.51),
@@ -542,7 +542,7 @@ def carpet_surfaces(mat, x, z, edge):
     short_hem=(1-np.clip(edge_distance/.24,0,1))**1.4
     short_hem*=np.clip((zz-7.64)/1.13,0,1)*np.clip((2.92-xx)/1.22,0,1)
     pigment=np.empty((height,width,3),dtype=np.float32)
-    pigment[:]=rgb("dfdad0")
+    pigment[:]=rgb("e0dcd3")
     pile=np.full((height,width),.0168,dtype=np.float32)
     loops=np.full_like(pile,.96)
     for (tone,path), depth,long in zip(RUG_BANDS,(.0094,.0078,.0147),(.27,.15,.87)):
@@ -554,12 +554,12 @@ def carpet_surfaces(mat, x, z, edge):
     pigment=pigment*(1-hem[...,None]*.60)+np.array(rgb("c0b8a8"),dtype=np.float32)*hem[...,None]*.60
     loops-=hem*.70
     pile-=hem*.006
-    pile+=.0013*brush+.0006*nap
+    pile+=.0017*brush+.0011*nap*loops
     compression=np.zeros_like(pile)
     for cx,cz,rx,rz in RUG_CONTACTS:
         contact=np.clip(1-((xx-cx)/rx)**2-((zz-cz)/rz)**2,0,1)**1.35
         np.maximum(compression,contact,out=compression)
-    pile-=compression*.0047
+    pile-=compression*.0054
     pile*=.37+.63*np.clip(edge_distance/.029,0,1)
 
     def photo_pile(file, u, v):
@@ -568,45 +568,55 @@ def carpet_surfaces(mat, x, z, edge):
         w,h=sample.size[:]
         data=np.zeros(w*h*4,dtype=np.float32)
         sample.pixels.foreach_get(data)
-        def fold(coords, length):
-            index=coords.astype(np.int32)%(2*length)
+        def fold(index, length):
+            index=index%(2*length)
             return np.where(index<length,index,2*length-index-1)
-        return (data.reshape(h,w,4)[fold(v,h),fold(u,w),0]-.5)*2
+        tile=data.reshape(h,w,4)[...,0]
+        left,bottom=np.floor(u).astype(np.int32),np.floor(v).astype(np.int32)
+        horizontal,vertical=u-left,v-bottom
+        lo=tile[fold(bottom,h),fold(left,w)]*(1-horizontal)+tile[fold(bottom,h),fold(left+1,w)]*horizontal
+        hi=tile[fold(bottom+1,h),fold(left,w)]*(1-horizontal)+tile[fold(bottom+1,h),fold(left+1,w)]*horizontal
+        return ((lo*(1-vertical)+hi*vertical-.5)*2).astype(np.float32)
 
     # The samples are squared to the carpet plane. Mix two orientations to break
     # up repeated tufts while keeping the finer short pile visibly distinct.
-    warp=brush*21+nap*8
+    warp=brush*41+nap*13
     loop_file="rug-yarn-from-photo.jpg"
     cut_file="rug-cut-pile-from-photo.jpg"
     loop=photo_pile(loop_file,1120*xx+320*zz+warp,1120*zz-320*xx-warp)
     cross_loop=photo_pile(loop_file,800*xx-756*zz-warp,800*zz+756*xx+warp)
-    loop_mix=.66+.22*brush
+    loop_mix=.73+.21*brush
     loop=loop_mix*loop+(1-loop_mix)*cross_loop
     cut=photo_pile(cut_file,1530*xx-350*zz+warp,1440*zz+350*xx-warp)
     fiber=loop*loops+cut*(1-loops)
-    pigment*=np.clip(1+(fiber*(.10+.32*loops)+brush*.040+nap*.066
-                       -compression*.13)[...,None],.68,1.22)
+    # Retain the bright loop crowns and darker gaps from the photo. The two
+    # bands of cut pile have fewer visible gaps and lie more uniformly.
+    tuft=np.clip(.5+1.15*fiber,0,1)
+    nap_clumps=carpet_brush_noise(rng,width,height,93,76)
+    root=np.clip((.57-tuft)*1.72,0,1)
+    pigment*=np.clip(1+(fiber*(.11+.25*loops)+brush*.038+nap*.056
+                       +nap_clumps*.027-root*(.034+.12*loops)-compression*.15)[...,None],.68,1.22)
 
-    # Loop crowns and low gaps respond differently to the window light. The
-    # tangent bias changes with the local lay of the yarn, including under feet.
-    lay=np.clip(.25+.18*brush+.10*nap+.10*(1-loops),.08,.47)
-    relief=fiber*(.00065+.0051*loops)+.0010*nap
+    # Bake the pile lean into the normals as well as the anisotropic lobe. The
+    # latter is mostly visible on combed short pile and flattened tuft crowns.
+    lay=np.clip(.22+.19*brush+.13*nap+.08*nap_clumps+.075*(1-loops),.03,.49)
+    relief=fiber*(.00078+.0067*loops)+.0014*nap_clumps*loops
     dv,du=np.gradient(relief,abs(z[1]-z[0]),x[1]-x[0])
-    lean=(.08+.12*loops)*(.42+.58*nap)*(1-.58*compression)
+    lean=(.10+.10*loops)*(.45+.40*nap+.13*nap_clumps)*(1-.62*compression)
     du+=lean*np.cos(lay*2*pi)
     dv+=lean*np.sin(lay*2*pi)
     factor=.5/np.sqrt(1+du*du+dv*dv)
     normals=np.stack((.5-du*factor,.5-dv*factor,.5+factor),axis=-1)
-    roughness=np.clip(.63+.20*loops-.047*brush-.064*nap-.085*fiber-.08*compression,.55,.92)
-    directionality=np.clip(.20+.19*(1-loops)+.13*brush+.10*nap+.14*compression,.12,.55)
-    sheen=np.clip(.43+.22*loops+.15*fiber+.20*nap-.33*compression,.24,.86)
-    sheen_tint=sheen[::3,::3,None]*np.array([1.0,.98,.94],dtype=np.float32)
+    roughness=np.clip(.62+.13*loops+.13*root-.11*tuft-.075*nap-.034*nap_clumps-.06*compression,.48,.89)
+    directionality=np.clip(.29+.27*(1-loops)+.19*nap+.09*tuft+.045*compression,.16,.73)
+    sheen=np.clip(.28+.34*loops+.24*tuft+.20*nap+.12*nap_clumps-.36*compression,.13,.92)
+    sheen_tint=sheen[::2,::2,None]*np.array([1.0,.985,.955],dtype=np.float32)
 
     tree=mat.node_tree
     bsdf=tree.nodes.get("Principled BSDF")
-    bsdf.inputs["Sheen Weight"].default_value=.88
-    bsdf.inputs["Sheen Roughness"].default_value=.58
-    bsdf.inputs["Specular IOR Level"].default_value=.31
+    bsdf.inputs["Sheen Weight"].default_value=1.0
+    bsdf.inputs["Sheen Roughness"].default_value=.55
+    bsdf.inputs["Specular IOR Level"].default_value=.42
     tree.links.new(packed_image_texture(tree,"地毯实拍长短绒与色带",np.clip(pigment,0,1),"Linear Rec.709"),bsdf.inputs["Base Color"])
     tree.links.new(packed_image_texture(tree,"地毯倒绒和高低绒粗糙度",roughness[::2,::2],"Non-Color"),bsdf.inputs["Roughness"])
     tree.links.new(packed_image_texture(tree,"地毯绒毛随角度变化的柔光色",sheen_tint,"Linear Rec.709"),bsdf.inputs["Sheen Tint"])
@@ -623,8 +633,8 @@ def build_rug():
     rug=asset("Living_Rug")
     x0,z0=RUG_ORIGIN
     span_x,span_z=RUG_SPAN
-    x=np.linspace(x0-span_x/2,x0+span_x/2,1152,dtype=np.float32)
-    z=np.linspace(z0+span_z/2,z0-span_z/2,1344,dtype=np.float32)
+    x=np.linspace(x0-span_x/2,x0+span_x/2,1472,dtype=np.float32)
+    z=np.linspace(z0+span_z/2,z0-span_z/2,1728,dtype=np.float32)
     edge=smooth_closed_path(RUG_EDGE,5)
     pile=carpet_surfaces(rug_threads,x,z,edge)
 
@@ -684,14 +694,14 @@ def build_rug():
         next_upper=perimeter[(i+1)%count]
         a,b=Vector(vertices[upper]),Vector(vertices[next_upper])
         along=Vector((b.x-a.x,b.y-a.y,0))
-        total=max(1,round(along.length/.026))
+        total=max(1,round(along.length/.016))
         direction=along.normalized()
         outward=Vector((direction.y,-direction.x,0))
         for index in range(total):
             fraction=(index+rng.uniform(.12,.88))/total
             point=a.lerp(b,fraction)
-            tip=point+outward*rng.uniform(.0021,.0060)+Vector((0,0,rng.uniform(.0008,.0036)))
-            half_width=rng.uniform(.0011,.0037)
+            tip=point+outward*rng.uniform(.0021,.0068)+Vector((0,0,rng.uniform(.0008,.0053)))
+            half_width=rng.uniform(.0011,.0029)
             start=len(strands)
             triangle=(point-direction*half_width,tip,point+direction*half_width)
             strands.extend(triangle)
