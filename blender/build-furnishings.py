@@ -76,7 +76,10 @@ def photo_surface(name, filename, roughness, fabric=False, repeat=(1, 1)):
 
 stripe=photo_surface("MAT_实拍细条纹椅布","chair-stripes-from-video.jpg",.81,True)
 lumbar=photo_surface("MAT_窗边单椅刺绣腰靠","chair-cushion-from-video.jpg",.89,True)
-table_finish=photo_surface("MAT_实拍米色茶几台面","coffee-surface-from-photo.jpg",.46)
+table_finish=photo_surface("MAT_实拍米色茶几台面","coffee-surface-from-photo.jpg",.37)
+table_coat=table_finish.node_tree.nodes.get("Principled BSDF")
+table_coat.inputs["Coat Weight"].default_value=.26
+table_coat.inputs["Coat Roughness"].default_value=.30
 table_pedestal=photo_surface("MAT_实拍茶几柱脚","coffee-surface-from-photo.jpg",.64,repeat=(2,1))
 
 sofa_pillow_near=photo_surface("MAT_沙发方靠枕实拍刺绣","sofa-pillow-near-from-photo.jpg",.86,True)
@@ -381,7 +384,7 @@ def carpet_mask(points, x_values, z_values):
     return (image+.22*np.roll(image,-1,axis=0)+.22*np.roll(image,1,axis=0))/1.44
 
 
-def carpet_image(tree, name, pixels, space):
+def packed_image_texture(tree, name, pixels, space):
     height,width=pixels.shape[:2]
     rgba=np.ones((height,width,4),dtype=np.float32)
     rgba[...,:3]=pixels if pixels.ndim==3 else pixels[...,None]
@@ -482,12 +485,12 @@ def carpet_surfaces(mat, x, z, edge):
     bsdf.inputs["Specular IOR Level"].default_value=.36
     bsdf.inputs["Anisotropic"].default_value=.27
     bsdf.inputs["Anisotropic Rotation"].default_value=.21
-    tree.links.new(carpet_image(tree,"地毯实拍长短绒与色带",np.clip(pigment,0,1),"Linear Rec.709"),bsdf.inputs["Base Color"])
-    tree.links.new(carpet_image(tree,"地毯倒绒和高低绒粗糙度",roughness[::2,::2],"Non-Color"),bsdf.inputs["Roughness"])
-    tree.links.new(carpet_image(tree,"地毯绒毛随角度变化的柔光色",sheen_tint,"Linear Rec.709"),bsdf.inputs["Sheen Tint"])
+    tree.links.new(packed_image_texture(tree,"地毯实拍长短绒与色带",np.clip(pigment,0,1),"Linear Rec.709"),bsdf.inputs["Base Color"])
+    tree.links.new(packed_image_texture(tree,"地毯倒绒和高低绒粗糙度",roughness[::2,::2],"Non-Color"),bsdf.inputs["Roughness"])
+    tree.links.new(packed_image_texture(tree,"地毯绒毛随角度变化的柔光色",sheen_tint,"Linear Rec.709"),bsdf.inputs["Sheen Tint"])
     normal=tree.nodes.new("ShaderNodeNormalMap")
     normal.inputs["Strength"].default_value=.96
-    tree.links.new(carpet_image(tree,"地毯实拍绒毛法线",normals,"Non-Color"),normal.inputs["Color"])
+    tree.links.new(packed_image_texture(tree,"地毯实拍绒毛法线",normals,"Non-Color"),normal.inputs["Color"])
     tree.links.new(normal.outputs["Normal"],bsdf.inputs["Normal"])
     return pile
 
@@ -960,135 +963,280 @@ def build_dining_tabletop():
     pipe(bird,"SM_长颈鸟第二条斜支脚",[(-.463,-.064,.146),(-.449,-.066,.083),(-.424,-.080,.034)],.0038,bronze,False)
 
 
-def coffee_table_flowers(parent):
-    display=asset("主茶几白金花束与彩釉瓶")
-    display.parent=parent
-    display.location=(.025,-.402,.404)
-    peach=material("MAT_茶几花瓶浅桃色陶釉","b28672",.55)
-    drip=material("MAT_茶几花瓶浅色垂釉","d8c6b7",.44)
-    stem=material("MAT_花束的橄榄绿色枝叶","859066",.82)
-    petals=[material("MAT_茶几乳白花瓣 " + tone,tone,.85) for tone in
-            ("e4dfc7","eee9d8","d4d2ac","a8a66e")]
+def coffee_vase_glaze():
+    glaze=material("MAT_八瓣花瓶桃粉陶土与象牙垂釉","ffffff",.53)
+    tree=glaze.node_tree
+    bsdf=tree.nodes.get("Principled BSDF")
+    rng=np.random.default_rng(155945)
+    angle,height=np.meshgrid(np.linspace(0,2*pi,512,endpoint=False),np.linspace(0,1,256))
+    lobe=8*angle+.25
+    drip_end=.47-.19*np.cos(lobe)+.047*np.sin(3*angle+.5)+.037*np.cos(5*angle)
+    glaze_edge=height-drip_end+.018*np.sin(17*angle+8*height)+.010*np.cos(35*angle-19*height)
+    wash=np.clip(.5+glaze_edge/.060,0,1)
+    strength=np.clip(.58+.30*np.cos(lobe)+.095*np.sin(3*angle-4*height),.16,1)
+    wash*=strength+(1-strength)*np.clip((height-.57)/.34,0,1)
+    grit=rng.normal(0,1,angle.shape)
+    grain=.024*np.sin(18*angle+14*height)+.013*np.sin(71*angle-30*height)+.019*grit
+    variation=(1+grain-.16*(grit<-1.91))[:,:,None]
+    peach=np.array((190,142,118))/255
+    ivory=np.array((226,219,204))/255
+    pigment=(peach+(ivory-peach)*wash[:,:,None])*variation
+    roughness=np.clip(.63-.20*wash+.028*grit,.36,.74)
+    tree.links.new(packed_image_texture(tree,"陶瓶桃粉胎体和象牙流釉",np.clip(pigment,0,1),"sRGB"),
+                   bsdf.inputs["Base Color"])
+    tree.links.new(packed_image_texture(tree,"陶胎与釉滴粗糙度",roughness,"Non-Color"),
+                   bsdf.inputs["Roughness"])
+    return glaze
 
-    rings=[(0,.071),(.012,.091),(.030,.107),(.072,.124),(.113,.126),(.156,.117),
-           (.185,.105),(.215,.092),(.234,.089),(.236,.081),(.229,.076),(.195,.073)]
-    points,uv,faces,slots=[],[],[],[]
-    sides=96
-    for i,(height,radius) in enumerate(rings):
+
+def coffee_table_flowers(parent):
+    display=asset("主茶几奶白花束与桃粉流釉瓶")
+    display.parent=parent
+    display.location=(.055,-.431,.404)
+    stem=material("MAT_茶几花束深橄榄枝梗","535a38",.84)
+    green=material("MAT_茶几花束鼠尾草色薄叶","778262",.62)
+    petals=[material("MAT_茶几绉瓣 " + tone,tone,.82) for tone in
+            ("f0e6cc","eae0bd","dfd7b1","d8d094","aba35d","f4ead8")]
+    for pigment in petals+[green]:
+        pigment.use_backface_culling=False
+        pigment.node_tree.nodes.get("Principled BSDF").inputs["Sheen Weight"].default_value=.13
+
+    rings=[(0,.070),(.011,.091),(.035,.109),(.077,.123),(.113,.122),(.157,.114),
+           (.189,.102),(.216,.093),(.232,.090),(.236,.082),(.227,.077),(.187,.074)]
+    points,uv,faces=[],[],[]
+    sides=64
+    for height,radius in rings:
         for j in range(sides):
             angle=j/sides*2*pi
             rib=cos(8*angle+.25)
-            profile=radius*(1+.086*rib)
-            points.append((cos(angle)*profile,sin(angle)*profile*.94,height+.004*rib*(height/.236)))
-            uv.append((j/sides,i/(len(rings)-1)))
+            profile=radius*(1+.102*rib)
+            points.append((cos(angle)*profile,sin(angle)*profile*.94,
+                           height+.006*rib*(height/.236)**2))
+            uv.append((j/sides,height/.236))
     for i in range(len(rings)-1):
+        offset=i*sides
         for j in range(sides):
             k=(j+1)%sides
-            offset=i*sides
             faces.append((offset+j,offset+k,offset+k+sides,offset+j+sides))
-            angle=(j+.5)/sides*2*pi
-            wash=cos(angle*8+.25)
-            slots.append(int(i>=8 or (i>=3 and wash>.48+(7-i)*.12+.11*cos(angle*3.0))))
-    faces.append(tuple(range(sides-1,-1,-1)))
-    slots.append(0)
-    mesh(display,"SM_八瓣鼓腹陶瓶与流釉",points,faces,uv,[peach,drip],slots)
+    faces.extend([tuple(range(sides-1,-1,-1)),tuple(range((len(rings)-1)*sides,len(points)))])
+    pot=mesh(display,"SM_带内壁的八瓣鼓腹和连续流釉",points,faces,uv,coffee_vase_glaze())
+    vase_uv=pot.data.uv_layers.active.data
+    for poly in pot.data.polygons:
+        if poly.loop_total==4 and any(vase_uv[i].uv.x>.98 for i in poly.loop_indices):
+            for i in poly.loop_indices:
+                if vase_uv[i].uv.x==0:
+                    vase_uv[i].uv.x=1
 
     rng=np.random.default_rng(155945)
     points,uv,faces,slots=[],[],[],[]
-    crown=[(-.096,-.023,.37),(-.114,.072,.373),(-.073,.083,.439),(-.047,-.063,.449),
-           (-.023,.014,.473),(.033,.067,.411),(.028,-.088,.402),(.077,.015,.467),
-           (.108,-.052,.427),(.137,.034,.394),(.037,.016,.365),(-.037,-.107,.383),
-           (.022,.120,.367),(.110,.108,.369),(-.120,-.076,.386)]
-    for index, location in enumerate(crown):
-        x,y,height=location
-        center=Vector((x*1.28,y*1.21,.236+(height-.236)*1.14))
-        root=Vector((center.x*.19,center.y*.21,.208))
-        pipe(display,"奶白花朵的枝梗",[root,root.lerp(center,.62),center],.0018,stem,False)
-        normal=Vector((center.x*3.3,center.y*3.8,1)).normalized()
+    # The largest open flowers sit immediately above the rim, with closed buds above.
+    crown=[
+        (-.108,.081,.267,.053),(-.052,.132,.226,.053),(.018,.135,.249,.051),
+        (.074,.128,.303,.053),(.132,.092,.278,.056),(.171,.054,.347,.042),
+        (-.153,.112,.332,.057),(-.199,.051,.359,.043),(-.111,.111,.373,.058),
+        (-.041,.144,.351,.055),(.033,.146,.384,.057),(.105,.107,.371,.053),
+        (.173,.012,.416,.048),(-.174,-.065,.348,.049),(-.098,-.111,.299,.046),
+        (.018,-.128,.283,.042),(.109,-.115,.303,.057),(.154,-.074,.367,.051),
+        (-.123,-.119,.412,.052),(-.026,-.143,.388,.055),(.073,-.128,.412,.052),
+        (-.143,.035,.447,.046),(-.080,.080,.449,.051),(-.020,.069,.485,.052),
+        (.058,.066,.445,.057),(.115,.003,.470,.047),(-.004,-.048,.466,.052),
+        (-.076,-.079,.474,.047),(.068,-.052,.475,.047),
+        (.015,.091,.415,.052),(-.051,.052,.399,.054),(-.027,-.014,.417,.053),
+        (.051,-.018,.413,.054),(-.069,-.048,.428,.049),(.011,.016,.360,.041),
+    ]
+    buds=[
+        (-.201,.036,.455,.024),(-.133,.068,.504,.030),(-.112,-.090,.536,.022),
+        (-.047,-.026,.564,.020),(.026,.016,.550,.021),(.075,-.060,.532,.027),
+        (.135,.015,.507,.025),(.184,.070,.458,.024),(.157,-.104,.454,.023),
+        (-.187,-.095,.443,.024),(.193,.100,.337,.022),(-.207,.076,.303,.024),
+    ]
+    for index,(x,y,height,size) in enumerate(crown+buds):
+        x*=1.12
+        y*=1.10
+        height=.24+(height-.24)*1.22
+        size*=1.07
+        center=Vector((x,y,height))
+        root=Vector((x*.17,y*.17,.207))
+        joint=Vector((x*.55,y*.55,.254+(height-.254)*.37))
+        branch=pipe(display,"花束自然分叉枝梗",[root,joint,center],.0015,stem,False)
+        branch.data.bevel_resolution=0
+        normal=Vector((x*5.5,y*5.5,.72+(height-.25)*1.6)).normalized()
         right=Vector((0,1,0)).cross(normal).normalized()
         up=normal.cross(right)
-        size=float(rng.uniform(.034,.051))
-        for ring,petal_count in enumerate((5,6,8)):
-            radius=size*(.47+.26*ring)
-            for j in range(petal_count):
-                angle=2*pi*j/petal_count+index*.81+ring*.38
+        is_bud=index>=len(crown)
+        layers=(3,4) if is_bud else (4,5,7)
+        for ring,count in enumerate(layers):
+            radius=size*(.38+ring*.32 if not is_bud else .44+ring*.50)
+            for j in range(count):
+                angle=2*pi*j/count+index*.81+ring*.67
                 radial=right*cos(angle)+up*sin(angle)
-                side=right*(-sin(angle))+up*cos(angle)
-                tip=center+radial*radius*(1.07+.05*cos(j*2.3))+normal*(.012-.003*ring)
-                base=center+radial*radius*.28-normal*(.004+ring*.001)
-                center_fold=base.lerp(tip,.6)+normal*.007
-                edge=side*radius*(.29+.03*sin(index+j))
-                i=len(points)
-                points.extend([base,center_fold-edge,center_fold,center_fold+edge,
-                               tip-edge*.51,tip+normal*.003,tip+edge*.56])
-                uv.extend([(.5,0),(0,.62),(.5,.65),(1,.62),(.26,1),(.5,1),(.76,1)])
-                pigment=(index+ring+j)%3 if ring else 2+(index+j)%2
-                faces.extend([(i,i+1,i+2),(i,i+2,i+3),(i+1,i+4,i+5,i+2),(i+2,i+5,i+6,i+3)])
-                slots.extend([pigment]*4)
-    for i in range(10):
-        angle=i*2*pi/10
-        radial=Vector((cos(angle),sin(angle),.31+.18*cos(i*1.8)))
-        vein=Vector((-.021*sin(angle),.021*cos(angle),.017))
-        base=Vector((0,0,.278+.02*sin(i)))
-        tip=base+radial*(.099+.033*sin(i*1.21))
-        middle=base.lerp(tip,.56)
+                tangent=normal.cross(radial)
+                bend=float(rng.uniform(.86,1.13))
+                start=center+radial*radius*.23-normal*radius*.17
+                end=center+radial*radius*bend+normal*radius*(.31-.071*ring)
+                middle=start.lerp(end,.54)+normal*radius*.12
+                edge=tangent*radius*(.41-.042*ring)
+                k=len(points)
+                points.extend([start,middle-edge,middle,middle+edge,
+                               end-edge*.55,end+normal*radius*.055,end+edge*.63])
+                i1,i2,i3,i4,i5,i6=(k+i for i in range(1,7))
+                faces.extend([(k,i1,i2),(k,i2,i3),(i1,i4,i5,i2),(i2,i5,i6,i3)])
+                uv.extend([(.5,0),(0,.54),(.5,.56),(1,.54),(.24,1),(.5,1),(.8,1)])
+                pig=(3+(index+j)%2 if is_bud and index%3==0
+                     else (2+(index+j)%2 if ring==0 else (index+2*j+ring)%2))
+                if ring==2 and (index+j)%5==0:
+                    pig=5
+                if not is_bud and index in (3,11,16,23,30) and ring<2:
+                    pig=3+(ring==0)
+                slots.extend([pig]*4)
+    for index in range(16):
+        angle=index*2*pi/16
+        direction=Vector((cos(angle),sin(angle),.30+.28*cos(index*1.7)))
+        across=Vector((-sin(angle),cos(angle),0))
+        start=Vector((0,0,.258+.024*sin(index)))
+        tip=start+direction*(.122+.039*sin(index*1.31))
+        offset=across*(.014+.006*cos(index))
         k=len(points)
-        points.extend([base,middle-vein,middle,middle+vein,tip])
+        mid=start.lerp(tip,.56)
+        points.extend([start,mid-offset,mid+Vector((0,0,.009)),mid+offset,tip])
         faces.extend([(k,k+1,k+2),(k,k+2,k+3),(k+1,k+4,k+2),(k+2,k+4,k+3)])
-        uv.extend([(.5,0),(0,.55),(.5,.55),(1,.55),(.5,1)])
-        slots.extend([4]*4)
-    mesh(display,"SM_卷边花瓣和藏在花冠下的绿叶",points,faces,uv,petals+[stem],slots)
+        uv.extend([(.5,0),(0,.56),(.5,.56),(1,.56),(.5,1)])
+        slots.extend([6]*4)
+    mesh(display,"SM_层叠绉瓣奶白花与浅绿花苞",points,faces,uv,petals+[green],slots)
+
+
+def coffee_book(parent, name, position, size, cover_mat, paper, angle, artwork=None):
+    item=asset(name)
+    item.parent=parent
+    item.location=position
+    item.rotation_euler.z=angle
+    width,depth,thickness=size
+    rounded_block(item,"略突出的精装封底",(0,0,.002),(width,depth,.004),.0018,cover_mat)
+    rounded_block(item,"压实的奶白页缘",(0,-.002,thickness/2),
+                  (width-.008,depth-.009,thickness-.007),.002,paper)
+    rounded_block(item,"精装封板",(0,0,thickness-.002),(width,depth,.004),.0018,cover_mat)
+    if artwork:
+        dx,dy,z=(width-.004)/2,(depth-.004)/2,thickness+.0005
+        mesh(item,"SM_原图封面图案",[(-dx,-dy,z),(dx,-dy,z),(dx,dy,z),(-dx,dy,z)],
+             [(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)],artwork)
+
+
+def coffee_ceramic_tray(setting, glaze, bark):
+    tray=asset("波瓣浅陶碟及桌面图卡")
+    tray.parent=setting
+    tray.location=(-.112,.112,.404)
+    outline=[(.109,-.101,.025),(.139,-.060,.035),(.136,-.004,.020),(.094,.036,.025),
+             (.131,.071,.033),(.113,.121,.022),(.048,.127,.023),(-.015,.139,.034),
+             (-.082,.121,.028),(-.136,.074,.027),(-.113,.020,.037),(-.142,-.049,.025),
+             (-.118,-.096,.026),(-.064,-.121,.025),(.029,-.123,.032)]
+    points,uv,faces=[],[],[]
+    count=len(outline)*3
+    for radius,height in ((.67,.004),(.89,.008),(1,.021),(1,.037),(.93,.041),(.74,.018),(.24,.014)):
+        for i,a in enumerate(outline):
+            b=outline[(i+1)%len(outline)]
+            c=outline[(i+2)%len(outline)]
+            before=outline[i-1]
+            for step in range(3):
+                t=step/3
+                x,y,wave=(.5*(2*v+(-u+w)*t+(2*u-5*v+4*w-s)*t*t+(-u+3*v-3*w+s)*t**3)
+                          for u,v,w,s in zip(before,a,b,c))
+                points.append((x*radius,y*radius,height+radius**2*(wave-.025)))
+                uv.append((x/.3+.5,y/.3+.5))
+    for row in range(6):
+        offset=row*count
+        for side in range(count):
+            j=(side+1)%count
+            faces.append((offset+side,offset+j,offset+count+j,offset+count+side))
+    faces.extend([tuple(range(count-1,-1,-1)),tuple(range(6*count,7*count))])
+    mesh(tray,"SM_手捏浅口波瓣陶碟",points,faces,uv,glaze)
+    tail=[(-.009,.072,.023,.026),(-.021,.119,.024,.027),(-.034,.163,.025,.023),
+          (-.039,.202,.023,.020),(-.052,.234,.019,.019),(-.079,.268,.018,.018),
+          (-.088,.304,.016,.019),(-.090,.331,.017,.020),(-.080,.345,.017,.014),
+          (-.077,.348,.017,.005)]
+    points,uv,faces=[],[],[]
+    sides=12
+    for i,(x,y,z,radius) in enumerate(tail):
+        for j in range(sides):
+            angle=2*pi*j/sides
+            points.append((x+radius*cos(angle),y,z-radius*.58*sin(angle)))
+            uv.append((j/sides,i/(len(tail)-1)))
+    for i in range(len(tail)-1):
+        for j in range(sides):
+            a=i*sides
+            k=(j+1)%sides
+            faces.append((a+j,a+k,a+sides+k,a+sides+j))
+    faces.extend([tuple(range(sides-1,-1,-1)),tuple(range((len(tail)-1)*sides,len(points)))])
+    mesh(tray,"SM_向外收细的陶饰圆尾",points,faces,uv,glaze)
+    plush(tray,"陶饰内凹处的手捏圆结",(-.052,.147,.037),(.071,.068,.069),glaze,.76,
+               tilts=(.32,.25,.45),segments=(8,12))
+    for x,y,z,w,angle,turn in [(-.009,.011,.022,.162,-.21,.08),(.015,-.019,.037,.139,.22,-.08)]:
+        sample=rounded_block(tray,"绕边浅棕样卡",(x,y,z),(w,.099,.010),.003,bark)
+        sample.rotation_euler=(turn,0,angle)
+    decorated=photo_surface("MAT_陶碟照片样卡","living-coffee-linen-cover.jpg",.87)
+    card=mesh(tray,"SM_盘内实拍印刷样卡",[(-.071,-.048,0),(.071,-.048,0),
+        (.071,.048,.008),(-.071,.048,.006)],[(0,1,2,3)],[(0,1),(1,1),(1,0),(0,0)],decorated)
+    card.location=(.024,-.013,.045)
+    card.rotation_euler.z=.23
 
 
 def build_coffee_display():
     setting=asset("Living_Coffee_Display")
-    clay_book=material("MAT_红棕色桌面刊物","9b6e4e",.81)
-    paper=material("MAT_陈设未涂布纸","cebea8",.91)
-    glaze=material("MAT_暖象牙色陶饰","d8c6a9",.38)
-    sign=asset("桌面说明卡")
+    clay_book=material("MAT_红陶色桌面刊物","a16445",.79)
+    paper=material("MAT_陈设未涂布纸","dfcfb9",.91)
+    satin=material("MAT_暖象牙陶饰半光釉","dfcfb6",.34)
+    satin.node_tree.nodes.get("Principled BSDF").inputs["Coat Weight"].default_value=.25
+    card_base=material("MAT_主茶几台卡暖黑底座","302824",.41)
+    grains=material("MAT_茶几杯身暖白竖状哑光陶","d8c6a6",.66)
+
+    sign=asset("桌面实拍说明卡")
     sign.parent=setting
-    sign.location=(.090,.468,.404)
-    sign.rotation_euler.z=-.12
-    rounded_block(sign,"茶几深色卡座",(0,0,.018),(.180,.075,.034),.009,shade_inside)
-    card=rounded_block(sign,"米白厚纸卡",(0,.011,.081),(.160,.004,.108),.0018,paper)
-    card.rotation_euler.x=.17
-    for y,width in [(.085,.111),(.072,.086),(.060,.080)]:
-        rounded_block(sign,"灰褐色排版细线",(0,.007,y),(width,.002,.0017),.0004,seam)
+    sign.location=(.123,.480,.404)
+    sign.rotation_euler.z=-.10
+    rounded_block(sign,"茶几深色卡座",(0,0,.014),(.183,.071,.028),.009,card_base)
+    artwork=photo_surface("MAT_茶几说明卡实拍印刷面","living-coffee-display-card.jpg",.87)
+    artwork.use_backface_culling=False
+    mesh(sign,"SM_薄纸台卡实拍正面",[(-.085,.015,.022),(.085,.015,.022),(.082,-.003,.155),
+         (-.082,-.003,.155)],[(3,2,1,0)],[(1,0),(0,0),(0,1),(1,1)],artwork)
+    mesh(sign,"SM_薄纸台卡背面",[(-.085,.012,.022),(.085,.012,.022),(.082,-.006,.155),
+         (-.082,-.006,.155)],[(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)],paper)
 
-    for index in range(2):
-        volume=asset("主茶几陈设书")
-        volume.parent=setting
-        volume.location=(.230,.110+index*.009,.405+index*.018)
-        volume.rotation_euler.z=.067+index*.136
-        rounded_block(volume,"暖褐色书壳",(0,0,.010),(.208,.168,.021),.003,clay_book if index==0 else wood_rim)
-        rounded_block(volume,"书芯页边",(0,-.004,.011),(.200,.160,.014),.002,paper)
-    taper=lathe(setting,"桌面暖白短柱杯",[(.444,.038),(.451,.042),(.529,.037),(.552,.034),(.553,.022),(.511,.024)],glaze,1,.026)
-    taper.location=(.266,.049,0)
+    coffee_book(setting,"台卡后方红陶色薄册",(.197,.296,.404),(.262,.203,.019),clay_book,paper,.08)
+    coffee_book(setting,"花瓶旁厚页浅米画册",(.182,-.040,.404),(.197,.158,.023),wood_rim,paper,.11)
+    coffee_book(setting,"花瓶旁薄册",(.179,-.047,.427),(.186,.148,.014),clay_book,paper,.18)
+    coffee_ceramic_tray(setting,satin,wood_rim)
 
-    # Two connected organic curves form the long matte ceramic ornament.
-    base=Vector((-.105,.413,.427))
-    trail=[base,Vector((-.158,.315,.437)),Vector((-.115,.223,.443)),Vector((-.068,.160,.453)),
-           Vector((-.090,.088,.471)),Vector((-.132,.005,.486)),Vector((-.105,-.078,.474))]
-    pipe(setting,"桌面乳白陶饰长枝",trail,.021,glaze,False)
-    pipe(setting,"桌面乳白陶饰副枝",[trail[3],Vector((-.132,.138,.485)),
-        Vector((-.183,.063,.492)),Vector((-.167,-.013,.469))],.018,glaze,False)
-    plush(setting,"桌面陶饰圆结",(-.127,.068,.492),(.091,.077,.084),glaze,.73)
+    # An irregular scalloped rim and an open interior keep the cup readable from above.
+    sides=54
+    points,uv,faces=[],[],[]
+    profile=((.425,.044),(.433,.046),(.458,.047),(.506,.043),(.540,.040),(.545,.037),
+             (.541,.031),(.511,.031),(.444,.031),(.444,.006))
+    for height,radius in profile:
+        for j in range(sides):
+            angle=2*pi*j/sides
+            wave=.63*sin(7*angle)+.36*cos(11*angle)
+            x=radius*(1+.048*cos(14*angle)+.025*sin(5*angle))
+            z=height+(.009*wave+.003*cos(angle))*max(0,(height-.477)/.068)**2
+            points.append((x*cos(angle),x*sin(angle),z))
+            uv.append((j/sides,(height-.425)/.12))
+    for row in range(len(profile)-1):
+        for j in range(sides):
+            offset=row*sides
+            k=(j+1)%sides
+            faces.append((offset+j,offset+k,offset+k+sides,offset+j+sides))
+    faces.extend([tuple(range(sides-1,-1,-1)),tuple(range((len(profile)-1)*sides,len(points)))])
+    cup=mesh(setting,"SM_不规则花口与竖棱的陶杯",points,faces,uv,grains)
+    cup.location.xy=(.220,.246)
     coffee_table_flowers(setting)
 
     stack=asset("Living_Small_Table_Books")
     cover=photo_surface("MAT_副茶几画册实拍封面","living-small-book-cover.jpg",.79)
     binding=material("MAT_副茶几画册墨灰色书脊","544c42",.78)
-    for i in range(3):
-        book=asset("副茶几横摆画册")
-        book.parent=stack
-        book.location=(.052-i*.010,-.044+i*.010,.309+i*.016)
-        book.rotation_euler.z=(.08,-.12,.16)[i]
-        rounded_block(book,"画册封底",(0,0,.002),(.278,.218,.005),.002,binding if i==1 else wood_rim)
-        rounded_block(book,"奶白色页口",(0,0,.008),(.272,.209,.010),.002,paper)
-        rounded_block(book,"轻微倒角的画册封面",(0,0,.015),(.277,.218,.004),.002,binding)
-        if i==2:
-            mesh(book,"SM_实拍封面",[(-.135,-.105,.0175),(.135,-.105,.0175),(.135,.105,.0175),(-.135,.105,.0175)],
-                 [(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)],cover)
+    coffee_book(stack,"副茶几浅棕大号图册",(.052,-.058,.307),
+                (.316,.248,.025),wood_rim,paper,.12)
+    coffee_book(stack,"副茶几下层窄边深封册",(.048,-.049,.332),
+                (.283,.224,.016),binding,paper,.07)
+    coffee_book(stack,"副茶几上层实拍风景册",(.051,-.060,.348),
+                (.260,.206,.015),binding,paper,.23,cover)
 
 
 def build_sofa_wall_accessories():
