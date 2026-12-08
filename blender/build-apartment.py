@@ -316,6 +316,15 @@ def create_surface(collection, parent, name, shape, mat):
         data = mesh_sphere(mat)
     elif kind == "roman-shade":
         data = roman_shade_mesh(name, *args, mat)
+    elif kind == "glass-panels":
+        depth, *edges = args
+        vertices, faces, coords = [], [], []
+        for start, stop in zip(edges[::2], edges[1::2]):
+            i = len(vertices)
+            vertices.extend([(start, 0, -depth/2), (stop, 0, -depth/2), (stop, 0, depth/2), (start, 0, depth/2)])
+            faces.append((i, i+1, i+2, i+3))
+            coords.extend([(0, 0), (1, 0), (1, 1), (0, 1)])
+        data = surface_mesh(name, vertices, faces, mat, coords=coords)
     elif kind == "faceted-front":
         w, h, d = args
         corners = [(-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2)]

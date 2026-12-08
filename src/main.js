@@ -42,6 +42,7 @@ import alt43 from './media/alt-43.jpg';
 import alt52 from './media/alt-52.jpg';
 import alt46 from './media/alt-46.jpg';
 import alt54 from './media/alt-54.jpg';
+import alt55 from './media/alt-55.jpg';
 import alt57 from './media/alt-57.jpg';
 import alt59 from './media/alt-59.jpg';
 import alt63 from './media/alt-63.jpg';
@@ -56,7 +57,7 @@ const photos={
 const alternative={
   7:[alt7,'玄关'],10:[alt10,'厨房'],16:[alt16,'客厅'],18:[alt18,'阳台单椅与边几'],19:[alt19,'阳台'],21:[alt21,'沙发旁书柜与绿植'],22:[alt22,'客餐厅反向'],
   25:[alt25,'餐厅与长凳'],26:[alt26,'餐桌与靠墙长凳'],29:[alt29,'公卫门口看过道'],30:[alt30,'卧室过道'],32:[alt32,'公卫门口'],33:[alt33,'公卫镜柜和淋浴'],34:[alt34,'公卫'],36:[alt36,'多功能房和主卧门口'],37:[alt37,'多功能房'],38:[alt38,'多功能房挂衣区'],39:[alt39,'多功能房地台'],41:[alt41,'次卧窗边卧榻'],43:[alt43,'次卧与书桌'],46:[alt46,'主卧与主卫入口'],
-  52:[alt52,'主卧床品'],54:[alt54,'主卧玻璃展柜'],57:[alt57,'南窗坐榻'],58:[alt58,'主卧床头'],59:[alt59,'主卫外墙饰面'],61:[alt61,'主卧过道'],63:[alt63,'过道挂画'],64:[alt64,'主卫'],
+  52:[alt52,'主卧床品'],54:[alt54,'主卧玻璃展柜'],55:[alt55,'展柜与窗角陈列近景'],57:[alt57,'南窗坐榻'],58:[alt58,'主卧床头'],59:[alt59,'主卫外墙饰面'],61:[alt61,'主卧过道'],63:[alt63,'过道挂画'],64:[alt64,'主卫'],
 };
 const roomAlternative={entry:7,kitchen:10,dining:25,balcony:19,study:37,bed:43,bath:34,suite:64};
 

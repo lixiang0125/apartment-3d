@@ -2443,21 +2443,97 @@ def build_bedroom_details():
         plush(bay,"窗榻方靠枕",(x,y,z),(width,.137,height),mat,.27,i*2,
               tilts=(-.16,(i%3-1)*.16,-.077),piping=True,front_uv=True,segments=(16,24))
 
-    tray=asset("Primary_Display_Tray")
-    lining=material("MAT_展柜深棕色绒布底","50443d",.91,True)
-    dividers=material("MAT_展示格香槟色隔档","8f7a66",.61)
-    rounded_block(tray,"展示托盘衬底",(0,0,.006),(.82,.52,.012),.006,lining)
-    for y in (-.256,0,.256):
-        rounded_block(tray,"展示盘纵格隔档",(0,y,.014),(.83,.013,.023),.003,dividers)
-    for x in (-.409,-.202,0,.202,.409):
-        rounded_block(tray,"展示盘横格隔档",(x,0,.014),(.012,.52,.023),.003,dividers)
-    for x,y,m in [(-.30,.12,wood),(-.092,-.12,sand),(.11,.12,wood),(.30,-.12,sand)]:
-        rounded_block(tray,"饰品承托",(x,y,.017),(.091,.118,.014),.006,m)
-        rounded_block(tray,"表带",(x,y,.025),(.027,.081,.009),.004,bronze)
-        dial=lathe(tray,"圆形表盘",[(.027,.019),(.032,.020),(.036,.018)],bronze,sides=20)
-        dial.location.xy=(x,y)
-        face=lathe(tray,"暖白表盘玻璃盖",[(.036,0),(.036,.015),(.037,.015)],off_white,sides=20)
-        face.location.xy=(x,y)
+
+def build_primary_display():
+    lining=material("MAT_主卧展柜深巧克力绒布底","3d3128",.91,True)
+    divider=material("MAT_主卧展柜皮革滚边","8d7860",.65)
+    cushions=[material("MAT_主卧展柜饰品承托 " + tone,tone,.83,True) for tone in
+              ("aa8a62","b8a48a","cbb797","75706a")]
+    strap=material("MAT_表带沉咖色皮革","49392c",.70)
+    silver=material("MAT_展柜手表拉丝不锈钢","aaa5a0",.27)
+    silver.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.78
+    for name,slots in (
+        ("Primary_Display_Tray_North",[(None,1),(None,3),(0,0),(None,2),(None,0),(None,3)]),
+        ("Primary_Display_Tray",[(0,1),(1,3),(None,2),(0,0),(1,2),(1,1),(None,0),(0,2)]),
+        ("Primary_Display_Tray_South",[(1,3),(None,1),(None,3),(1,0)]),
+    ):
+        tray=asset(name)
+        rounded_block(tray,"饰品分格盘的绒底",(0,0,.006),(.833,.564,.012),.004,lining,segments=2)
+        columns=len(slots)//2
+        for y in (-.278,0,.278):
+            rounded_block(tray,"平齐的深米纵隔",(0,y,.014),(.830,.010,.020),.002,divider,segments=1)
+        for i in range(columns+1):
+            x=.414*(i/columns*2-1)
+            rounded_block(tray,"平齐的深米横隔",(x,0,.014),(.010,.564,.020),.002,divider,segments=1)
+        for i,(style,pigment) in enumerate(slots):
+            x=.830*((i%columns+.5)/columns-.5)
+            y=.135 if i<columns else -.135
+            padded=rounded_block(tray,"丝绒小枕与带槽腕托",(x,y,.019),(.119,.134,.024),.010,cushions[pigment],segments=2)
+            padded.rotation_euler.z=.07*sin(i*3.7)
+            if style is None:
+                continue
+            metal=bronze if style==0 else silver
+            band=strap if style==0 else silver
+            rounded_block(tray,"压在展枕上的窄表带",(x,y,.033),(.027,.112,.009),.003,band,segments=2)
+            bezel=lathe(tray,"浅金或银色表圈",[(.032,.021),(.040,.021),(.045,.017)],metal,sides=20)
+            face=lathe(tray,"米白表芯",[(.043,.016),(.045,.016)],off_white,sides=20)
+            bezel.location.xy=face.location.xy=(x,y)
+            rounded_block(tray,"细小表针",(x+.002,y,.0455),(.012,.0013,.0006),.0003,strap,segments=1)
+
+    display=asset("Primary_Corner_Display")
+    organizer=material("MAT_主卧窗角分格托盘奶油漆","cfc1a1",.56)
+    porcelain=material("MAT_主卧窗角奶油色细瓷","ebe2cc",.29)
+    latte=material("MAT_主卧窗角杯内浅咖色","a58261",.43)
+    rounded_block(display,"窗角内嵌分格陈列台",(0,0,.012),(.830,.326,.024),.006,organizer,segments=2)
+    for x in (-.406,-.253,-.067,.131,.405):
+        rounded_block(display,"窗角陈列台窄分隔",(x,0,.025),(.014,.321,.019),.002,organizer,segments=1)
+    for y in (-.154,.154):
+        rounded_block(display,"陈列盘齐平米色外框",(0,y,.025),(.829,.014,.020),.002,organizer,segments=1)
+    for x,y in ((-.309,.063),(.326,-.063)):
+        rounded_block(display,"小格内的浅棕陈列布衬",(x,y,.026),(.114,.115,.003),.001,cushions[0],segments=1)
+
+    vase=asset("窗角奶油釉花器")
+    vase.parent=display
+    vase.location=(.202,-.046,.027)
+    lathe(vase,"收腰白釉花瓶内壁",[(0,.028),(.010,.034),(.025,.041),(.052,.043),(.079,.037),
+          (.091,.027),(.109,.024),(.134,.029),(.139,.026),(.138,.023),(.109,.020),(.089,.019)],porcelain,sides=22)
+    for side in (-1,1):
+        tube=[(side*(.035+.015*sin(i*pi/9)),0,.067+.026*cos(i*pi/9)) for i in range(10)]
+        loop=pipe(vase,"陶瓶卷曲对耳",tube,.0042,porcelain,False)
+        loop.data.bevel_resolution=1
+
+    stem_mat=material("MAT_窗角花枝青绿色","65704c",.71)
+    petal=material("MAT_窗角花冠暖白色","f6eed5",.73)
+    for i,(x,y,h) in enumerate(((-.065,-.049,.326),(-.030,.028,.385),(.031,-.019,.371),
+                                (.068,.025,.335),(.014,.054,.303),(-.075,.040,.279))):
+        stem=pipe(vase,"向外伸展的花茎",[(x*.14,y*.16,.123),(x*.41,y*.45,.207),(x,y,h)],.0024,stem_mat,False)
+        stem.data.bevel_resolution=1
+        for index in range(5):
+            angle=index*2*pi/5+i*.73
+            along=Vector((cos(angle),sin(angle),0))
+            tangent=Vector((-sin(angle),cos(angle),0))
+            center=Vector((x,y,h))
+            directions=[(0,0,0),(.016,.013,.015),(.029,.012,.035),(.022,0,.046),(.029,-.012,.035),(.016,-.013,.015)]
+            points=[center+along*r+tangent*w+Vector((0,0,z)) for r,w,z in directions]
+            mesh(vase,"弯曲的暖白花瓣",points,[(0,1,2,3,4,5)],[(.5,0),(0,.3),(0,.75),(.5,1),(1,.75),(1,.3)],petal)
+        sweep=(-1)**i
+        points=[(x*.26,y*.36,.158),(x+.020*sweep,y+.011,.229),
+                (x+.036*sweep,y+.003,.274),(x+.025*sweep,y-.004,.222)]
+        mesh(vase,"细长卷尖叶",points,[(0,1,2,3)],[(.5,0),(0,.5),(.5,1),(1,.5)],stem_mat)
+
+    for position,shape,mat,label in [((.226,.092,.024),(.175,.103,.018),clay,"陶棕色布面书册"),
+                                    ((.226,.092,.025),(.165,.101,.012),off_white,"布面书奶白页芯"),
+                                    ((-.270,-.047,.031),(.137,.093,.009),off_white,"窗角折页卡纸")]:
+        rounded_block(display,label,position,shape,.003,mat,segments=2)
+    cup=asset("窗角细瓷杯与茶托")
+    cup.parent=display
+    cup.location=(-.025,.038,.029)
+    lathe(cup,"薄瓷碟和压边",[(0,.029),(.004,.058),(.009,.061),(.012,.052),(.009,.022)],porcelain,sides=24)
+    lathe(cup,"带内釉杯腔的茶杯",[(.009,.021),(.014,.031),(.032,.039),(.058,.036),(.059,.032),
+          (.058,.029),(.028,.023),(.020,.013)],porcelain,sides=24)
+    lathe(cup,"杯内浅色茶水",[(.029,.022),(.030,.023)],latte,sides=24)
+    handle=[(.035+.014*sin(i*pi/12),0,.037+.016*cos(i*pi/12)) for i in range(13)]
+    pipe(cup,"杯侧扁圆把手",handle,.0041,porcelain,False).data.bevel_resolution=1
 
 
 def build_primary_bed_frame():
@@ -2511,19 +2587,89 @@ def build_primary_bed_frame():
 
 
 def build_primary_window_garment():
-    trousers=asset("Primary_Window_Garment")
-    twill=material("MAT_窗侧挂架米驼色斜纹布","a98d71",.9,True)
-    facing=material("MAT_阔腿裤压边深米线","796451",.86)
-    pipe(trousers,"黄铜裤架挂钩",[(0,0,-.091),(0,0,-.029),(.018,0,-.004),
-         (.018,.019,.010),(0,.026,.010),(-.012,.021,.001)],.0038,bronze,False)
-    pipe(trousers,"裤架平直浅木横杆",[(-.183,0,-.128),(0,0,-.074),(.183,0,-.128)],.007,wood,False)
-    rounded_block(trousers,"素色阔腿裤腰头",(0,0,-.147),(.352,.086,.064),.016,twill)
-    for side in (-1,1):
-        plush(trousers,"自然下垂的阔腿裤管",(side*.089,.003,-.516),(.177,.096,.754),twill,.32,side*1.8,
-              tilts=(.021,side*.045,side*.007),segments=(19,22))
-        pipe(trousers,"裤管折线与缝边",[(side*.098,-.044,-.192),(side*.102,-.054,-.353),
-             (side*.106,-.052,-.530),(side*.108,-.045,-.704),(side*.111,-.034,-.874)],.002,facing,False)
-        rounded_block(trousers,"裤腰金属夹",(side*.143,-.022,-.137),(.039,.032,.061),.005,bronze)
+    garment=asset("Primary_Window_Garment")
+    twill=material("MAT_窗架暖驼色垂落衣料","a38a6c",.88,True)
+    shell=material("MAT_窗架拼色披巾暖奶油色","d6c5aa",.92,True)
+    band=material("MAT_窗架拼色披巾咖色宽边","877258",.91,True)
+    thread=material("MAT_窗架拼色披巾褐灰流苏","84745d",.92,True)
+    for shift,y in ((.046,.020),(-.132,-.038)):
+        pipe(garment,"挂架金属挂钩",[(shift,y,-.094),(shift,y,-.018),(shift+.015,y,-.003),
+             (shift+.016,y+.022,.009),(shift-.008,y+.026,.003)],.0032,bronze,False).data.bevel_resolution=1
+        pipe(garment,"原片可见的浅木衣架肩线",[(shift-.190,y,-.179),(shift-.166,y,-.141),
+             (shift,y,-.086),(shift+.177,y,-.137),(shift+.194,y,-.175)],.009,wood,False).data.bevel_resolution=1
+
+    profiles=[(-.149,.169,.036),(-.188,.181,.053),(-.260,.162,.043),(-.334,.152,.053),
+              (-.472,.133,.051),(-.504,.128,.048),(-.611,.147,.054),(-.798,.180,.057),
+              (-.977,.204,.057),(-1.151,.216,.052),(-1.172,.206,.045)]
+    points,uv,faces=[],[],[]
+    sides=28
+    for row,(h,width,depth) in enumerate(profiles):
+        for i in range(sides):
+            a=i/sides*2*pi
+            bulge=(.004+.001*row)*sin(i*2.33+.21*row)
+            points.append((.057+(width+bulge)*cos(a),.018+(depth+bulge)*sin(a),h+.011*cos(a*3+.3*row)))
+            uv.append((i/sides,row/(len(profiles)-1)))
+    for row in range(len(profiles)-1):
+        for i in range(sides):
+            j=(i+1)%sides
+            k=row*sides
+            faces.append((k+j,k+i,k+i+sides,k+j+sides))
+    dress=mesh(garment,"SM_驼色衣身的束腰与垂摆",points,faces,uv,twill)
+    dress.modifiers.new("衣料外翻边厚度","SOLIDIFY").thickness=.0034
+    sash=[(.056+.131*cos(i*pi/19),.009-.057*sin(i*pi/19),-.491+.009*sin(i*.7)) for i in range(20)]
+    pipe(garment,"轻系的腰部束带",sash,.0071,twill,False).data.bevel_resolution=1
+    pipe(garment,"腰带不齐的垂尾",[(.191,-.018,-.495),(.205,-.036,-.555),(.206,-.046,-.660)],.007,twill,False)
+
+    points,uv,faces,slots=[],[],[],[]
+    rows,cols=23,25
+    for row in range(rows+1):
+        t=row/rows
+        for col in range(cols+1):
+            u=col/cols
+            zig=sin(u*5*pi+.8*t)+.37*cos(u*11*pi-1.9*t)
+            x=-.133+(u-.5)*(.373+.213*t**.72)+.027*sin(pi*t)
+            y=-.040-.036*cos(pi*(u-.5))-.022*zig*(.55+.45*t)-.023*t
+            free_tail=-1.014-.21*sin(pi*u)**1.34+.13*(u-.5)
+            top=-.113-.081*abs(2*u-1)
+            points.append((x,y,top*(1-t)+free_tail*t+.023*zig*t*t))
+            uv.append((u,1-t))
+            if row and col:
+                i=len(points)-1
+                faces.append((i-cols-2,i-1,i,i-cols-1))
+                slots.append(1 if .66<(row-.5)/rows<.91 else 0)
+    wrap=mesh(garment,"SM_奶油与深咖拼色长披巾的曲面",points,faces,uv,[shell,band],slots)
+    wrap.modifiers.new("披巾内外织物厚度","SOLIDIFY").thickness=.0046
+    for i,(x,y,z) in enumerate(points[-cols-1:]):
+        fall=.049+.033*(.5+.5*sin(i*1.89))
+        pipe(garment,"披巾沿下缘分束的流苏",[(x,y,z),(x+.006*cos(i),y-.007,z-.021),
+             (x+.009*sin(i*1.6),y-.012,z-fall)],.00175,thread,False).data.bevel_resolution=0
+
+    bag=asset("Primary_Window_Handbag")
+    leather=material("MAT_东窗手提袋暖焦糖粒面皮","a98157",.54)
+    edge=material("MAT_东窗手提袋提环和薄封边","5d4837",.56)
+    profile=smooth_closed_path([(-.101,-.039),(-.083,-.053),(.081,-.053),(.109,-.028),
+                                (.103,.037),(.084,.054),(-.089,.054),(-.110,.035)],3)
+    points,uv,faces=[],[],[]
+    count=len(profile)
+    for z,scale,scoop in [(-.578,.84,0),(-.569,.94,0),(-.452,1.,.004),(-.322,1.08,.018),
+                          (-.322,.995,.018),(-.351,.946,.006),(-.542,.830,0)]:
+        for x,y in profile:
+            points.append((x*scale,y*scale,z-scoop*max(0,1-abs(x/.107))))
+            uv.append((.5+x/.22,(-z-.322)/.255))
+    for row in range(len(points)//count-1):
+        for i in range(count):
+            j=(i+1)%count
+            a=row*count
+            faces.append((a+i,a+j,a+count+j,a+count+i))
+    faces.append(tuple(reversed(range(count))))
+    faces.append(tuple(range(len(points)-count,len(points))))
+    mesh(bag,"SM_开口手提袋的外皮、侧风琴褶与内衬",points,faces,uv,leather)
+    pipe(bag,"开口口沿深色封边",points[3*count:4*count],.0024,edge).data.bevel_resolution=0
+    for j,y in enumerate((-.040,.038)):
+        handle=[(.087*cos(i*pi/20),y+.007*sin(i*pi/20),-.336+(.186+j*.015)*sin(i*pi/20)) for i in range(21)]
+        pipe(bag,"两根厚皮圆提手",handle,.0091,edge,False).data.bevel_resolution=1
+    path=[(0,-.013,-.149),(0,-.013,-.067),(0,-.004,-.012),(.016,.001,.000),(.016,.017,.007),(-.008,.021,.003)]
+    pipe(bag,"悬挂袋体的细铜挂钩",path,.0028,bronze,False).data.bevel_resolution=1
 
 
 def primary_knit_material():
@@ -3301,6 +3447,7 @@ build_study_jacket()
 build_study_joinery()
 build_study_tabletop()
 build_bedroom_details()
+build_primary_display()
 build_primary_bed_frame()
 build_primary_window_garment()
 build_entry_sculpture()
@@ -3344,6 +3491,8 @@ for name, xy in {
     "Study_Linen_Jacket":(9.7,-1.2), "Study_Window_Bouquet":(10.2,-2.5), "Study_Open_Book":(10.4,-1.62),
     "Bedroom_Jacket":(6.0,1.3), "Bedroom_Hanging_Bag":(6.8,1.3), "Secondary_Ukulele":(7.6,1.3),
     "Primary_Bay_Throw":(7.9,-2.3), "Primary_Bay_Pillows":(8.0,-3.0), "Primary_Display_Tray":(6.55,-2.8),
+    "Primary_Display_Tray_North":(6.55,-3.52), "Primary_Display_Tray_South":(6.55,-4.24),
+    "Primary_Corner_Display":(7.55,-4.14), "Primary_Window_Handbag":(10.45,-3.92),
     "Primary_Bay_Seat":(10.35,-2), "Primary_Mushroom_Lamp":(7.9,-3.6),
     "Primary_Bed_Frame":(12.2,-1.8), "Primary_Bedside_Table":(10.97,-3.61),
     "Primary_Window_Garment":(11.35,-3.73),

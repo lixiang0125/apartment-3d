@@ -139,20 +139,20 @@ function addMirror(mesh) {
   const surface=Reflector.ReflectorShader;
   let vertexShader=surface.vertexShader;
   let fragmentShader=surface.fragmentShader;
-  if(display) fragmentShader=fragmentShader.replace('color ), 1.0 )','color ), 0.41 )');
   if(appliance) fragmentShader=fragmentShader.replace('vec4( blendOverlay( base.rgb, color ), 1.0 )',
     'vec4(mix(vec3(0.012), base.rgb, 0.20), 1.0)');
-  if(shower) {
+  if(display||shower) {
     const varyings='varying vec4 vUv; varying vec3 glassPoint; varying vec3 glassNormal;';
     vertexShader=vertexShader.replace('varying vec4 vUv;',varyings)
       .replace('vUv = textureMatrix', `
         glassPoint = (modelMatrix * vec4(position, 1.0)).xyz;
         glassNormal = normalize(mat3(modelMatrix) * normal);
         vUv = textureMatrix`);
+    const reflectance=display?'0.10 + 0.83 * pow(edge, 0.85)':'0.075 + 0.19 * pow(edge, 2.7)';
     fragmentShader=fragmentShader.replace('varying vec4 vUv;',varyings)
-      .replace('vec4( blendOverlay( base.rgb, color ), 1.0 )', `
-        vec4(base.rgb, 0.075 + 0.19 * pow(1.0 - abs(dot(normalize(cameraPosition - glassPoint),
-          normalize(glassNormal))), 2.7))`);
+      .replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );',`
+        float edge = 1.0 - clamp(abs(dot(normalize(cameraPosition - glassPoint),normalize(glassNormal))), 0.0, 1.0);
+        gl_FragColor = vec4(base.rgb, ${reflectance});`);
   }
   const reflector=new Reflector(mesh.geometry,{
     color:display?0x9fa7ae:0xc9c7c2,
@@ -180,7 +180,7 @@ function addMirror(mesh) {
   reflector.position.copy(mesh.position);
   reflector.quaternion.copy(mesh.quaternion);
   reflector.scale.copy(mesh.scale);
-  if(shower) reflector.renderOrder=mesh.renderOrder+1;
+  if(display||shower) reflector.renderOrder=mesh.renderOrder+1;
   mesh.parent.add(reflector);
   return {mesh,reflector,shower,room:mesh.userData.mirrorRoom};
 }
