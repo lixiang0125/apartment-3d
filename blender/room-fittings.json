@@ -1631,6 +1631,15 @@
     {"name":"客厅阳台侧透窗主光","room":"living","position":[2.72,1.86,9.53],"areaLight":{
       "size":[3.31,1.38],"color":"#d7e8ed","aim":[3.09,0.83,6.02],"watts":147,"intensity":1.48,"webShadow":[10.0,52,7.5]
     }},
+    {"name":"LGT_聚光_主茶几的窗侧三孔灯","room":"living","position":[2.077,2.697,7.191],"spotLight":{
+      "aim":[2.34,0.25,7.52],"color":"#ffae6c","watts":445,"intensity":21,"angle":37,"blend":0.68,"range":5.2,"radius":0.044,"webShadow":true
+    }},
+    {"name":"LGT_聚光_主茶几的餐厅侧三孔灯","room":"living","position":[2.077,2.697,6.954],"spotLight":{
+      "aim":[1.91,0.20,6.56],"color":"#ffb275","watts":315,"intensity":15.5,"angle":33,"blend":0.71,"range":4.8,"radius":0.044,"webShadow":true
+    }},
+    {"name":"LGT_填光_沙发前磁吸轨暖光","room":"living","position":[2.99,2.713,6.143],"spotLight":{
+      "aim":[3.43,0.65,7.30],"color":"#ffca98","watts":175,"intensity":8.8,"angle":36,"blend":0.72,"range":4.9,"radius":0.061
+    }},
     {"name":"沙发墙侧灯槽抬头暖光","room":"living","position":[3.407,2.655,6.92],"areaLight":{
       "size":[3.81,0.13],"color":"#ffc390","aim":[3.01,2.745,6.92],"watts":30,"intensity":2.8
     }},

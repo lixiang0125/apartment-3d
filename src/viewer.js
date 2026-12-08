@@ -7,7 +7,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createApartment } from './model.js';
-import { balconySun, center, inside, outline, roomById, rooms, viewpoints } from './plan.js';
+import { balconySun, center, inside, livingWindowSun, outline, roomById, rooms, viewpoints } from './plan.js';
 import { walkStep } from './navigation.js';
 
 function createStoneReflection() {
@@ -273,8 +273,10 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     state={...next};
     if(changedFraming) size();
     if(modeChange||changedRoom||changedFraming||reframe) pose(animate&&!modeChange);
-    model.configure(next);
     const indoors=next.mode==='interior';
+    const balcony=indoors&&next.room==='balcony';
+    const warmLiving=indoors&&next.room==='living'&&(!next.shot||next.shot==='forward');
+    model.configure(next,balcony||warmLiving);
     scene.background=indoors?daylightColor:studioColor;
     scene.fog.color.copy(scene.background);
     grid.visible=!indoors;
@@ -289,7 +291,6 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     const study=indoors&&next.room==='study';
     const secondary=indoors&&next.room==='bed';
     const warmInterior=indoors&&['entry','kitchen','hall','bath','suite'].includes(next.room);
-    const warmLiving=indoors&&next.room==='living'&&(!next.shot||next.shot==='forward');
     const wallPhoto=indoors&&next.compareAspect&&next.room==='living'&&next.shot==='wall';
     renderer.toneMappingExposure=bedroom?.73:warmInterior?.82:1.05;
     ambient.color.set(bedroom?'#f4e6d4':warmInterior?'#f9e8d6':'#f5f3ed');
@@ -299,16 +300,15 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     scene.environmentIntensity=bedroom?.36:warmInterior?.39:indoors?.46:.49;
     fill.intensity=.61;
     if(warmLiving) {
-      renderer.toneMappingExposure=.72;
+      renderer.toneMappingExposure=.70;
       ambient.color.set('#ffbb86');
-      ambient.intensity=.79;
-      sun.intensity=.47;
-      fill.intensity=.22;
-      scene.environmentIntensity=.24;
+      ambient.intensity=.66;
+      fill.intensity=.18;
+      scene.environmentIntensity=.21;
     }
     if(indoors&&next.room==='living'&&(next.shot==='reverse'||next.shot==='window-bookcase')) {
       const backlitBookcase=next.shot==='window-bookcase';
-      renderer.toneMappingExposure=backlitBookcase?.77:.87;
+      renderer.toneMappingExposure=backlitBookcase?.77:.81;
       ambient.color.set(backlitBookcase?'#eee6d9':'#e5e9e5');
       ambient.intensity=backlitBookcase?.73:.80;
       sun.intensity=backlitBookcase?.70:.78;
@@ -344,15 +344,16 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       fill.intensity=.28;
       scene.environmentIntensity=.33;
     }
-    const balcony=indoors&&next.room==='balcony';
-    sun.position.set(...(balcony?balconySun.position:[1,10,17]));
-    sun.target.position.set(...(balcony?balconySun.target:[5,0,4]));
-    sun.shadow.normalBias=balcony?.012:.025;
+    const windowSun=balcony?balconySun:warmLiving?livingWindowSun:null;
+    sun.position.set(...(windowSun?.position??[1,10,17]));
+    sun.target.position.set(...(windowSun?.target??[5,0,4]));
+    sun.color.set(windowSun?.color??'#fff2dc');
+    sun.shadow.normalBias=windowSun ? .012 : .025;
+    if(windowSun) sun.intensity=windowSun.intensity;
     if(balcony) {
       renderer.toneMappingExposure=.79;
       ambient.color.set('#e4ded0');
       ambient.intensity=.53;
-      sun.intensity=balconySun.intensity;
       fill.intensity=.21;
       scene.environmentIntensity=.29;
     }

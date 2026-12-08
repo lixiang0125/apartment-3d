@@ -465,6 +465,7 @@ def insert_fitting(spec, room, layer, parent=None):
         obj = create_surface(collection, mount, name, spec["shape"], mat)
         if spec.get("noShadow"):
             obj["noShadow"] = True
+            obj.visible_shadow = False
         if spec.get("shadowOpaque"):
             obj["shadowOpaque"] = True
         if spec.get("mirror"):
@@ -484,6 +485,19 @@ def insert_fitting(spec, room, layer, parent=None):
         if "webShadow" in lamp_spec:
             obj["windowShadow"] = lamp_spec["webShadow"]
         area_specs.append((obj, lamp_spec))
+    elif "spotLight" in spec:
+        lamp_spec = spec["spotLight"]
+        light = bpy.data.lights.new(name, "SPOT")
+        light.color = color(lamp_spec["color"])
+        light.energy = lamp_spec["watts"]
+        light.spot_size = lamp_spec["angle"] * pi / 90
+        light.spot_blend = lamp_spec["blend"]
+        light.shadow_soft_size = lamp_spec["radius"]
+        obj = add_object(collection, name, light, mount)
+        obj["lightingRoom"] = room
+        obj["spotPower"] = lamp_spec["intensity"]
+        obj["spotRange"] = lamp_spec["range"]
+        obj["spotShadow"] = lamp_spec.get("webShadow", False)
     elif "light" in spec:
         lamp_spec = spec["light"]
         light = bpy.data.lights.new("筒灯和灯带", "POINT")
@@ -518,7 +532,7 @@ def insert_fitting(spec, room, layer, parent=None):
         if spec.get(visibility):
             obj[visibility] = spec[visibility]
             obj["shotRoom"] = room
-    if "areaLight" in spec:
+    if "areaLight" in spec or "spotLight" in spec:
         direction = Vector(xyz(lamp_spec["aim"])) - obj.location
         obj.rotation_mode = "QUATERNION"
         obj.rotation_quaternion = direction.to_track_quat("-Z", "Y")
@@ -668,14 +682,31 @@ for mount, spec in area_specs:
     data.specular_factor = spec.get("specular", 1)
     add_object(lights, mount.name + " · Blender 面光源", data, mount)
 
-sun = PLAN["balconySun"]
-sun_data = bpy.data.lights.new("阳台窗框投影日照", "SUN")
-sun_data.energy = sun["intensity"]
-sun_data.color = color("#fff2dc")
-sun_data.angle = .012
-sun_obj = add_object(lights, sun_data.name, sun_data)
-sun_obj.location = xyz(sun["position"])
-sun_obj.rotation_euler = (Vector(xyz(sun["target"])) - sun_obj.location).to_track_quat("-Z", "Y").to_euler()
+# The two source shoots show different window shadows. Keep the choice editable in Scene Properties.
+scene["客厅实拍窗光"] = 1.0
+scene.id_properties_ui("客厅实拍窗光").update(
+    min=0.0, max=1.0, description="0 为阳台视频的窗光方向，1 为客厅 HEIC 照片的窗光方向",
+)
+for key, name, angle, living in [
+    ("balconySun", "LGT_日光_阳台视频的窗框投影", .012, False),
+    ("livingWindowSun", "LGT_日光_客厅实拍的阳台光带", .021, True),
+]:
+    sun = PLAN[key]
+    sun_data = bpy.data.lights.new(name, "SUN")
+    sun_data.color = color(sun.get("color", "#fff2dc"))
+    sun_data.angle = angle
+    sun_obj = add_object(lights, name, sun_data)
+    sun_obj.location = xyz(sun["position"])
+    sun_obj.rotation_euler = (Vector(xyz(sun["target"])) - sun_obj.location).to_track_quat("-Z", "Y").to_euler()
+    driver = sun_data.driver_add("energy").driver
+    amount = driver.variables.new()
+    amount.name = "photo_light"
+    amount.type = "SINGLE_PROP"
+    amount.targets[0].id_type = "SCENE"
+    amount.targets[0].id = scene
+    amount.targets[0].data_path = '["客厅实拍窗光"]'
+    energy = sun.get("blenderEnergy", sun["intensity"])
+    driver.expression = f"{energy} * photo_light" if living else f"{energy} * (1 - photo_light)"
 
 
 def stone_floor_uv(x, z):
@@ -804,7 +835,7 @@ world.use_nodes = True
 world.node_tree.nodes.get("Background").inputs[0].default_value = (.29, .36, .41, 1)
 world.node_tree.nodes.get("Background").inputs[1].default_value = .38
 scene.world = world
-for x, z, power, size in [(2.6, 8.1, 118, 3.6), (2.6, 3.9, 160, 2.4), (9.5, 7.2, 35, 2.4),
+for x, z, power, size in [(2.6, 8.1, 24, 3.6), (2.6, 3.9, 160, 2.4), (9.5, 7.2, 35, 2.4),
                            (6.3, 7.4, 115, 1.8), (7.7, 2.9, 24, 1.8), (2.9, 1.5, 97, 1.35)]:
     data = bpy.data.lights.new("室内反射补光", "AREA")
     data.energy = power * .74

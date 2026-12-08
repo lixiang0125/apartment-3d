@@ -224,6 +224,15 @@ export function createApartment(scene) {
   const roomLights=[];
   let settings;
 
+  function setSpotShadow(light) {
+    light.castShadow=true;
+    light.shadow.mapSize.set(1024,1024);
+    light.shadow.camera.near=.12;
+    light.shadow.camera.far=light.distance;
+    light.shadow.normalBias=.009;
+    light.shadow.bias=-.00012;
+  }
+
   function syncFittings() {
     if(!settings) return;
     const {mode,room,shot,showFurniture,showCabinetry}=settings;
@@ -271,7 +280,17 @@ export function createApartment(scene) {
       if(node.userData.doorId) fittedDoors.add(node.userData.doorId);
       if(node.userData.hideForShot||node.userData.onlyForShot) shotAlternates.push(node);
       if(node.userData.mirrorRoom) mirrorSurfaces.push(node);
-      if(node.userData.lightingRoom) lightMounts.push(node);
+      if(node.isSpotLight&&node.userData.spotPower!==undefined) {
+        const {lightingRoom,spotPower,spotRange,spotShadow}=node.userData;
+        node.userData.room=lightingRoom;
+        node.intensity=spotPower;
+        node.distance=spotRange;
+        node.visible=false;
+        if(spotShadow) setSpotShadow(node);
+        roomLights.push(node);
+      } else if(node.userData.lightingRoom) {
+        lightMounts.push(node);
+      }
       if(node.userData.roomPreview) {
         node.visible=false;
         roomPreviews.push(node);
@@ -316,12 +335,7 @@ export function createApartment(scene) {
         key.userData.livingDaylight=light.userData.livingDaylight;
         key.target.position.y=-1;
         key.visible=false;
-        key.castShadow=true;
-        key.shadow.mapSize.set(1024,1024);
-        key.shadow.camera.near=.12;
-        key.shadow.camera.far=distance;
-        key.shadow.normalBias=.009;
-        key.shadow.bias=-.00012;
+        setSpotShadow(key);
         mount.add(key,key.target);
         roomLights.push(key);
       }
@@ -333,13 +347,13 @@ export function createApartment(scene) {
     syncFittings();
   });
 
-  function configure(next) {
+  function configure(next, windowShadows) {
     settings=next;
     const {mode,room,showStructure}=next;
     const interior=mode==='interior';
     const cut=interior?height:mode==='plan'?.36:1.11;
     ceiling.visible=interior;
-    ceiling.castShadow=interior&&room==='balcony';
+    ceiling.castShadow=windowShadows;
     syncFittings();
     bays.forEach(bay=>bay.material=showStructure?P.bay:P.trim);
     selections.forEach(mesh=>mesh.visible=!interior&&mesh.userData.room===room);

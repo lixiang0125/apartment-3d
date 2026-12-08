@@ -2,7 +2,7 @@
 
 用支持 WebGL 2 的浏览器打开 `户型导览.html`。Three.js、家具、材质、户型图节选以及两段视频和照片的参考画面已打包在 HTML 中，可离线使用。
 
-[Blender 客厅渲染](previews/blender-living.jpg) · [客厅实拍对照](previews/living-camera-comparison.png) · [地毯绒面近景对照](previews/living-rug-comparison.jpg) · [茶几陈设近景对照](previews/living-coffee-details-comparison.jpg) · [窗侧书柜与绿植对照](previews/living-bookcase-comparison.jpg) · [餐厅三机位对照](previews/dining-camera-comparison.jpg) · [厨房三机位对照](previews/kitchen-camera-comparison.jpg) · [阳台双机位对照](previews/balcony-camera-comparison.jpg) · [电视背景墙实拍对照](previews/tv-wall-comparison.png) · [石材地面实拍对照](previews/stone-floor-comparison.jpg) · [多功能房榻榻米](previews/study-tatami-headboard.jpg) · [多功能房 00:39 同机位对照](previews/study-camera-comparison.png) · [主卧同机位对照](previews/primary-room-comparison.jpg) · [三个卧室的镜头对照](previews/bedroom-camera-comparison.jpg) · [公卫与主卫镜头对照](previews/bathroom-camera-comparison.jpg) · [玄关双机位对照](previews/entry-camera-comparison.jpg)
+[Blender 客厅渲染](previews/blender-living.jpg) · [客厅实拍对照](previews/living-camera-comparison.png) · [茶几阴影与窗光对照](previews/living-lighting-comparison.jpg) · [地毯绒面近景对照](previews/living-rug-comparison.jpg) · [茶几陈设近景对照](previews/living-coffee-details-comparison.jpg) · [窗侧书柜与绿植对照](previews/living-bookcase-comparison.jpg) · [餐厅三机位对照](previews/dining-camera-comparison.jpg) · [厨房三机位对照](previews/kitchen-camera-comparison.jpg) · [阳台双机位对照](previews/balcony-camera-comparison.jpg) · [电视背景墙实拍对照](previews/tv-wall-comparison.png) · [石材地面实拍对照](previews/stone-floor-comparison.jpg) · [多功能房榻榻米](previews/study-tatami-headboard.jpg) · [多功能房 00:39 同机位对照](previews/study-camera-comparison.png) · [主卧同机位对照](previews/primary-room-comparison.jpg) · [三个卧室的镜头对照](previews/bedroom-camera-comparison.jpg) · [公卫与主卫镜头对照](previews/bathroom-camera-comparison.jpg) · [玄关双机位对照](previews/entry-camera-comparison.jpg)
 
 - 默认进入客厅室内视角。可以从房间列表切换到其他空间。玄关、厨房、客餐厅、阳台、卧室过道、三个卧室和两间卫生间有可对照原片的室内机位。
 - 「镜头对照」会把当前 3D 场景和原片并排显示。可以拖动旋转或转头，滚轮缩放，室内按 WASD 移动。轴测和俯视可看全屋布局。
@@ -28,7 +28,7 @@
 | 主卧 | 原视频 1:22、1:29–1:31 和补充视频 0:46–1:03。双人床由内缩木座、软包床框和带拼缝的床垫组成，深棕铺巾叠在奶油针织披毯下。两侧床头柜配半月形指槽和叠纹柱脚。东窗三段玻璃展柜和南窗软榻沿飘窗台接平。按原片补了挂架衣物、门侧叠衣层板、挂画、门框和三道送风格栅。门侧柜背和柜体深度按可见部分估算。 |
 | 公卫、主卫 | 补充视频 0:31–0:34、1:04–1:06 和原视频 0:48–0:51、1:05–1:09。悬空台盆柜和坐便分别沿公卫西墙、主卫东墙布置，淋浴隔断靠北窗。两处北窗按影像重新估算窗台和窗洞高度，玻璃隔断有薄地轨与定位夹。公卫采用打孔包头拖鞋，主卫采用交叉织带拖鞋，镜柜灯条分别位于护理格左、右侧。公卫东侧整幅石纹和主卫台签取样自原片。公卫 00:49 对照机位可核对门框、北窗和吊顶双线窄槽。 |
 
-室内网页使用接触阴影表现家具底部、床沿、橱柜和墙角的遮光。客厅用阳台窗光、灯槽和落地灯照亮沙发墙。看向阳台的机位采用 HEIC 实拍的琥珀色灯槽，电视背景墙机位采用 JPG 实拍的暖白灯槽。阳台近窗亮带由透过上段玻璃的方向光形成，并经过窗框和下段磨砂玻璃遮挡。餐厅用来自客厅一侧的天光和上方的吊灯。厨房保留东窗冷光、顶面灯线及吊柜下的暖光。两间卫生间使用北窗冷光、台盆筒灯和镜侧灯条。三个卧室也有带投影的窗光，并保留 Blender 工程中的窗光和暖灯布置。
+室内网页使用接触阴影表现家具底部、床沿、橱柜和墙角的遮光。客厅用阳台窗光、灯槽和落地灯照亮沙发墙。看向阳台的机位采用 HEIC 实拍的琥珀色灯槽，电视背景墙机位采用 JPG 实拍的暖白灯槽。客厅照片机位按实拍中阳台地面亮带校准窗光方向。上段玻璃透光，窗框、下段磨砂玻璃和吊顶限制光带范围。双三孔射灯照亮茶几，在地毯上投下短影。Blender 工程可用场景属性「客厅实拍窗光」在 HEIC 照片与阳台视频的光照方向之间切换。灯光功率和投射角度按影像估算。餐厅用来自客厅一侧的天光和上方的吊灯。厨房保留东窗冷光、顶面灯线及吊柜下的暖光。两间卫生间使用北窗冷光、台盆筒灯和镜侧灯条。三个卧室也有带投影的窗光，并保留 Blender 工程中的窗光和暖灯布置。
 
 公共区地面在 Blender 中分别使用色彩、粗糙度和法线贴图。网页沿实际石材边界显示视角相关的反射。电视矮柜前的条状高光来自柜体灯带的倒影。
 

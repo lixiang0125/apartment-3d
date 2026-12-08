@@ -4,6 +4,10 @@ export const depth = 10.60;
 export const height = 2.75;
 export const center = [5.65, 5.18];
 export const balconySun = {position:[3.17,16,13.8],target:[2.52,.18,10.48],intensity:4.45};
+export const livingWindowSun = {
+  position:[4.05,13.8,17.20],target:[2.16,.012,9.60],color:'#edf6ff',
+  intensity:6.3,blenderEnergy:10.8,
+};
 
 const rect = (x1,z1,x2,z2) => [[x1,z1],[x2,z1],[x2,z2],[x1,z2]];
 export const outline = [
