@@ -190,7 +190,7 @@ def plush(parent, name, center, size, mat, roundness=.39, phase=0, tilts=(0,0,0)
     return obj
 
 
-def rounded_block(parent, name, center, size, bevel, mat):
+def rounded_block(parent, name, center, size, bevel, mat, segments=4):
     bpy.ops.mesh.primitive_cube_add(size=1,location=center)
     item=bpy.context.object
     item.name="SM_"+name
@@ -200,7 +200,7 @@ def rounded_block(parent, name, center, size, bevel, mat):
     item.data.materials.append(mat)
     edge=item.modifiers.new("RoundedJoinery","BEVEL")
     edge.width=bevel
-    edge.segments=4
+    edge.segments=segments
     normal=item.modifiers.new("WeightedNormals","WEIGHTED_NORMAL")
     normal.keep_sharp=True
     for face in item.data.polygons:
@@ -1927,13 +1927,7 @@ def build_small_bedrooms():
         thread.data.bevel_resolution=0
     mesh(lamp,"SM_弧垂串珠",vertices,faces,[(0,0)]*len(vertices),wood_rim)
 
-    stool=asset("Study_Swivel_Stool")
-    upholstery=photo_surface("MAT_多功能房浅米布面","study-bed-fabric-from-video.jpg",.89)
-    lathe(stool,"内收圆柱凳体",[(.012,.147),(.023,.155),(.228,.175),(.331,.175)],upholstery,.92,sides=32)
-    outline=[(-.211,.077),(-.197,.115),(-.093,.115),(.093,.115),(.197,.115),(.211,.077),
-             (.193,-.069),(.131,-.148),(0,-.190),(-.131,-.148),(-.193,-.069)]
-    upholstered_outline(stool,"平后沿的半圆弧坐面",outline,[(.303,.93),(.328,1),(.386,1),(.403,.97)],upholstery)
-    pipe(stool,"圆凳底部纵向暗缝",[(.016,-.147,.028),(.016,-.154,.144),(.016,-.161,.245)],.0041,wood,False)
+    build_study_stool()
 
     display=asset("Study_Desk_Display")
     trim=material("MAT_桌面陈设深褐底座","544740",.58)
@@ -1950,6 +1944,118 @@ def build_small_bedrooms():
         lathe(display,"定妆瓶和刷筒",[(.002,radius),(.012,radius),(height,radius*.81),(height+.005,radius*.71)],mat,sides=16).location.xy=(x,y)
     rounded_block(display,"长条首饰盘",(.209,-.086,.012),(.153,.101,.021),.014,ceramic)
     rounded_block(display,"盘内分格",(.201,-.087,.023),(.008,.09,.01),.002,wood_rim)
+
+
+def build_study_joinery():
+    desk=asset("Study_Window_Desk")
+    veneer=photo_surface("MAT_书桌实拍浅木台面与抽面","study-joinery-from-video.jpg",.61)
+    rear=photo_surface("MAT_书桌下凹米灰木饰封板","study-desk-panel-from-video.jpg",.69)
+    shadow=material("MAT_书桌下深暖内衬与嵌口","655443",.73)
+    outlet=material("MAT_暗色双联面板","363532",.47)
+    contacts=material("MAT_插座凹入面板","252526",.64)
+
+    # The open end has a curved nosing. The end that meets the closet stays square.
+    outline=[(-.957,-.363),(.861,-.363)]
+    for step in range(1,13):
+        angle=step*pi/24
+        outline.append((.861+.096*sin(angle),-.268-.095*cos(angle)))
+    outline.extend([(.957,.314),(-.957,.314)])
+    vertices,uv,faces,slots=[],[],[],[]
+    count=len(outline)
+    for height,inset in [(.739,.005),(.742,.002),(.747,0),(.770,0),(.774,.002),(.776,.005)]:
+        for x,y in outline:
+            edge_x=x*(1-inset/.957)
+            edge_y=y*(1-inset/.35)
+            vertices.append((edge_x,edge_y,height))
+            uv.append((edge_y/.677+.54,edge_x/1.914+.5))
+    for row in range(5):
+        for i in range(count):
+            a=row*count
+            j=(i+1)%count
+            faces.append((a+i,a+j,a+j+count,a+i+count))
+            slots.append(int(row==0))
+    faces.extend([tuple(range(count-1,-1,-1)),tuple(range(5*count,6*count))])
+    slots.extend([1,0])
+    mesh(desk,"SM_浅木整板及靠榻榻米圆角收边",vertices,faces,uv,[veneer,shadow],slots)
+
+    rounded_block(desk,"工作台下内缩的抽屉承托芯板",(0,-.034,.682),(1.869,.602,.111),.005,shadow,segments=1)
+    for left,right in [(-.943,-.471),(-.466,-.003),(.002,.465),(.470,.892)]:
+        front=rounded_block(desk,"窄缝无拉手抽面",((left+right)/2,-.350,.696),
+                           (right-left,.028,.082),.0027,veneer,segments=2)
+        for loop in front.data.loops:
+            local=front.data.vertices[loop.vertex_index].co
+            front.data.uv_layers.active.data[loop.index].uv=(local.z/.10+.5,
+                (front.location.x+local.x)/1.914+.5)
+    edge=rounded_block(desk,"桌端顺接弧口的暖木围条",(.915,-.280,.691),(.070,.131,.082),.025,veneer,segments=3)
+    edge.rotation_euler.z=-.24
+
+    back=rounded_block(desk,"内缩封板覆原片米灰木纹",(0,-.300,.309),(1.842,.030,.570),.004,rear,segments=2)
+    for loop in back.data.loops:
+        local=back.data.vertices[loop.vertex_index].co
+        back.data.uv_layers.active.data[loop.index].uv=(local.x/1.842+.5,local.z/.570+.5)
+    rounded_block(desk,"封板上端内缩的暗褐吊顶",(0,-.262,.608),(1.851,.088,.037),.003,shadow,segments=1)
+    rounded_block(desk,"封板落地的细黑阴缝",(0,-.301,.021),(1.842,.014,.014),.0018,contacts,segments=1)
+    plate=rounded_block(desk,"台下双联深色插座面板",(.174,-.320,.532),
+                        (.147,.010,.052),.004,outlet,segments=2)
+    vertices,uv,faces=[],[],[]
+    for center in (-.033,.033):
+        for dx,z in [(-.010,.008),(.011,.008),(-.007,-.009),(0,-.006),(.007,-.009)]:
+            x=center+dx
+            a=len(vertices)
+            vertices.extend([(x-.0015,-.0052,z-.003),(x+.0015,-.0052,z-.003),
+                             (x+.0015,-.0052,z+.003),(x-.0015,-.0052,z+.003)])
+            uv.extend([(0,0),(1,0),(1,1),(0,1)])
+            faces.append((a,a+1,a+2,a+3))
+    mesh(plate,"SM_插座窄孔",vertices,faces,uv,contacts)
+
+
+def build_study_stool():
+    stool=asset("Study_Swivel_Stool")
+    lining=photo_surface("MAT_旋转凳暖米包覆","study-bed-fabric-from-video.jpg",.87,True)
+    shell=material("MAT_旋转凳深米灰哑面筒身","a29784",.72)
+    seam_dark=material("MAT_内凹纵向暗槽","322923",.83)
+    profile=[(.009,.132),(.013,.142),(.027,.148),(.049,.150),(.251,.163),
+             (.273,.165),(.297,.165),(.321,.162),(.334,.144)]
+    sides=44
+    theta=[-pi/2+2*pi*i/sides for i in range(sides) if i]
+    front=-pi/2
+    theta=[front+d for d in [-.046,-.031,-.017,.017,.031,.046]]+theta
+    vertices,uv,faces,slots=[],[],[],[]
+    count=len(theta)
+    for height,radius in profile:
+        for angle in theta:
+            depth=.012 if .014<height<.274 and abs(angle-front)<.020 else 0
+            r=radius-depth
+            vertices.append((r*cos(angle),r*.95*sin(angle),height))
+            uv.append(((angle-front)/(2*pi),height/.334))
+    for row in range(len(profile)-1):
+        for i in range(count):
+            a=row*count
+            j=(i+1)%count
+            faces.append((a+i,a+j,a+j+count,a+i+count))
+            slots.append(int(i==2 and 1<=row<=4))
+    faces.extend([tuple(range(count-1,-1,-1)),tuple(range(len(vertices)-count,len(vertices)))])
+    slots.extend([0,0])
+    mesh(stool,"SM_内缩底缘和内凹纵槽圆筒",vertices,faces,uv,[shell,seam_dark],slots)
+
+    outline=smooth_closed_path([(-.202,.102),(-.207,.085),(-.200,.009),(-.183,-.068),
+        (-.130,-.130),(0,-.169),(.130,-.130),(.183,-.068),(.200,.009),
+        (.207,.085),(.202,.102),(.11,.101),(0,.095),(-.11,.101)],4)
+    points,uv,faces=[],[],[]
+    count=len(outline)
+    for level,scale,lip in [(.316,.76,.0),(.330,.93,.04),(.362,.998,.22),
+                (.403,1,.92),(.416,.985,1),(.420,.948,.76),(.409,.876,.24),(.403,.58,0)]:
+        for x,y in outline:
+            raised=.025*min(1,abs(x)/.207)**2*(.51+.49*max(-.5,y/.102))
+            points.append((x*scale,y*scale,level+raised*lip))
+            uv.append((x*scale/.423+.5,y*scale/.288+.59))
+    for row in range(7):
+        for i in range(count):
+            a=row*count
+            j=(i+1)%count
+            faces.append((a+i,a+j,a+j+count,a+i+count))
+    faces.extend([tuple(range(count-1,-1,-1)),tuple(range(7*count,8*count))])
+    mesh(stool,"SM_平后沿与两端上翻的半圆坐面",points,faces,uv,lining)
 
 
 def build_study_jacket():
@@ -2904,6 +3010,7 @@ build_coffee_display()
 build_secondary_rug()
 build_small_bedrooms()
 build_study_jacket()
+build_study_joinery()
 build_study_tabletop()
 build_bedroom_details()
 build_primary_bed_frame()
@@ -2945,7 +3052,7 @@ for name, xy in {
     "Secondary_Stitched_Rug":(9.8,-3.4),
     "Secondary_Animal_Ottoman":(4.1,-3.7), "Study_Tatami_Bedding":(6.1,-1), "Secondary_Daybed_Throw":(7.4,-1),
     "Study_Beaded_Lamp":(8.5,-.8), "Secondary_Daybed_Pillows":(6.9,-1.8),
-    "Study_Swivel_Stool":(8.6,-1.75), "Study_Desk_Display":(9.25,-2.55),
+    "Study_Swivel_Stool":(8.6,-1.75), "Study_Window_Desk":(12.2,-4.45), "Study_Desk_Display":(9.25,-2.55),
     "Study_Linen_Jacket":(9.7,-1.2), "Study_Window_Bouquet":(10.2,-2.5), "Study_Open_Book":(10.4,-1.62),
     "Bedroom_Jacket":(6.0,1.3), "Bedroom_Hanging_Bag":(6.8,1.3), "Secondary_Ukulele":(7.6,1.3),
     "Primary_Bay_Throw":(7.9,-2.3), "Primary_Bay_Pillows":(8.0,-3.0), "Primary_Display_Tray":(6.55,-2.8),
