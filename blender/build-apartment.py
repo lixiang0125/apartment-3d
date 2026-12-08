@@ -3,7 +3,7 @@ import bpy
 import json
 import subprocess
 import runpy
-from math import atan2, cos, hypot, pi, sin, sqrt
+from math import atan2, cos, exp, hypot, pi, sin, sqrt
 from pathlib import Path
 from mathutils import Quaternion, Vector
 
@@ -66,6 +66,8 @@ def make_material(name, recipe):
         image = nodes.new("ShaderNodeTexImage")
         image.image = bpy.data.images.load(str(MEDIA / recipe["image"]), check_existing=True)
         links.new(image.outputs["Color"], surface.inputs["Base Color"])
+        if recipe.get("emissionImage"):
+            links.new(image.outputs["Color"], surface.inputs["Emission Color"])
         if recipe.get("imageAlpha"):
             links.new(image.outputs["Alpha"], surface.inputs["Alpha"])
         if recipe.get("unlit"):
@@ -211,6 +213,26 @@ def plane_mesh(name, w, h, material):
     return surface_mesh(name, vertices, [(0, 1, 2, 3)], material, coords=[(0, 0), (1, 0), (1, 1), (0, 1)])
 
 
+def roman_shade_mesh(name, width, height, material):
+    columns, rows = 24, 100
+    seams = (.214, .405, .594, .785)
+    vertices, faces, uv = [], [], []
+    for row in range(rows + 1):
+        v = row / rows
+        pleat = sum(.006 * exp(-((v - seam) / .014)**2) for seam in seams)
+        rolled_hem = .009 * exp(-((v - .016) / .021)**2)
+        for column in range(columns + 1):
+            u = column / columns
+            bow = sin(u * pi) * (1 - v)
+            vertices.append(((u - .5) * width, -pleat - rolled_hem - .005 * bow,
+                             (v - .5) * height - .004 * bow))
+            uv.append((u, v))
+            if row and column:
+                i = len(vertices) - 1
+                faces.append((i - columns - 2, i - columns - 1, i, i - 1))
+    return surface_mesh(name, vertices, faces, material, smooth=True, coords=uv)
+
+
 def rectangle(w, d, r, center=(0, 0)):
     points = []
     for quadrant, (cx, cy) in enumerate([(w/2-r, d/2-r), (-w/2+r, d/2-r), (-w/2+r, -d/2+r), (w/2-r, -d/2+r)]):
@@ -292,6 +314,8 @@ def create_surface(collection, parent, name, shape, mat):
         data = mesh_cylinder(name, *args, mat)
     elif kind == "sphere":
         data = mesh_sphere(mat)
+    elif kind == "roman-shade":
+        data = roman_shade_mesh(name, *args, mat)
     elif kind == "faceted-front":
         w, h, d = args
         corners = [(-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2)]

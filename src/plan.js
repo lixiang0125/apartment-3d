@@ -136,7 +136,7 @@ export const viewpoints = {
     {id:'glass',label:'看窗玻璃和山景',alt:19,eye:[1.299,8.77],eyeHeight:1.432,look:[1.791,11.725],lookHeight:1.263,fov:78,roll:-.67,sourceFov:114.71},
   ],
   study:[
-    {id:'bed',label:'飘窗与榻榻米',alt:39,eye:[7.068,4.29],eyeHeight:1.634,look:[8.108,2.643],lookHeight:1.178,roll:3.88,sourceFov:98.65},
+    {id:'bed',label:'飘窗与榻榻米',alt:39,eye:[7.065,4.295],eyeHeight:1.543,look:[8.106,2.660],lookHeight:1.091,roll:.26,sourceFov:103.90},
     {id:'headboard',label:'从窗边看床头',reference:false,eye:[7.48,2.752],eyeHeight:1.52,look:[8.87,3.538],lookHeight:.70,fov:67},
     {id:'storage',label:'挂衣区与书桌',alt:38,eye:[7.15,3.67],eyeHeight:1.58,look:[6.716,2.32],lookHeight:1.175,roll:.57,sourceFov:108},
   ],
