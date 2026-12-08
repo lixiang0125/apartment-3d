@@ -309,7 +309,7 @@ export function createApartment(scene) {
           if(material.transparent) material.depthWrite=false;
           if(material.map) material.map.anisotropy=8;
           if(node.userData.pileSurface) {
-            for(const map of [material.normalMap,material.roughnessMap,material.sheenColorMap]) {
+            for(const map of [material.normalMap,material.roughnessMap,material.sheenColorMap,material.anisotropyMap]) {
               if(map) map.anisotropy=8;
             }
           }

@@ -438,21 +438,21 @@ RUG_EDGE=[
     (3.55,8.42),(3.55,7.79),(3.63,7.18),(3.77,6.64),(3.98,6.15),(4.26,5.79),
 ]
 RUG_BANDS=[
-    ("cbc2b1",[
+    ("cec6b8",[
         (4.15,5.59),(3.85,5.48),(3.28,5.41),(2.90,5.46),(2.56,5.62),
         (2.26,5.79),(1.94,5.81),(1.64,5.95),(1.41,6.24),(1.30,6.73),
         (1.24,7.18),(1.34,7.61),(1.55,7.94),(1.70,8.24),(1.61,8.61),
         (1.83,8.91),(2.18,9.10),(2.55,9.10),(2.93,8.93),(3.21,8.61),
         (3.30,8.15),(3.37,7.63),(3.52,7.13),(3.70,6.63),(3.97,6.03),
     ]),
-    ("b8ad9c",[
+    ("bab1a3",[
         (3.88,6.14),(3.54,5.95),(3.23,5.77),(2.94,5.71),(2.70,5.78),
         (2.50,5.98),(2.45,6.27),(2.42,6.55),(2.22,6.81),(1.99,7.05),
         (1.77,7.35),(1.77,7.61),(1.94,7.92),(2.11,8.18),(2.17,8.52),
         (2.38,8.77),(2.70,8.72),(2.97,8.50),(3.12,8.16),(3.14,7.74),
         (3.41,7.40),(3.60,7.04),(3.67,6.66),
     ]),
-    ("c0c1c5",[
+    ("c5c3c0",[
         (3.60,6.33),(3.36,6.05),(3.13,5.88),(2.94,5.89),(2.80,6.04),
         (2.70,6.33),(2.68,6.57),(2.51,6.90),(2.23,7.16),(2.01,7.43),
         (2.03,7.71),(2.23,8.00),(2.36,8.26),(2.43,8.49),(2.64,8.51),
@@ -573,35 +573,47 @@ def carpet_surfaces(mat, x, z, edge):
             return np.where(index<length,index,2*length-index-1)
         return (data.reshape(h,w,4)[fold(v,h),fold(u,w),0]-.5)*2
 
-    warp=brush*13+nap*6
-    loop=photo_pile("rug-yarn-from-photo.jpg",690*xx+59*zz+warp,920*zz-26*xx+warp)
-    cut=photo_pile("rug-cut-pile-from-photo.jpg",1020*xx-185*zz+warp,808*zz+87*xx+warp)
+    # The samples are squared to the carpet plane. Mix two orientations to break
+    # up repeated tufts while keeping the finer short pile visibly distinct.
+    warp=brush*21+nap*8
+    loop_file="rug-yarn-from-photo.jpg"
+    cut_file="rug-cut-pile-from-photo.jpg"
+    loop=photo_pile(loop_file,1120*xx+320*zz+warp,1120*zz-320*xx-warp)
+    cross_loop=photo_pile(loop_file,800*xx-756*zz-warp,800*zz+756*xx+warp)
+    loop_mix=.66+.22*brush
+    loop=loop_mix*loop+(1-loop_mix)*cross_loop
+    cut=photo_pile(cut_file,1530*xx-350*zz+warp,1440*zz+350*xx-warp)
     fiber=loop*loops+cut*(1-loops)
-    pigment*=np.clip(1+(fiber*(.19+.19*loops)+brush*(.046+.050*(1-loops)) + nap*.08
-                       -compression*.10)[...,None],.69,1.24)
+    pigment*=np.clip(1+(fiber*(.10+.32*loops)+brush*.040+nap*.066
+                       -compression*.13)[...,None],.68,1.22)
 
-    # Larger separated tufts are visible at room scale. Fine variation in nap still
-    # follows the photographic sample and is shaded by the live window and room lights.
-    relief=.0035*loops + fiber*(.00065+.0028*loops)+.0017*nap
+    # Loop crowns and low gaps respond differently to the window light. The
+    # tangent bias changes with the local lay of the yarn, including under feet.
+    lay=np.clip(.25+.18*brush+.10*nap+.10*(1-loops),.08,.47)
+    relief=fiber*(.00065+.0051*loops)+.0010*nap
     dv,du=np.gradient(relief,abs(z[1]-z[0]),x[1]-x[0])
+    lean=(.08+.12*loops)*(.42+.58*nap)*(1-.58*compression)
+    du+=lean*np.cos(lay*2*pi)
+    dv+=lean*np.sin(lay*2*pi)
     factor=.5/np.sqrt(1+du*du+dv*dv)
     normals=np.stack((.5-du*factor,.5-dv*factor,.5+factor),axis=-1)
-    roughness=np.clip(.67+.15*loops-.082*brush-.056*nap+.045*fiber-.065*compression,.55,.91)
-    sheen=np.clip(.53+.16*(1-loops)+.15*nap+.10*brush-.19*compression,.40,.82)
-    sheen_tint=sheen[::3,::3,None]*np.array([1.0,.96,.90],dtype=np.float32)
+    roughness=np.clip(.63+.20*loops-.047*brush-.064*nap-.085*fiber-.08*compression,.55,.92)
+    directionality=np.clip(.20+.19*(1-loops)+.13*brush+.10*nap+.14*compression,.12,.55)
+    sheen=np.clip(.43+.22*loops+.15*fiber+.20*nap-.33*compression,.24,.86)
+    sheen_tint=sheen[::3,::3,None]*np.array([1.0,.98,.94],dtype=np.float32)
 
     tree=mat.node_tree
     bsdf=tree.nodes.get("Principled BSDF")
-    bsdf.inputs["Sheen Weight"].default_value=.76
-    bsdf.inputs["Sheen Roughness"].default_value=.47
-    bsdf.inputs["Specular IOR Level"].default_value=.36
-    bsdf.inputs["Anisotropic"].default_value=.27
-    bsdf.inputs["Anisotropic Rotation"].default_value=.21
+    bsdf.inputs["Sheen Weight"].default_value=.88
+    bsdf.inputs["Sheen Roughness"].default_value=.58
+    bsdf.inputs["Specular IOR Level"].default_value=.31
     tree.links.new(packed_image_texture(tree,"地毯实拍长短绒与色带",np.clip(pigment,0,1),"Linear Rec.709"),bsdf.inputs["Base Color"])
     tree.links.new(packed_image_texture(tree,"地毯倒绒和高低绒粗糙度",roughness[::2,::2],"Non-Color"),bsdf.inputs["Roughness"])
     tree.links.new(packed_image_texture(tree,"地毯绒毛随角度变化的柔光色",sheen_tint,"Linear Rec.709"),bsdf.inputs["Sheen Tint"])
+    tree.links.new(packed_image_texture(tree,"地毯绒向强度",directionality[::4,::4],"Non-Color"),bsdf.inputs["Anisotropic"])
+    tree.links.new(packed_image_texture(tree,"地毯弯绒朝向",lay[::4,::4],"Non-Color"),bsdf.inputs["Anisotropic Rotation"])
     normal=tree.nodes.new("ShaderNodeNormalMap")
-    normal.inputs["Strength"].default_value=.96
+    normal.inputs["Strength"].default_value=1.0
     tree.links.new(packed_image_texture(tree,"地毯实拍绒毛法线",normals,"Non-Color"),normal.inputs["Color"])
     tree.links.new(normal.outputs["Normal"],bsdf.inputs["Normal"])
     return pile
