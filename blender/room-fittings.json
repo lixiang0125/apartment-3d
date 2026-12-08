@@ -1225,7 +1225,7 @@
   ]},
   {"name":"primary","layer":"moveable","children":[
     {"name":"主卧软包双人床与两侧圆角床头柜","position":[8.84,0,7.06],"rotation":[0,0.70711,0,0.70711],"children":[
-      {"name":"床下浅灰细绒地毯","position":[0.04,0.01,0.11],"shape":["box",2.237,0.012,2.468,0.006],"material":"primaryBedRug"},
+      {"name":"床下浅灰细绒地毯","position":[0.12,0.01,0.11],"shape":["box",2.56,0.012,2.468,0.006],"material":"primaryBedRug"},
       {"asset":"Primary_Bed_Frame"},
       {"name":"床尾内缩暖光","position":[0,0.152,0.954],"shape":["box",1.729,0.011,0.016,0.003],"material":"livingCoveLed"},
       {"name":"窗侧床沿内缩暖光","position":[-0.862,0.146,0.021],"shape":["box",0.016,0.012,1.854,0.003],"material":"livingCoveLed"},
@@ -1667,6 +1667,7 @@
     {"name":"主卧床头板暖色洗墙光","room":"primary","layer":"interior-fixed","position":[7.904,1.13,7.25],"areaLight":{"size":[0.043,2.36],"color":"#ffc28c","aim":[7.844,1.69,7.24],"watts":11,"intensity":2.4}},
     {"name":"主卧南窗坐榻线性暖光","room":"primary","layer":"interior-fixed","position":[9.66,0.448,8.733],"areaLight":{"size":[3.14,0.035],"color":"#ffd09c","aim":[9.67,0.03,8.48],"watts":7.3,"intensity":2.2}},
     {"name":"主卧床侧地面暖光","room":"primary","layer":"interior-fixed","position":[9.77,0.145,7.10],"areaLight":{"size":[0.039,1.77],"color":"#ffc993","aim":[9.92,0.01,7.1],"watts":4.9,"intensity":1.75}},
+    {"name":"主卧通道侧床底洗亮毯边","room":"primary","layer":"interior-fixed","position":[8.94,0.139,6.19],"areaLight":{"size":[1.61,0.039],"color":"#ffbd80","aim":[8.94,0.012,5.984],"watts":12.2,"intensity":7.4,"specular":0.18}},
     {"name":"主卧东窗实拍山景","room":"primary","roomPreview":"primary","position":[15.5,1.11,9.12],"rotation":[0,-0.70711,0,0.70711],"shape":["plane",12.77,8.2],"material":"primaryEastView","noShadow":true},
     {"name":"主卧南窗实拍山景","room":"primary","roomPreview":"primary","position":[8.7,0.67,15.5],"rotation":[0,1,0,0],"shape":["plane",13.65,8.2],"material":"primarySouthView","noShadow":true},
     {"name":"主卧三格送风口与两侧圆盖","room":"primary","position":[9.189,2.62,6.049],"children":[

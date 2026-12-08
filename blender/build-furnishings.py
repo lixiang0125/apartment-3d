@@ -743,27 +743,6 @@ def drape(parent, name, center_x, width, head, tail, level, drop, mat, edge=None
     return drape_shell(parent,name,vertices,faces,uv,mat,fringe,direction)
 
 
-def layer_knit_over_runner(parent, runner, mat):
-    vertices,uv=[],[]
-    samples=DRAPE_GRID
-    stride=samples+1
-    for row in range(stride):
-        v=row/samples
-        hanging=max(0,(v-.68)/.32)
-        for col in range(stride):
-            u=col/samples
-            # Follow the same folds as the runner wherever the two textiles overlap.
-            column=(.023+u*.846)*samples
-            index=row*stride+int(column)
-            point=runner.data.vertices[index].co.lerp(runner.data.vertices[index+1].co,column%1)
-            point.y-=.021*hanging
-            point.z+=.019-.004*hanging
-            vertices.append(tuple(point))
-            uv.append((u,v))
-    faces=[tuple(poly.vertices) for poly in runner.data.polygons]
-    drape_shell(parent,"床侧原片针织纹搭毯",vertices,faces,uv,mat,True,-1)
-
-
 def lathe(parent,name,rings,mat,ratio=1,fluting=0,turn=0,sides=64):
     points=[]
     uv=[]
@@ -2547,11 +2526,171 @@ def build_primary_window_garment():
         rounded_block(trousers,"裤腰金属夹",(side*.143,-.022,-.137),(.039,.032,.061),.005,bronze)
 
 
+def primary_knit_material():
+    knit=photo_surface("MAT_主卧奶油针织搭毯实拍织纹","primary-knit-from-bed.jpg",.89,repeat=(7.5,4.2))
+    tree=knit.node_tree
+    bsdf=tree.nodes.get("Principled BSDF")
+    bsdf.inputs["Sheen Weight"].default_value=.48
+    bsdf.inputs["Sheen Roughness"].default_value=.65
+    texture=tree.nodes.get("Image Texture")
+    normal_texture=tree.nodes.new("ShaderNodeTexImage")
+    normal_texture.image=bpy.data.images.load(str(MEDIA/"primary-knit-normal.jpg"),check_existing=True)
+    normal_texture.image.colorspace_settings.name="Non-Color"
+    normal=tree.nodes.new("ShaderNodeNormalMap")
+    normal.inputs["Strength"].default_value=.86
+    tree.links.new(texture.inputs["Vector"].links[0].from_socket,normal_texture.inputs["Vector"])
+    tree.links.new(normal_texture.outputs["Color"],normal.inputs["Color"])
+    tree.links.new(normal.outputs["Normal"],bsdf.inputs["Normal"])
+    return knit
+
+
+def primary_pillow(parent,name,center,size,mat,angle,phase):
+    width,depth,height=size
+    outline=smooth_closed_path([
+        (-.478,-.475),(-.14,-.452),(.20,-.454),(.494,-.487),(.465,-.202),
+        (.457,.146),(.485,.496),(.187,.415),(-.153,.404),(-.498,.508),
+        (-.459,.201),(-.460,-.207),
+    ],3)
+    count=len(outline)
+    vertices,uv,faces=[],[],[]
+    for scale,fill in ((.23,-.96),(.65,-.94),(.89,-.55),(.93,-.16),(1,0),
+                       (.93,.15),(.89,.48),(.65,.88),(.23,.92)):
+        for index,(u,v) in enumerate(outline):
+            crease=sin(index/count*14*pi+phase)*.026*scale
+            x=u*width*scale
+            z=v*height*scale
+            y=(fill+crease)*depth/2
+            vertices.append((x,y,z))
+            uv.append((.5+x/width,.5+z/height))
+    faces.append(tuple(range(count)))
+    for start in range(0,len(vertices)-count,count):
+        for i in range(count):
+            j=(i+1)%count
+            faces.append((start+i,start+i+count,start+j+count,start+j))
+    faces.append(tuple(reversed(range(len(vertices)-count,len(vertices)))))
+    obj=mesh(parent,"SM_"+name,vertices,faces,uv,mat)
+    obj.location=center
+    obj.rotation_euler=angle
+
+
+def primary_side_drape(parent,name,mat,rows,columns,knit=False):
+    vertices,uv,faces=[],[],[]
+    for row in range(rows+1):
+        t=row/rows
+        y_foot=-.838-.042*t
+        y_head=.209-.166*t
+        for col in range(columns+1):
+            u=col/columns
+            # The upper layer narrows toward the aisle. Both layers bend along the
+            # same bed-side ridges while their hems hang at different heights.
+            y=y_foot+u*(y_head-y_foot)
+            if knit:
+                y+=(1-u)*.008-u*(.128+.029*t)
+            across_width=(y-y_foot)/(y_head-y_foot)
+            fold=2*pi*(5.16*across_width+.117*sin(across_width*2*pi)+.13*t)
+            ridge=.56*cos(fold)+.26*sin(2*fold+.6)+.18*sin(3*fold+.36)
+            y+=.010*sin(fold-.82)*t*t
+            level=.638 if knit else .612
+            if t<=.70:
+                across=t/.70
+                x=-.961+1.881*across
+                z=level+ridge*(.015+.012*across)
+            elif t<=.83:
+                bend=(t-.70)/.13*pi/2
+                x=.92+(.193+(.044 if knit else 0)+.054*ridge)*sin(bend)
+                z=level-.134*(1-cos(bend))+.028*ridge
+            else:
+                fall=(t-.83)/.17
+                hem=(.108 if knit else .071)+.020*sin(fold+.43)-.014*u
+                x=1.113+(.044 if knit else 0)+.054*ridge+fall*(.063+.021*ridge)
+                z=(level-.134+.028*ridge)*(1-fall)+hem*fall
+            vertices.append((x,y,z))
+            uv.append((u,1-t))
+            if row and col:
+                i=len(vertices)-1
+                faces.append((i-columns-2,i-1,i,i-columns-1))
+    return mesh(parent,"SM_"+name,vertices,faces,uv,mat)
+
+
+def settle_primary_knit(knit,underlay,rows,columns):
+    colliders=bpy.data.collections.new("主卧搭毯试算碰撞面")
+    scene.collection.children.link(colliders)
+    colliders.objects.link(underlay)
+    underlay.modifiers.new("垂布接触面","COLLISION")
+    underlay.collision.thickness_outer=.003
+    bpy.ops.mesh.primitive_plane_add(size=4,location=(0,0,.019))
+    floor=bpy.context.object
+    colliders.objects.link(floor)
+    floor.modifiers.new("地毯接触面","COLLISION")
+    floor.collision.thickness_outer=.0025
+    anchor=knit.vertex_groups.new(name="针织毯床面与定型垂边")
+    for row in range(rows+1):
+        amount=float(np.clip((.986-row/rows)/.12,0,1))
+        if amount:
+            anchor.add(list(range(row*(columns+1),(row+1)*(columns+1))),amount,"REPLACE")
+    for col in (0,5,11,18,23,columns):
+        anchor.add([rows*(columns+1)+col],.27,"REPLACE")
+    cloth=knit.modifiers.new("针织毯末段自重垂坠","CLOTH")
+    cloth.settings.vertex_group_mass=anchor.name
+    cloth.settings.mass=.26
+    cloth.settings.tension_stiffness=26
+    cloth.settings.compression_stiffness=29
+    cloth.settings.shear_stiffness=21
+    cloth.settings.bending_stiffness=.34
+    cloth.settings.air_damping=5.1
+    cloth.settings.quality=6
+    cloth.collision_settings.collection=colliders
+    cloth.collision_settings.distance_min=.0048
+    cloth.collision_settings.use_self_collision=True
+    cloth.collision_settings.self_distance_min=.0033
+    cloth.point_cache.frame_end=21
+    for frame in range(1,22):
+        scene.frame_set(frame)
+    result=knit.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    settled=[v.co.copy() for v in result.data.vertices]
+    knit.modifiers.remove(cloth)
+    for v,point in zip(knit.data.vertices,settled):
+        v.co=point
+    knit.data.update()
+    knit["settledClothFrame"]=21
+    underlay.modifiers.remove(underlay.modifiers["垂布接触面"])
+    floor_mesh=floor.data
+    bpy.data.objects.remove(floor,do_unlink=True)
+    bpy.data.meshes.remove(floor_mesh)
+    bpy.data.collections.remove(colliders)
+    scene.frame_set(1)
+
+
+def build_primary_blankets(cover,runner_material,knitted_material):
+    underlay=primary_side_drape(cover,"可可棕铺巾横跨床面及长垂边",runner_material,25,23)
+    rows,columns=34,31
+    knit=primary_side_drape(cover,"奶油针织搭毯的六道长褶",knitted_material,rows,columns,knit=True)
+    settle_primary_knit(knit,underlay,rows,columns)
+    for cloth,thickness in ((underlay,.0046),(knit,.0062)):
+        hem=cloth.modifiers.new("织物收边厚度","SOLIDIFY")
+        hem.thickness=thickness
+    yarn=material("MAT_主卧针织毯奶油色棉纱流苏","cab59b",.9,True)
+    edge=[vertex.co.copy() for vertex in knit.data.vertices[-(columns+1):]]
+    for i in range(59):
+        t=(.15+i*.989)*columns/59
+        left=int(t)
+        start=edge[left].lerp(edge[left+1],t-left)
+        phase=i*1.97
+        length=.080+.051*(.5+.5*sin(phase))+.045*i/59
+        reach=.020+.042*(.5+.5*cos(phase))+.031*i/59
+        points=[(start.x,start.y,start.z),
+                (start.x+.013,start.y+.007*sin(phase),max(.028,start.z-.031)),
+                (start.x+reach*.60,start.y+.019*cos(phase),max(.026,start.z-length*.76)),
+                (start.x+reach,start.y+.023*sin(phase+.72),max(.023,start.z-length))]
+        strand=pipe(cover,"SM_散落床边的针织毯棉纱流苏",points,.0025,yarn,False)
+        strand.data.bevel_resolution=0
+
+
 def build_cover():
     cover=asset("Primary_Duvet")
-    duvet=photo_surface("MAT_主卧被面实拍织纹","primary-duvet-cloth.jpg",.9,True,repeat=(3,4))
+    duvet=photo_surface("MAT_主卧被面实拍织纹","primary-duvet-cloth.jpg",.9,True,repeat=(2.0,2.3))
     runner=photo_surface("MAT_主卧可可棕铺巾实拍织纹","primary-bed-runner.jpg",.91,True,repeat=(4,5))
-    knitted=photo_surface("MAT_主卧奶油针织搭毯实拍织纹","primary-knit-from-bed.jpg",.92,True,repeat=(6.7,10.1))
+    knitted=primary_knit_material()
     binding=material("MAT_主卧被套实际压线","c4b3a1",.91)
     embossed=photo_surface("MAT_主卧双靠枕实拍织纹","primary-pillow-embroidered.jpg",.87,True)
     lumbar=photo_surface("MAT_主卧条纹腰枕实拍织纹","primary-lumbar-stripes.jpg",.86,True)
@@ -2568,7 +2707,7 @@ def build_cover():
             side=max(0,(abs(x)-.932)/.073)
             foot=max(0,(-y-1.025)/.245)
             bend=max(side**1.7,foot**1.38)
-            z=.589-.25*bend
+            z=.589-.289*bend
             z+=.012*cos(u*61+v*3)*(.18+.8*bend)+.006*sin(v*46+u*9)
             vertices.append((x,y+.015*sin(u*38)*foot,z))
             uv.append((u,v))
@@ -2582,19 +2721,13 @@ def build_cover():
         pipe(cover,"SM_被套两侧压线",stitch,.0025,binding,False)
     ends=vertices[:cols+1]
     pipe(cover,"SM_被面折边",ends,.014,off_white,False)
-    for i,x in enumerate((-.40,.42)):
-        plush(cover,f"枕套_{i+1}",(x,.653,.765),(.735,.196,.361),off_white,.25,i*2,tilts=(.18,.02,0),piping=True)
-        plush(cover,f"纹样靠枕_{i+1}",(x,.463,.732),(.497,.134,.277),embossed,.26,i*4,
-              tilts=(.22,.025,0),piping=True,front_uv=True)
-    bolster=plush(cover,"条纹腰枕",(0,.281,.707),(.624,.13,.228),lumbar,.26,1.6,
-                  tilts=(.17,.0,0),piping=True,front_uv=True)
-    bolster.rotation_euler.z=-.05
-    blanket=asset("床侧搭毯组合")
-    blanket.parent=cover
-    blanket.location.y=-.318
-    blanket.rotation_euler.z=pi/2
-    base=drape(blanket,"深褐色床侧铺巾",0,1.43,.992,-1.11,.614,.552,runner,edge=-.952,fringe=False,wave_scale=.84)
-    layer_knit_over_runner(blanket,base,knitted)
+    for i,x in enumerate((-.397,.409)):
+        primary_pillow(cover,f"外翻枕套边的睡枕_{i+1}",(x,.697,.765),(.777,.172,.365),off_white,
+                       (.24,.018*(2*i-1),.022*(2*i-1)),i*3.1)
+        primary_pillow(cover,f"四角缝合的实拍纹样靠枕_{i+1}",(x,.474,.738),(.506,.142,.293),embossed,
+                       (.25,.035*(2*i-1),.055*(2*i-1)),i*3.8)
+    primary_pillow(cover,"浅色双线长腰枕",(0,.306,.699),(.619,.136,.224),lumbar,(.24,-.032,-.05),1.7)
+    build_primary_blankets(cover,runner,knitted)
 
 
 def build_entry_sculpture():
