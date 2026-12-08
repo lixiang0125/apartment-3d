@@ -5,6 +5,7 @@ from math import cos, pi, sin, copysign
 from pathlib import Path
 import sys
 from mathutils import Vector
+from mathutils.geometry import delaunay_2d_cdt
 
 ROOT = Path(__file__).resolve().parents[1]
 MEDIA = ROOT / "src" / "media"
@@ -619,41 +620,67 @@ def build_dining():
     edge=material("MAT_长凳柔和包边","a99a81",.83)
 
     body=asset("Dining_Table")
-    table_top(body,"实拍米灰石材圆角台面",1.607,.855,.756,top,top,thickness=.036)
+    rim=[(.8035*copysign(abs(cos(angle))**.31,cos(angle)),
+          .4275*copysign(abs(sin(angle))**.31,sin(angle)))
+         for angle in np.linspace(0,2*pi,64,endpoint=False)]
+    table_top(body,"实拍米灰石材圆角台面",1.607,.855,.756,top,top,thickness=.036,outline=rim)
     for x in (-.438,.438):
-        foot=rounded_block(body,"餐桌灰褐色板脚",(x,0,.366),(.091,.551,.73),.031,base)
-        foot.rotation_euler.y=.056 if x>0 else -.056
+        turn=copysign(1,x)
+        y_sections=(-.273,-.237,-.124,0,.124,.237,.273)
+        outline=[(side*.046-turn*.027*(1-(y/.273)**2),y)
+                 for side,sections in ((1,y_sections),(-1,reversed(y_sections))) for y in sections]
+        foot=upholstered_outline(body,"SM_餐桌内收弧面板脚",outline,
+                                 [(.007,.92),(.022,1),(.709,1),(.733,.94)],base)
+        foot.location.x=x
+        for vertex in foot.data.vertices:
+            vertex.co.x+=turn*(vertex.co.z-.36)*.047
 
     body=asset("Dining_Horseshoe_Chair")
     for x in (-.164,.164):
-        leg=lathe(body,"内侧独立布包圆脚",[(0,.039),(.02,.046),(.405,.049),(.457,.046)],fabric,1.02,sides=24)
-        leg.location.xy=(x,-.164)
-        back_foot=rounded_block(body,"外侧连接椅背的一体布包脚",(x*1.2,.191,.331),(.102,.097,.66),.038,fabric)
-        back_foot.rotation_euler.y=-x*.30
-    plush(body,"椅内有软包坐垫",(0,-.026,.45),(.47,.437,.126),fabric,.33,piping=True,segments=(15,24))
-    vertices=[]; uv=[]; faces=[]
-    arcs=37
-    slices=10
-    for i in range(arcs):
-        u=i/(arcs-1)
-        a=(2*u-1)*1.29
-        arc=abs(2*u-1)
-        top_z=.818+.04*arc-.048*arc**7
-        bottom_z=.579-.08*arc**1.5
-        thick=.057*(1-.43*arc**7)
-        for j in range(slices):
-            theta=2*pi*j/slices
-            vertices.append((sin(a)*(.25+thick*cos(theta)),
-                             cos(a)*(.239+thick*cos(theta)),
-                             (top_z+bottom_z)/2+(top_z-bottom_z)*sin(theta)/2))
-            uv.append((u,j/slices))
-        if i:
-            for j in range(slices):
-                k=(i-1)*slices
-                n=(j+1)%slices
-                faces.append((k+j,k+n,k+slices+n,k+slices+j))
-    faces.extend([tuple(reversed(range(slices))),tuple(range(len(vertices)-slices,len(vertices)))])
-    mesh(body,"SM_马蹄形布艺背板及下缘留空",vertices,faces,uv,fabric)
+        leg=rounded_block(body,"靠桌侧圆角扁布包前脚",(x,-.183,.22),(.067,.088,.438),.021,fabric)
+        leg.rotation_euler.y=x*.15
+    plush(body,"椅内有软包坐垫",(0,-.049,.449),(.478,.422,.105),fabric,.33,piping=True,segments=(14,24))
+    left_edge=[
+        (-.249,.803),(-.263,.762),(-.255,.708),(-.242,.646),(-.230,.573),(-.229,.482),
+        (-.228,.357),(-.229,.200),(-.225,.033),(-.215,.008),(-.185,.003),(-.158,.017),
+        (-.148,.047),(-.149,.210),(-.148,.350),(-.135,.436),(-.113,.482),(-.069,.513),
+    ]
+    outline=[(0,.815),(-.132,.822),(-.213,.824),*left_edge,(0,.521),
+             *((-x,z) for x,z in reversed(left_edge)),(.213,.824),(.132,.822)]
+    contour=smooth_closed_path(outline,2)
+    count=len(contour)
+    vertices,uv,faces=[],[],[]
+
+    def add_upholstery_vertex(x,z,depth,scale):
+        y=.225-.14*min(1,abs(x)/.265)**1.8
+        vertices.append((x*scale,y+depth,.417+(z-.417)*scale))
+        uv.append((.5+x/.54,z/.85))
+
+    for depth,scale in [(-.044,.967),(-.031,1),(.028,1),(.045,.967)]:
+        for x,z in contour:
+            add_upholstery_vertex(x,z,depth,scale)
+    # Support the bow of the upholstered back with vertices inside the silhouette.
+    interior=[(x,z) for x in (-.19,-.12,-.06,0,.06,.12,.19) for z in (.565,.64,.72,.78)]
+    interior.extend((x,z) for x in (-.190,.190) for z in (.05,.15,.25,.35,.445))
+    points,_,triangles,origins,_,_=delaunay_2d_cdt(
+        [Vector(p) for p in [*contour,*interior]],[(i,(i+1)%count) for i in range(count)],[],1,1e-7)
+    for start,depth in ((0,-.044),(3*count,.045)):
+        indices=[]
+        for (x,z),source in zip(points,origins):
+            if source and source[0]<count:
+                indices.append(start+source[0])
+            else:
+                indices.append(len(vertices))
+                add_upholstery_vertex(x,z,depth,.967)
+        for triangle in triangles:
+            ring=[indices[i] for i in triangle]
+            faces.append(tuple(reversed(ring)) if start else tuple(ring))
+    for ring in range(3):
+        start=ring*count
+        for index in range(count):
+            following=(index+1)%count
+            faces.append((start+index,start+count+index,start+count+following,start+following))
+    mesh(body,"SM_贯通椅背与一体后脚的马蹄形软包",vertices,faces,uv,fabric)
 
     body=asset("Dining_Banquette")
     for x in (-.462,.462):
@@ -668,25 +695,30 @@ def build_dining():
     plush(body,"长凳暖灰弧角靠背",(0,.15,.651),(1.258,.107,.386),bench_cloth,.31,
           tilts=(-.061,0,0),piping=True,segments=(14,28))
     pipe(body,"长凳坐面明线包边",[(.651*copysign(abs(cos(a))**.30,cos(a)),
-        -.032+.225*copysign(abs(sin(a))**.35,sin(a)),.438) for a in np.linspace(0,2*pi,52,endpoint=False)],.003,edge)
+        -.032+.225*copysign(abs(sin(a))**.35,sin(a)),.438) for a in np.linspace(0,2*pi,44,endpoint=False)],.0023,edge)
 
     body=asset("Dining_Pendant")
     canopy=material("MAT_圆形吸顶小盖","e1dbcd",.74)
-    flex=material("MAT_深棕吊灯线与接头","3c342b",.79)
-    opal=material("MAT_实拍奶白双层吊灯乳白罩","f1e4ce",.41)
+    flex=material("MAT_细吊线","8f8677",.71)
+    hook=material("MAT_吊灯深褐色双臂弯扣","4c4133",.48)
+    opal=material("MAT_实拍奶白双层吊灯乳白罩","f4e3c6",.41)
     glow=opal.node_tree.nodes.get("Principled BSDF")
-    glow.inputs["Emission Color"].default_value=(*rgb("ffdaa5"),1)
-    glow.inputs["Emission Strength"].default_value=.82
-    pipe(body,"SM_独立深色吊灯细线",[(0,0,.102),(0,0,.721)],.0031,flex,False)
-    lathe(body,"独立奶白吸顶圆盖",[(.717,.019),(.719,.029),(.731,.029),(.734,.026)],canopy,sides=20)
-    lathe(body,"吊灯深色小接头",[(.087,.012),(.087,.018),(.134,.018),(.138,.012)],flex,sides=18)
+    glow.inputs["Emission Color"].default_value=(*rgb("ffd5a0"),1)
+    glow.inputs["Emission Strength"].default_value=1.16
+    pipe(body,"SM_独立吊灯细线",[(0,0,.218),(0,0,.698)],.0017,flex,False)
+    lathe(body,"独立奶白吸顶圆盖",[(.697,.016),(.699,.023),(.711,.023),(.714,.019)],canopy,sides=16)
+    pipe(body,"SM_跨过玻璃罩颈的双臂金属弯扣",[
+        (-.034,0,.112),(-.034,0,.202),(-.023,0,.218),(0,0,.223),
+        (.023,0,.218),(.034,0,.202),(.034,0,.112)
+    ],.0048,hook,False)
+    lathe(body,"玻璃罩上部短圆颈",[(.066,.044),(.088,.043),(.137,.033),(.141,.03)],opal,sides=26)
     lathe(body,"双层吊灯外层卷边",[
-        (-.073,.13),(-.073,.167),(-.063,.183),(-.046,.185),(-.018,.181),
-        (.015,.171),(.037,.15),(.059,.117),(.079,.070),(.088,.026)
-    ],opal,sides=44)
+        (-.064,.113),(-.064,.143),(-.055,.157),(-.039,.160),(-.016,.157),
+        (.019,.147),(.041,.126),(.063,.096),(.079,.057),(.084,.035)
+    ],opal,sides=36)
     lathe(body,"双层吊灯底部内乳白罩",[
-        (-.101,.006),(-.101,.101),(-.096,.129),(-.086,.146),(-.072,.149),(-.062,.145),
-    ],opal,sides=40)
+        (-.089,.005),(-.089,.091),(-.085,.109),(-.074,.130),(-.063,.133),(-.055,.128),
+    ],opal,sides=32)
     build_dining_tabletop()
 
 
@@ -694,38 +726,42 @@ def build_dining_tabletop():
     decor=asset("Dining_Tabletop_Display")
     creamware=material("MAT_餐碟乳白暖釉","e9ddd0",.39)
     mustard=material("MAT_餐巾暖金色亚麻","ba9862",.91,True)
-    table_linen=material("MAT_餐桌中央浅暖色细织亚麻","b9a086",.87,True)
-    mat=rounded_block(decor,"桌面暖色亚麻餐垫",(-.029,-.02,.001),(.83,.493,.0025),.001,table_linen)
-    mat.rotation_euler.z=-.037
+    table_linen=material("MAT_餐桌中央浅暖色细织亚麻","c8a68a",.87,True)
+    for x,y,turn in [(.137,.226,-.019),(.016,-.213,.026)]:
+        mat=rounded_block(decor,"珊瑚米色细织独立餐垫",(x,y,.001),(.402,.356,.0025),0,table_linen)
+        mat.rotation_euler.z=turn
     silver=material("MAT_餐叉餐匙磨砂不锈钢","aca49a",.30)
     silver.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.77
     cup=material("MAT_陶土釉色杯","ad7967",.54)
     paper=material("MAT_桌面图册米色纸","d6c6ad",.90)
     green=[material("MAT_花束浅橄榄叶"+str(i),c,.88) for i,c in enumerate(("849064","96a06e","777f54"))]
     stem=material("MAT_花束绿褐茎","76805a",.91)
-    blossom=material("MAT_黄白小花蕊","cfca92",.86)
-    vase=material("MAT_餐桌灰绿磨砂花瓶","b6b7a2",.38)
+    blossom=material("MAT_黄白小花冠","ddd6a5",.86)
+    blossom.use_backface_culling=False
+    vase=material("MAT_餐桌灰绿磨砂花瓶","c0baa3",.38)
     glass=vase.node_tree.nodes.get("Principled BSDF")
     glass.inputs["Transmission Weight"].default_value=.22
     glass.inputs["Coat Weight"].default_value=.22
     v=lathe(decor,"实拍细颈灰绿花瓶",[(0,.036),(.012,.045),(.180,.061),(.234,.055),
             (.267,.042),(.278,.041),(.278,.035),(.258,.035)],vase,sides=26)
-    v.location.xy=(-.18,.084)
+    vase_x,vase_y=-.371,-.095
+    v.location.xy=(vase_x,vase_y)
     rng=np.random.default_rng(26)
     leaf_v=[]; leaf_uv=[]; leaf_f=[]; leaf_mat=[]
+    petal_v=[]; petal_uv=[]; petal_f=[]
     for i in range(12):
         angle=i*2.4
-        rad=rng.uniform(.045,.247)
-        z=rng.uniform(.427,.595)
-        root=(-.18+rng.uniform(-.025,.025),.084+rng.uniform(-.027,.027),.247)
-        end=(-.18+rad*cos(angle),.084+rad*.80*sin(angle),z)
+        rad=rng.uniform(.057,.248)
+        z=rng.uniform(.459,.633)
+        root=(vase_x+rng.uniform(-.025,.025),vase_y+rng.uniform(-.027,.027),.247)
+        end=(vase_x+rad*cos(angle),vase_y+rad*.80*sin(angle),z)
         middle=tuple((u+v)*.5 for u,v in zip(root,end))
         pipe(decor,"SM_花束弯曲细枝",[root,middle,end],.0014,stem,False)
         for branch in range(2,8):
             t=branch/7.5
             point=np.array(root)+(np.array(end)-root)*t
             for side in (-1,1):
-                length=rng.uniform(.028,.055)
+                length=rng.uniform(.036,.064)
                 axis=angle+rng.uniform(.58,1.56)*side
                 along=np.array((cos(axis),sin(axis),rng.uniform(-.45,.59)))*length
                 across=np.array((-sin(axis),cos(axis),0))*length*.23
@@ -737,16 +773,25 @@ def build_dining_tabletop():
                 leaf_f.extend([(first,first+1,first+2),(first,first+2,first+3),
                                (first+1,first+4,first+2),(first+2,first+4,first+3)])
                 leaf_mat.extend([i%3]*4)
-        for detail in range(3):
-            point=np.array(end)+rng.uniform(-.015,.015,3)
-            lathe(decor,"浅色小花蕊",[(.0,.003),(.006,.005),(.009,.002)],blossom,sides=5).location=point
+        for offset in (.69,.78,.87,.94,1):
+            crown=np.array(root)+(np.array(end)-root)*offset+rng.uniform(-.014,.014,3)
+            for petal in range(5):
+                rotate=petal*2*pi/5+angle
+                axis=np.array((cos(rotate),sin(rotate),.52))
+                edge=np.array((-sin(rotate),cos(rotate),0))*.0042
+                index=len(petal_v)
+                petal_v.extend((crown,crown+axis*.011+edge,crown+axis*.017,crown+axis*.011-edge))
+                petal_uv.extend(((.5,0),(0,.7),(.5,1),(1,.7)))
+                petal_f.append((index,index+1,index+2,index+3))
     mesh(decor,"SM_花束薄叶与主叶脉",leaf_v,leaf_f,leaf_uv,green,leaf_mat)
+    mesh(decor,"SM_花束浅黄小花冠",petal_v,petal_f,petal_uv,blossom)
 
-    for x,y,turn in [(-.086,-.198,-.14),(.245,.164,.24)]:
+    for x,y,turn in [(.164,.268,-.14),(.031,-.226,.24)]:
         setting=asset("实拍叠碟与折叠餐巾")
         setting.parent=decor
         setting.location.xy=(x,y)
         setting.rotation_euler.z=turn
+        setting.scale.xy=(1.09,1.09)
         lathe(setting,"外沿压花餐盘",[(0,.075),(.007,.094),(.016,.116),(.022,.12),
               (.023,.113),(.012,.083),(.012,.01)],creamware,fluting=.019,sides=46)
         lathe(setting,"内层浅碟",[(.012,.053),(.021,.075),(.032,.092),(.036,.091),
@@ -760,26 +805,44 @@ def build_dining_tabletop():
         for y in (.008,.013,.019,.024):
             pipe(setting,"SM_餐叉叉齿",[(.012,y,.045),(-.019,y,.043)],.0013,silver,False)
 
-    for x,y in [(.463,.14),(.399,.211)]:
+    for x,y,height in [(.385,-.318,.066),(.514,-.343,.11),(.413,-.236,.064)]:
         tea=lathe(decor,"内壁可见的陶土茶杯",[
-            (0,.028),(.005,.033),(.068,.033),(.069,.030),(.007,.026),(.007,.002)
-        ],cup,sides=24)
+            (0,.028),(.005,.033),(height-.001,.033),(height,.030),(.007,.026),(.007,.002)
+        ],cup,sides=20)
         tea.location.xy=(x,y)
+    clear=material("MAT_餐桌透明细脚杯","edeae1",.12)
+    glass_bsdf=clear.node_tree.nodes.get("Principled BSDF")
+    glass_bsdf.inputs["Transmission Weight"].default_value=.88
+    glass_bsdf.inputs["Coat Weight"].default_value=.32
+    for x,y in ((-.101,.131),(.193,-.154)):
+        goblet=lathe(decor,"透明玻璃细脚杯",[
+            (0,.005),(.002,.028),(.005,.028),(.011,.004),(.061,.0035),
+            (.071,.019),(.105,.033),(.136,.031),(.136,.029),(.102,.029),
+            (.075,.016),(.074,.003),
+        ],clear,sides=12)
+        goblet.location.xy=(x,y)
     card=asset("餐桌实拍立牌")
     card.parent=decor
-    card.location.xy=(.544,-.128)
-    card.rotation_euler.z=-.18
-    rounded_block(card,"哑光黑色立牌底座",(0,0,.014),(.156,.058,.028),.004,shade_inside)
+    card.location.xy=(.589,.212)
+    card.rotation_euler.z=-.26
+    rounded_block(card,"哑光黑色立牌底座",(0,0,.014),(.191,.058,.028),.004,shade_inside)
     art=photo_surface("MAT_餐厅实拍台卡","dining-table-card.jpg",.89)
-    mesh(card,"SM_倾斜纸质台卡",[(-.071,-.02,.023),(.071,-.02,.023),
-         (.064,.009,.15),(-.064,.009,.15)],[(3,2,1,0)],[(1,0),(0,0),(0,1),(1,1)],art)
-    for i,(height,angle) in enumerate(((.015,-.14),(.044,.13))):
-        volume=rounded_block(decor,"靠客厅的浅木色图册",(-.551,.066,height),(.237,.217,.028),.005,wood_rim)
+    art.use_backface_culling=False
+    mesh(card,"SM_倾斜纸质台卡",[(-.090,-.02,.023),(.090,-.02,.023),
+         (.084,-.049,.174),(-.084,-.049,.174)],[(3,2,1,0)],[(0,0),(1,0),(1,1),(0,1)],art)
+    for height,angle in ((.015,-.14),(.044,.13)):
+        volume=rounded_block(decor,"靠客厅的浅木色图册",(-.444,.257,height),(.237,.215,.028),.005,wood_rim)
         volume.rotation_euler.z=angle
-        pages=rounded_block(decor,"桌面图册纸页",(-.55,.066,height),(.229,.208,.017),.004,paper)
+        pages=rounded_block(decor,"桌面图册纸页",(-.44,.257,height),(.229,.206,.017),.004,paper)
         pages.rotation_euler.z=angle
-    pipe(decor,"SM_台面弯曲金属摆件",[(-.63,.083,.06),(-.55,.09,.153),(-.522,.103,.242),
-                                        (-.503,.105,.18),(-.475,.137,.103),(-.442,.15,.06)],.006,bronze,False)
+    bird=asset("餐桌长颈鸟")
+    bird.parent=decor
+    bird.location=(-.028,.128,-.031)
+    pipe(bird,"SM_桌面金属长颈鸟摆件",[(-.51,-.083,.035),(-.485,-.08,.104),(-.47,-.07,.163),
+                                     (-.481,-.066,.203),(-.503,-.062,.211),(-.531,-.064,.202)],.005,bronze,False)
+    pipe(bird,"SM_长颈鸟腹部与长尾",[(-.469,-.068,.155),(-.432,-.051,.12),
+                                   (-.406,-.029,.106),(-.378,.005,.103)],.0065,bronze,False)
+    pipe(bird,"SM_长颈鸟第二条斜支脚",[(-.463,-.064,.146),(-.449,-.066,.083),(-.424,-.080,.034)],.0038,bronze,False)
 
 
 def coffee_table_flowers(parent):

@@ -68,6 +68,10 @@
     "color": "#a89e90",
     "roughness": 0.58
   },
+  "diningEastPanel": {
+    "color": "#d4cbbd",
+    "roughness": 0.76
+  },
   "entryJoinery": {
     "color": "#a99d8d",
     "image": "entry-joinery-from-video.jpg",
@@ -201,6 +205,11 @@
   "track": {
     "color": "#313132",
     "roughness": 0.82
+  },
+  "ventDivider": {
+    "color": "#918b81",
+    "roughness": 0.58,
+    "metalness": 0.15
   },
   "sinkSteel": {
     "color": "#4f4d47",
@@ -591,41 +600,34 @@
     ]}
   ]},
   {"name":"dining","layer":"moveable","children":[
-    {"position":[2.64,0,3.46],"rotation":[0,0.70711,0,0.70711],"children":[
+    {"position":[2.78,0,3.7],"rotation":[0,0.70711,0,0.70711],"children":[
       {"asset":"Dining_Table"},
       {"name":"实拍餐盘、桌牌、页册与插花","position":[0,0.773,0],"asset":"Dining_Tabletop_Display"}
     ]},
-    {"position":[1.997,0,3.12],"rotation":[0,0.70711,0,0.70711],"asset":"Dining_Horseshoe_Chair"},
-    {"position":[1.997,0,3.87],"rotation":[0,0.70711,0,0.70711],"asset":"Dining_Horseshoe_Chair"},
-    {"position":[3.425,0,3.58],"rotation":[0,-0.70711,0,0.70711],"asset":"Dining_Banquette","name":"东墙弧背三脚组长凳"},
+    {"position":[2.255,0,3.40],"rotation":[0,0.690,0,0.724],"asset":"Dining_Horseshoe_Chair"},
+    {"position":[2.298,0,4.06],"rotation":[0,0.70711,0,0.70711],"asset":"Dining_Horseshoe_Chair"},
+    {"position":[3.425,0,3.62],"rotation":[0,-0.70711,0,0.70711],"asset":"Dining_Banquette","name":"东墙弧背三脚组长凳"},
     {"position":[3.69,0,3.54],"rotation":[0,-0.70711,0,0.70711],"name":"橙暖色实拍挂画","children":[
       {"name":"浅木挂画框","position":[0,1.628,0],"shape":["box",1.079,0.767,0.032,0.006],"material":"oak"},
       {"name":"浅米色卡纸","position":[0,1.628,0.021],"shape":["box",1.023,0.711,0.014,0.006],"material":"ivory"},
       {"name":"原视频画心","position":[0,1.628,0.03],"shape":["plane",0.969,0.657],"material":"dining-art-from-video.jpg","noShadow":true}
     ]},
     {"name":"餐厅沿过道墙饰面的竖缝与开关","layer":"fixed","children":[
-      {"position":[3.686,1.225,3.487],"shape":["box",0.025,2.414,1.592,0.003],"material":"foyerJoinery"},
-      {"position":[3.67,1.227,3.087],"shape":["box",0.003,2.414,0.006,0],"material":"hardware"},
-      {"position":[3.67,1.227,3.909],"shape":["box",0.003,2.414,0.006,0],"material":"hardware"},
+      {"position":[3.686,1.273,3.487],"shape":["box",0.025,2.510,1.592,0.003],"material":"diningEastPanel"},
+      {"position":[3.67,1.275,3.087],"shape":["box",0.003,2.510,0.004,0],"material":"hardware"},
+      {"position":[3.67,1.275,3.909],"shape":["box",0.003,2.510,0.004,0],"material":"hardware"},
       {"position":[3.672,0.038,3.487],"shape":["box",0.002,0.057,1.59,0],"material":"hardware"},
       {"position":[4.101,1.205,4.396],"shape":["box",0.091,0.051,0.005,0.002],"material":"hardware"},
       {"position":[4.101,0.268,4.396],"shape":["box",0.075,0.044,0.005,0.002],"material":"hardware"}
     ]},
-    {"position":[2.64,0,3.46],"rotation":[0,0.70711,0,0.70711],"name":"两盏独立吊线奶白双层餐吊灯","layer":"interior","children":[
-      {"position":[-0.31,2.005,0],"asset":"Dining_Pendant"},
-      {"position":[0.17,2.005,0],"asset":"Dining_Pendant"},
-      {"position":[-0.31,1.891,0],"light":{"color":"#ffe1aa","power":0.87,"range":1.94}},
-      {"position":[0.17,1.891,0],"light":{"color":"#ffe1aa","power":0.87,"range":1.94}}
+    {"position":[2.6,0,3.46],"rotation":[0,0.70711,0,0.70711],"name":"两盏独立吊线奶白双层餐吊灯","layer":"interior","children":[
+      {"position":[-0.38,2.027,0],"asset":"Dining_Pendant"},
+      {"position":[0.18,2.027,0],"asset":"Dining_Pendant"},
+      {"position":[-0.38,1.907,0],"light":{"color":"#ffe1aa","power":0.87,"range":1.94}},
+      {"position":[0.18,1.907,0],"light":{"color":"#ffe1aa","power":0.87,"range":1.94}}
     ]},
-    {"name":"餐厅嵌入式窄条回风口","layer":"interior","position":[3.506,2.581,3.85],"children":[
-      {"position":[0.07,0.083,0],"shape":["box",0.423,0.165,2.44,0.011],"material":"livingCoveLip"},
-      {"position":[0,-0.005,0],"shape":["box",0.182,0.012,2.36,0.007],"material":"hardware"},
-      {"position":[-0.043,-0.014,0],"shape":["box",0.006,0.004,2.329,0.001],"material":"trim"},
-      {"position":[0,-0.014,0],"shape":["box",0.006,0.004,2.329,0.001],"material":"trim"},
-      {"position":[0.043,-0.014,0],"shape":["box",0.006,0.004,2.329,0.001],"material":"trim"}
-    ]},
-    {"name":"客厅侧透入餐厅的柔和日光","layer":"interior","position":[1.98,1.93,5.71],"areaLight":{
-      "size":[2.41,1.26],"color":"#d5e8f3","aim":[2.48,0.73,3.11],"watts":95,"intensity":0.87,"webShadow":[5.2,51,5.3]
+    {"name":"客厅侧透入餐厅的柔和日光","layer":"interior","position":[2.14,2.04,5.71],"areaLight":{
+      "size":[2.71,1.38],"color":"#d0e9fa","aim":[2.62,0.64,3.23],"watts":118,"intensity":1.23,"webShadow":[7.1,52,5.3]
     }}
   ]},
   {"name":"entry","layer":"moveable","children":[
@@ -1703,11 +1705,12 @@
     {"name":"贯通客餐厅的圆角跌级吊顶","position":[0,2.553,0],"ceilingOpening":[3.58,4.386,4.935,5.505],"shape":["soffit-ring",[[0.099,2.736],[3.67,2.736],[3.67,4.3],[4.9,4.3],[4.9,8.893],[0.099,8.893]],[[0.588,2.867],[3.365,2.867],[3.365,4.552],[3.395,4.552],[3.395,8.768],[0.588,8.768]],0.328,0.162],"material":"livingCoveLip"},
     {"name":"客厅暖琥珀色灯槽渐变","room":"living","hideForShot":"wall","position":[0,2.738,0],"shape":["cove-wash",[[0.557,2.835],[3.397,2.835],[3.397,8.799],[0.557,8.799]],[[1.03,3.24],[2.95,3.24],[2.95,8.326],[1.03,8.326]],0.32],"material":"Cove wash living","noShadow":true},
     {"name":"电视墙实拍机位的中性暖白灯槽渐变","room":"living","onlyForShot":"wall","position":[0,2.738,0],"shape":["cove-wash",[[0.557,2.835],[3.397,2.835],[3.397,8.799],[0.557,8.799]],[[1.03,3.24],[2.95,3.24],[2.95,8.326],[1.03,8.326]],0.32],"material":"Cove wash media wall","noShadow":true},
-    {"name":"起居区吊顶内侧三道线性风槽","room":"living","position":[3.365,2.616,6.665],"children":[
-      {"name":"连续暖黑色风槽暗腔","position":[-0.006,0,0],"shape":["box",0.022,0.116,3.89,0.003],"material":"hardware"},
-      {"name":"第一道内缩烤漆格栅","position":[-0.021,0.033,0],"shape":["box",0.009,0.005,3.86,0.001],"material":"track"},
-      {"name":"第二道内缩烤漆格栅","position":[-0.021,0,0],"shape":["box",0.009,0.005,3.86,0.001],"material":"track"},
-      {"name":"第三道内缩烤漆格栅","position":[-0.021,-0.033,0],"shape":["box",0.009,0.005,3.86,0.001],"material":"track"}
+    {"name":"贯通客餐厅吊顶的三道线性风槽","room":"living","position":[3.365,2.616,5.9275],"children":[
+      {"name":"连续暖黑色风槽暗腔","position":[-0.006,0,0],"shape":["box",0.022,0.116,5.365,0.003],"material":"hardware"},
+      {"name":"三道风槽的上分隔条","position":[-0.021,0.019,0],"shape":["box",0.009,0.0035,5.335,0.001],"material":"ventDivider"},
+      {"name":"三道风槽的下分隔条","position":[-0.021,-0.019,0],"shape":["box",0.009,0.0035,5.335,0.001],"material":"ventDivider"},
+      {"name":"餐厅侧圆形检修盖暗边","position":[-0.010,0,-2.797],"rotation":[0,0,0.70711,0.70711],"shape":["cylinder",0.038,0.038,0.004],"material":"track"},
+      {"name":"与吊顶齐色的检修盖面","position":[-0.013,0,-2.797],"rotation":[0,0,0.70711,0.70711],"shape":["cylinder",0.034,0.034,0.004],"material":"livingCoveLip"}
     ]},
     {"name":"电视墙灯槽上反射面光源","room":"living","position":[0.578,2.663,5.814],"areaLight":{"size":[0.15,5.02],"color":"#ffe6ce","aim":[0.92,2.744,5.814],"watts":41,"intensity":3.1}},
     {"name":"竖壁灯暖色洗石纹","room":"living","layer":"interior-fixed","position":[0.279,1.484,5.075],"areaLight":{"size":[0.069,0.554],"color":"#ffe8bd","aim":[0.168,1.503,5.061],"watts":4.1,"intensity":1.85}},
@@ -1766,15 +1769,26 @@
       {"name":"轨道微型灯珠","position":[2.365,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
       {"name":"轨道微型灯珠","position":[2.4,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"}
     ]},
-    {"name":"沙发墙侧吊顶内嵌磁吸轨","room":"living","position":[2.86,2.736,6.615],"rotation":[0,0.70711,0,0.70711],"children":[
-      {"name":"平顶细黑灯轨","position":[0,0,0],"shape":["box",3.07,0.014,0.016,0.001],"material":"track"},
-      {"name":"短组暖白灯珠","position":[0.58,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
-      {"name":"短组暖白灯珠","position":[0.544,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
-      {"name":"短组暖白灯珠","position":[0.508,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
-      {"name":"短组暖白灯珠","position":[0.472,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
-      {"name":"短组暖白灯珠","position":[0.436,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
-      {"name":"短组暖白灯珠","position":[0.4,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
-      {"name":"短组暖白灯珠","position":[0.364,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"}
+    {"name":"从餐厅延伸至沙发侧的吊顶磁吸轨","room":"living","position":[2.99,2.736,5.69],"rotation":[0,0.70711,0,0.70711],"children":[
+      {"name":"平顶细黑灯轨","position":[0,0,0],"shape":["box",4.92,0.014,0.016,0.001],"material":"track"},
+      {"name":"餐厅侧灯珠","position":[2.23,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"餐厅侧灯珠","position":[2.194,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"餐厅侧灯珠","position":[2.158,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"餐厅侧灯珠","position":[2.122,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"餐厅侧灯珠","position":[2.086,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"餐厅侧灯珠","position":[2.050,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"客餐厅交界灯珠","position":[1.08,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"客餐厅交界灯珠","position":[1.044,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"客餐厅交界灯珠","position":[1.008,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"客餐厅交界灯珠","position":[0.972,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"客餐厅交界灯珠","position":[0.936,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"短组暖白灯珠","position":[-0.345,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"短组暖白灯珠","position":[-0.381,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"短组暖白灯珠","position":[-0.417,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"短组暖白灯珠","position":[-0.453,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"短组暖白灯珠","position":[-0.489,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"短组暖白灯珠","position":[-0.525,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"},
+      {"name":"短组暖白灯珠","position":[-0.561,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"}
     ]},
     {"name":"双三孔嵌入式射灯面板","position":[2.077,2.728,7.07],"rotation":[0,0.70711,0,0.70711],"children":[
       {"name":"拉丝银色低凸面框","position":[0,0,0],"shape":["box",0.387,0.029,0.112,0.004],"material":"metal"},

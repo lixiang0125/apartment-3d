@@ -25,6 +25,7 @@ import alt19 from './media/alt-19.jpg';
 import alt22 from './media/alt-22.jpg';
 import alt25 from './media/alt-25.jpg';
 import alt26 from './media/alt-26.jpg';
+import diningChairs from './media/frame-24-5.jpg';
 import diningNear from './media/frame-25.jpg';
 import alt29 from './media/alt-29.jpg';
 import alt30 from './media/alt-30.jpg';
@@ -59,10 +60,10 @@ const alternative={
 const roomAlternative={entry:7,kitchen:10,dining:25,balcony:19,study:37,bed:43,bath:34,suite:64};
 
 const references = {
-  10:entryFrame,11:nicheFrame,14:diningFrame,17:kitchenFrame,25:diningNear,30:livingFrame,41:balconyFrame,47:hallFrame,49:bathFrame,
+  10:entryFrame,11:nicheFrame,14:diningFrame,17:kitchenFrame,24.5:diningChairs,25:diningNear,30:livingFrame,41:balconyFrame,47:hallFrame,49:bathFrame,
   53:studyFrame,57:bedFrame,65:suiteDoorFrame,66:suiteFrame,68:suiteMirrorFrame,82:primaryFrame,
 };
-const videoLabels = {11:'玄关柜开放格',17:'厨房正面与闭合百叶',25:'餐厅桌面与吊灯',47:'从餐厅看卧室过道',57:'次卧百叶升起时的卧榻',65:'主卫门口',68:'主卫镜柜收纳'};
+const videoLabels = {11:'玄关柜开放格',17:'厨房正面与闭合百叶',24.5:'两把餐椅和长凳',25:'餐厅桌面与吊灯',47:'从餐厅看卧室过道',57:'次卧百叶升起时的卧榻',65:'主卫门口',68:'主卫镜柜收纳'};
 const $ = selector=>document.querySelector(selector);
 const $$ = selector=>[...document.querySelectorAll(selector)];
 const icon = name=>'<i class="ph ph-'+name+'" aria-hidden="true"></i>';
@@ -370,7 +371,7 @@ function showSource(tab,frame) {
   if(tab==='plan') return;
   const host=tab==='video'?frames:supplement;
   if(!host.childElementCount&&tab==='video') {
-    for(const [key,image] of Object.entries(references)) {
+    for(const [key,image] of Object.entries(references).sort(([a],[b])=>Number(a)-Number(b))) {
       const frame=Number(key);
       const label=videoLabels[frame]??rooms.find(room=>room.frame===frame)?.name??'原视频';
       sourceFigure(host,key,image,label,timestamp(frame));

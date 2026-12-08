@@ -246,13 +246,16 @@ export function createApartment(scene) {
       mesh.visible=shower||!reflector.visible;
     }
     for(const mesh of roomPreviews) mesh.visible=interior&&mesh.userData.roomPreview===room;
+    const looksIntoLiving=(room==='kitchen'&&shot==='peninsula')||
+      (room==='dining'&&(shot==='place-settings'||shot==='chair-detail'));
     for(const alternate of shotAlternates) {
       const {hideForShot,onlyForShot,shotRoom}=alternate.userData;
-      alternate.visible=onlyForShot?room===shotRoom&&shot===onlyForShot:room!==shotRoom||shot!==hideForShot;
+      const neutralCove=shotRoom==='living'&&looksIntoLiving;
+      const visibleShot=neutralCove?'wall':room===shotRoom?shot:undefined;
+      alternate.visible=onlyForShot?visibleShot===onlyForShot:visibleShot!==hideForShot;
     }
-    const looksIntoLiving=room==='kitchen'&&shot==='peninsula';
     for(const light of roomLights) {
-      light.visible=interior&&(light.userData.room===room||(looksIntoLiving&&light.userData.lightsPeninsula));
+      light.visible=interior&&(light.userData.room===room||(looksIntoLiving&&light.userData.livingDaylight));
     }
   }
 
@@ -296,7 +299,7 @@ export function createApartment(scene) {
       // The Blender mount's local -Z is local -Y after glTF axis conversion.
       light.rotation.x=-Math.PI/2;
       light.userData.room=lightingRoom;
-      light.userData.lightsPeninsula=lightingRoom==='living'&&Boolean(windowShadow);
+      light.userData.livingDaylight=lightingRoom==='living'&&Boolean(windowShadow);
       light.visible=false;
       mount.add(light);
       roomLights.push(light);
@@ -305,7 +308,7 @@ export function createApartment(scene) {
         const key=new T.SpotLight(areaColor,intensity,distance,T.MathUtils.degToRad(angle),.48,2);
         key.name=mount.name+' shadow';
         key.userData.room=lightingRoom;
-        key.userData.lightsPeninsula=light.userData.lightsPeninsula;
+        key.userData.livingDaylight=light.userData.livingDaylight;
         key.target.position.y=-1;
         key.visible=false;
         key.castShadow=true;
