@@ -96,6 +96,11 @@ h1 { font-size: clamp(34px,4vw,57px); font-weight: 650; line-height: 1.08; lette
 .measure-legend span:last-child { margin-left: 5px; background: #c7d2ae; }
 .measure-readout { bottom: 90px; background: #eaf0d8; color: #24311f; font-weight: 650; }
 .labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.plan-note {
+  position: absolute; top: 72px; left: 17px; max-width: min(430px,calc(100% - 92px)); padding: 8px 10px;
+  border: 1px solid var(--stage-line); border-radius: 6px; color: var(--stage-ink); background: var(--stage);
+  font-size: 11px; line-height: 1.55; pointer-events: none;
+}
 .room-label {
   position: absolute; border: 1px solid #f3f2e6; border-radius: 5px; color: #242d20; background: #fbfaed;
   padding: 3px 7px; font-size: 11px; font-weight: 650; white-space: nowrap;

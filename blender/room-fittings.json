@@ -939,7 +939,7 @@
       {"position":[0.475,2.161,0.129],"shape":["cylinder",0.01,0.01,0.219],"material":"hardware"},
       {"position":[0.475,2.110,0.129],"shape":["cylinder",0.022,0.022,0.024],"material":"hardware"},
       {"position":[0.475,2.262,0.129],"shape":["cylinder",0.028,0.028,0.013],"material":"hardware"},
-      {"name":"入口端挂杆的双色流苏披毯","position":[-0.569,2.117,0.135],"asset":"Study_Wardrobe_Hanging_Throw"},
+      {"name":"入口端挂杆的双色流苏披毯","position":[-0.569,2.117,0.135],"asset":"Study_Wardrobe_Hanging_Throw","hideForShot":"storage"},
       {"name":"披毯上方层板的暖米收纳盒","position":[-0.538,2.379,0.022],"children":[
         {"shape":["box",0.359,0.079,0.274,0.006],"material":"studyDeskBacking"},
         {"position":[0,0.039,0],"shape":["box",0.365,0.019,0.280,0.004],"material":"studyPaleSlab"},

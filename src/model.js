@@ -49,6 +49,8 @@ const P = {
   entryDoor:standard('#574337',{roughness:.63}), foyerJoinery:standard('#a89e90',{roughness:.58}),
   primaryEntry:standard('#aea18f',{roughness:.73}),
   ceiling:standard('#e6e3dc',{side:T.DoubleSide,emissive:'#d9d5ca',emissiveIntensity:.29}),
+  planDoor:new T.MeshBasicMaterial({color:'#5d554a',depthTest:false}),
+  planDoorArc:new T.LineBasicMaterial({color:'#4a443b',depthTest:false,transparent:true,opacity:.9}),
 };
 
 function slabGeometry(points, thickness=0) {
@@ -158,6 +160,31 @@ function makeWall(parent,part) {
   }
   return {segments,opening,panes,span,stiles,header,kind,sill,top,livingSlider,
     entryDoor:kind==='door'&&z1===0,doorId:part.doorId,finish:part.finish};
+}
+
+function addPlanDoor(parent,part) {
+  const {x1,z1,x2,z2,hinge,angle}=part;
+  const length=Math.hypot(x2-x1,z2-z1);
+  const host=group(parent,(x1+x2)/2,(z1+z2)/2,-Math.atan2(z2-z1,x2-x1));
+  host.position.y=.379;
+  const hingeX=hinge*(length/2-.034);
+  const leafLength=length-.07;
+  const leaf=group(host,hingeX,0,angle);
+  const leafMesh=box(leaf,-hinge*leafLength/2,0,0,leafLength,.008,.032,P.planDoor);
+  leafMesh.renderOrder=20;
+  const points=[];
+  const steps=Math.max(8,Math.ceil(Math.abs(angle)/Math.PI*48));
+  for(let step=0;step<=steps;step++) {
+    const current=angle*step/steps;
+    points.push(new T.Vector3(
+      hingeX-hinge*leafLength*Math.cos(current),
+      .004,
+      hinge*leafLength*Math.sin(current),
+    ));
+  }
+  const arc=new T.Line(new T.BufferGeometry().setFromPoints(points),P.planDoorArc);
+  arc.renderOrder=20;
+  host.add(arc);
 }
 
 
@@ -276,6 +303,9 @@ export function createApartment(scene) {
   const bays=structuralBays.map(([x1,z1,x2,z2,top])=>
     box(shell,(x1+x2)/2,top/2,(z1+z2)/2,x2-x1,top,z2-z1,P.trim));
   const wallModels=walls.map(wall=>makeWall(shell,wall));
+  const planDoors=group(shell);
+  for(const wall of walls.filter(part=>part.kind==='door')) addPlanDoor(planDoors,wall);
+  planDoors.visible=false;
   const entryOpening=wallModels.find(wall=>wall.entryDoor)?.opening;
   const balconyOpenings=wallModels.filter(wall=>wall.finish==='balcony-front');
   const roomWindows=wallModels.filter(wall=>wall.finish==='secondary-window'||wall.finish==='study-window');
@@ -453,6 +483,7 @@ export function createApartment(scene) {
     const cut=interior?height:mode==='plan'?.36:1.11;
     ceiling.visible=interior;
     ceiling.castShadow=windowShadows;
+    planDoors.visible=mode==='plan';
     syncFittings();
     bays.forEach(bay=>bay.material=showStructure?P.bay:P.trim);
     selections.forEach(mesh=>mesh.visible=!interior&&mesh.userData.room===room);

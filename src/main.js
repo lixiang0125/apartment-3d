@@ -195,6 +195,7 @@ function updateUI() {
   updateRoomShots(room);
   $('#scene-title').textContent=room?.name??'全屋';
   $('#scene-type').textContent=state.mode==='interior'?'3D 样板间':state.mode==='plan'?'俯视布局':'轴测模型';
+  $('#plan-note').hidden=state.mode!=='plan'||state.measure;
   $('#reference-frame').hidden=!source;
   $('#mini-plan').hidden=state.mode==='interior'&&Boolean(source);
   if(source) {
@@ -283,7 +284,7 @@ try {
 }
 update();
 $('#overview').addEventListener('click',()=>{
-  state.mode='orbit';
+  state.mode=state.mode==='plan'?'plan':'orbit';
   state.compare=false;
   chooseRoom(null);
 });
