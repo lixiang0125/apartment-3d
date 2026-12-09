@@ -18,11 +18,11 @@ const settleDelay=140;
 // Keep motion above CSS resolution on high-density displays without paying the resting cost.
 const movingPixelRatio=1.35;
 
-function createStoneReflection() {
-  const stoneShapes=rooms.filter(room=>room.floor==='stone'||room.floor==='deck').map(room=>
+function createFloorReflection(floors,height) {
+  const floorShapes=rooms.filter(room=>floors.includes(room.floor)).map(room=>
     new T.ShapeGeometry(new T.Shape(room.shape.map(([x,z])=>new T.Vector2(x,-z)))));
-  const geometry=mergeGeometries(stoneShapes);
-  for(const shape of stoneShapes) shape.dispose();
+  const geometry=mergeGeometries(floorShapes);
+  for(const shape of floorShapes) shape.dispose();
   const shader=Reflector.ReflectorShader;
   const floor=new Reflector(geometry,{
     clipBias:.0015,
@@ -53,7 +53,7 @@ function createStoneReflection() {
         .replace('vec4( blendOverlay( base.rgb, color ), 1.0 )','vec4(base, fresnel)'),
     },
   });
-  floor.position.y=.0098;
+  floor.position.y=height;
   floor.rotation.x=-Math.PI/2;
   floor.material.transparent=true;
   floor.material.depthWrite=false;
@@ -141,21 +141,27 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     element.dataset.assets='fallback';
     console.error(error);
   });
-  const floorReflection=createStoneReflection();
-  scene.add(floorReflection);
+  const floorReflections={
+    stone:createFloorReflection(['stone','deck'],.0098),
+    tile:createFloorReflection(['tile'],.0162),
+  };
+  let activeFloorReflection=null;
+  for(const reflection of Object.values(floorReflections)) {
+    scene.add(reflection);
+    const target=reflection.getRenderTarget();
+    const drawReflection=reflection.onBeforeRender.bind(reflection);
+    reflection.onBeforeRender=(renderer,scene,camera,...args)=>{
+      if(moving&&(camera!==interior||movingFrames%floorRefreshFrames!==0)) return;
+      const resolution=moving?movingReflectionSize:restingReflectionSize;
+      target.samples=moving?0:2;
+      target.setSize(resolution,resolution);
+      drawReflection(renderer,scene,camera,...args);
+    };
+  }
   const exterior=new T.OrthographicCamera(-8,8,8,-8,.03,105);
   const interior=new T.PerspectiveCamera(65,1,.035,55);
   exterior.layers.enable(1);
   interior.layers.enable(1);
-  const floorTarget=floorReflection.getRenderTarget();
-  const drawFloorReflection=floorReflection.onBeforeRender.bind(floorReflection);
-  floorReflection.onBeforeRender=(renderer,scene,camera,...args)=>{
-    if(moving&&(camera!==interior||movingFrames%floorRefreshFrames!==0)) return;
-    const resolution=moving?movingReflectionSize:restingReflectionSize;
-    floorTarget.samples=moving?0:2;
-    floorTarget.setSize(resolution,resolution);
-    drawFloorReflection(renderer,scene,camera,...args);
-  };
   const supportsContactShadows=renderer.extensions.has('EXT_color_buffer_float');
   const sceneColor=new T.WebGLRenderTarget(1,1,{
     type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),samples:2,
@@ -389,9 +395,15 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     panorama.visible=indoors&&next.room!=='primary'&&next.room!=='balcony';
     panorama.position.y=next.room==='primary'||next.room==='bed'?3.12:4.28;
     const floor=roomById[next.room]?.floor;
-    floorReflection.visible=indoors&&(floor==='stone'||floor==='deck');
-    floorReflection.material.uniforms.polish.value=indoors&&next.room==='hall'?1.35:
-      indoors&&next.room==='kitchen'?1.18:1;
+    activeFloorReflection=indoors?(floor==='tile'?floorReflections.tile:
+      floor==='stone'||floor==='deck'?floorReflections.stone:null):null;
+    for(const reflection of Object.values(floorReflections)) {
+      reflection.visible=reflection===activeFloorReflection;
+    }
+    if(activeFloorReflection) {
+      activeFloorReflection.material.uniforms.polish.value=next.room==='hall'?1.35:
+        next.room==='kitchen'?1.18:next.room==='bath'?1.32:next.room==='suite'?1.2:1;
+    }
     const bedroom=indoors&&roomById[next.room]?.floor==='bedroom';
     const study=indoors&&next.room==='study';
     const secondary=indoors&&next.room==='bed';
@@ -653,7 +665,9 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     if(moving!==nextMoving) {
       moving=nextMoving;
       if(moving) movingFrames=0;
-      floorReflection.material.uniforms.reuseReflection.value=Number(moving);
+      for(const reflection of Object.values(floorReflections)) {
+        reflection.material.uniforms.reuseReflection.value=Number(moving);
+      }
       renderer.transmissionResolutionScale=moving?.5:1;
       sizeInteriorTargets();
       invalidate();

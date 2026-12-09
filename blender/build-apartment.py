@@ -65,6 +65,12 @@ def make_material(name, recipe):
     if recipe.get("image"):
         image = nodes.new("ShaderNodeTexImage")
         image.image = bpy.data.images.load(str(MEDIA / recipe["image"]), check_existing=True)
+        if recipe.get("uvScale"):
+            uv = nodes.new("ShaderNodeTexCoord")
+            mapping = nodes.new("ShaderNodeMapping")
+            mapping.inputs["Scale"].default_value = (*recipe["uvScale"], 1)
+            links.new(uv.outputs["UV"], mapping.inputs["Vector"])
+            links.new(mapping.outputs["Vector"], image.inputs["Vector"])
         if recipe.get("tint"):
             mix = nodes.new("ShaderNodeMix")
             mix.data_type = "RGBA"
