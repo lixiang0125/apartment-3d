@@ -910,7 +910,7 @@ scene.render.resolution_x = 1200
 scene.render.resolution_y = 900
 scene.render.resolution_percentage = 100
 scene.view_settings.view_transform = "AgX"
-scene.view_settings.exposure = -.62
+scene.view_settings.exposure = -.90
 
 bpy.context.view_layer.update()
 runpy.run_path(str(ROOT / "blender" / "export-apartment.py"))["export_apartment"]()
