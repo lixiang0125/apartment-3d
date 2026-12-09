@@ -1945,7 +1945,7 @@ def study_runner_surface():
 
 
 def settle_tatami_runner(throw, mattress, deck):
-    rows,columns=31,24
+    rows,columns=40,24
     points,uv,faces=[],[],[]
     for row in range(rows+1):
         t=row/rows
@@ -1955,17 +1955,21 @@ def settle_tatami_runner(throw, mattress, deck):
             narrow=.005*sin(2*pi*(6.11*u+.20*t))
             fold=.021*sin(phase)+narrow
             y=-.013+.670*u+.020*sin(pi*u)*sin(pi*t)+.017*t*t*sin(7*pi*u+.6)
-            if t<.75:
-                x=.670-1.297*t/.75
+            if t<.68:
+                x=.670-1.297*t/.68
                 z=.665+max(-.014,fold*(.57+.59*sin(pi*t/.86)**2))
-            elif t<.875:
-                turn=(t-.75)/.125*pi/2
+            elif t<.80:
+                turn=(t-.68)/.12*pi/2
                 x=-.627-(.113+fold)*sin(turn)
                 z=.665+fold-.093*(1-cos(turn))
+            elif t<.90:
+                lower=(t-.80)/.10
+                x=-.740-fold-(.060+.014*cos(phase))*lower**1.20
+                z=.572-.158*lower+fold*(1-.71*lower)+.009*lower*sin(phase-.9)
             else:
-                lower=(t-.875)/.125
-                x=-.740-fold-(.078+.014*cos(phase))*lower**1.20
-                z=.572-.154*lower+fold*(1-.71*lower)+.009*lower*sin(phase-.9)
+                tail=(t-.90)/.10
+                x=-.800-fold-.085*tail
+                z=.414+fold*.29*(1-tail)+.005*tail*sin(phase-.9)
             points.append((x,y,z))
             uv.append((u,1-t))
     stride=columns+1
@@ -1976,7 +1980,7 @@ def settle_tatami_runner(throw, mattress, deck):
     runner=mesh(throw,"SM_床尾横铺麻棉毯和垂落床沿长褶",points,faces,uv,study_runner_surface())
     anchor=runner.vertex_groups.new(name="搭毯贴床与地台触点")
     for row in range(rows+1):
-        influence=float(np.clip((.87-row/rows)/.17,0,1))
+        influence=float(np.clip((.82-row/rows)/.14,0,1))
         if influence>0:
             anchor.add(list(range(row*stride,(row+1)*stride)),influence,"REPLACE")
     # These parts of the hem remain lightly anchored where fabric meets the wood.
@@ -1997,8 +2001,8 @@ def settle_tatami_runner(throw, mattress, deck):
     cloth.collision_settings.distance_min=.0045
     cloth.collision_settings.use_self_collision=True
     cloth.collision_settings.self_distance_min=.0027
-    cloth.point_cache.frame_end=28
-    for frame in range(1,29):
+    cloth.point_cache.frame_end=34
+    for frame in range(1,35):
         scene.frame_set(frame)
     evaluated=runner.evaluated_get(bpy.context.evaluated_depsgraph_get())
     settled=[v.co.copy() for v in evaluated.data.vertices]
@@ -2007,7 +2011,7 @@ def settle_tatami_runner(throw, mattress, deck):
         v.co=point
     runner.data.update()
     scene.frame_set(1)
-    runner["settledClothFrame"]=28
+    runner["settledClothFrame"]=34
     return runner,columns,rows
 
 
@@ -2084,10 +2088,10 @@ def build_study_bedding():
             continue
         for run in (.16,.39,.63,.83):
             point=first.lerp(last,run)
-            tip=point+Vector((-rng.uniform(.007,.018),rng.uniform(-.004,.003),-.007))
+            tip=point+Vector((-rng.uniform(.024,.046),rng.uniform(-.006,.004),-rng.uniform(.001,.004)))
             tip.z=max(.405,tip.z)
             a=len(fibres)
-            fibres.extend([point+Vector((0,-.0009,0)),tip,point+Vector((0,.001,0))])
+            fibres.extend([point+Vector((0,-.0018,0)),tip,point+Vector((0,.0018,0))])
             fibre_uv.extend([(0,0),(.5,1),(1,0)])
             fibre_faces.append((a,a+1,a+2))
     mesh(throw,"SM_搭毯末端的短绒线",fibres,fibre_faces,fibre_uv,binding)
@@ -2857,6 +2861,12 @@ def primary_side_drape(parent,name,mat,rows,columns,knit=False):
                 low=max(.024,(.098 if knit else .057)+.029*sin(10.4*u+.5)-.014*u)
                 x=1.103+(.035 if knit else 0)+.058*ridge+fall*(.048+.017*ridge)
                 z=(level-.139+.027*ridge)*(1-fall)+low*fall
+                if not knit:
+                    # The woven runner relaxes into a soft, uneven drop instead of a ruler edge.
+                    low+=.030*sin(2*pi*u+1.1)+.012*sin(5*pi*u+.3)
+                    x+=.030*sin(pi*fall)*sin(2*pi*u+.8)+.012*fall*sin(5*pi*u)
+                    y+=.014*fall*sin(2*pi*u+.4)
+                    z=(level-.139+.027*ridge)*(1-fall)+max(.024,low)*fall
             vertices.append((x,y,z))
             if row and col:
                 i=len(vertices)-1
