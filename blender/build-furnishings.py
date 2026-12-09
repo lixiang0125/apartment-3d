@@ -1218,16 +1218,16 @@ def coffee_table_flowers(parent):
     mesh(display,"SM_层叠绉瓣奶白花与浅绿花苞",points,faces,uv,petals+[green],slots)
 
 
-def coffee_book(parent, name, position, size, cover_mat, paper, angle, artwork=None):
+def coffee_book(parent, name, position, size, cover_mat, paper, angle, artwork=None, *, bevel_segments=4):
     item=asset(name)
     item.parent=parent
     item.location=position
     item.rotation_euler.z=angle
     width,depth,thickness=size
-    rounded_block(item,"略突出的精装封底",(0,0,.002),(width,depth,.004),.0018,cover_mat)
+    rounded_block(item,"略突出的精装封底",(0,0,.002),(width,depth,.004),.0018,cover_mat,bevel_segments)
     rounded_block(item,"压实的奶白页缘",(0,-.002,thickness/2),
-                  (width-.008,depth-.009,thickness-.007),.002,paper)
-    rounded_block(item,"精装封板",(0,0,thickness-.002),(width,depth,.004),.0018,cover_mat)
+                  (width-.008,depth-.009,thickness-.007),.002,paper,bevel_segments)
+    rounded_block(item,"精装封板",(0,0,thickness-.002),(width,depth,.004),.0018,cover_mat,bevel_segments)
     if artwork:
         dx,dy,z=(width-.004)/2,(depth-.004)/2,thickness+.0005
         mesh(item,"SM_原图封面图案",[(-dx,-dy,z),(dx,-dy,z),(dx,dy,z),(-dx,dy,z)],
@@ -1806,25 +1806,25 @@ def build_secondary_rug():
 def build_small_bedrooms():
     secondary=asset("Secondary_Desk_Chair")
     jacquard=photo_surface("MAT_次卧椅面实拍提花","secondary-chair-fabric.jpg",.88,True)
-    plush(secondary,"圆润椅座",(0,0,.402),(.40,.4,.115),jacquard,.43,piping=True,segments=(18,26))
-    for x in (-.139,.139):
-        for y in (-.128,.125):
-            pipe(secondary,"SM_米色圆椅腿",[(x*1.11,y*1.08,.010),(x,y,.40)],.019,oak_pale,False)
-    profile=[(0,.779),(.084,.817),(.186,.765),(.185,.665),(.112,.548),(0,.527),
-             (-.112,.548),(-.185,.665),(-.186,.765),(-.084,.817)]
+    plush(secondary,"圆润椅座",(0,-.011,.407),(.376,.367,.102),jacquard,.43,piping=True,segments=(18,26))
+    for side in (-1,1):
+        pipe(secondary,"浅米色圆前腿",[(side*.137,-.146,.011),(side*.129,-.126,.397)],.019,oak_pale,False)
+        pipe(secondary,"从地面托起椅背的圆后腿",
+             [(side*.101,.168,.011),(side*.107,.158,.346),
+              (side*.115,.170,.537),(side*.116,.176,.617)],.022,oak_pale,False)
+    profile=[(0,.753),(.077,.795),(.160,.768),(.171,.710),(.153,.601),(.108,.573),
+             (0,.592),(-.108,.573),(-.153,.601),(-.171,.710),(-.160,.768),(-.077,.795)]
     edge=smooth_closed_path(profile,4)
     n=len(edge)
-    vertices=[(x*r,y,.657+(z-.657)*r) for r,y in ((.92,.113),(1,.14),(1,.222),(.94,.246)) for x,z in edge]
+    vertices=[(x*r,y,.674+(z-.674)*r) for r,y in ((.93,.127),(1,.146),(1,.194),(.95,.211)) for x,z in edge]
     sides=[tuple(range(n-1,-1,-1)),tuple(range(3*n,4*n))]
     for row in range(3):
         for i in range(n):
             a=row*n+i
             b=row*n+(i+1)%n
             sides.append((a,b,b+n,a+n))
-    mesh(secondary,"SM_一体心形提花椅背",vertices,sides,[(x/.40+.5,(z-.50)/.32) for x,y,z in vertices],jacquard)
-    pipe(secondary,"心形椅背滚边",[(x,.229,z) for x,z in edge],.0026,seam)
-    for x in (-.108,.108):
-        pipe(secondary,"SM_椅背连接件",[(x,.123,.323),(x,.137,.558)],.020,oak_pale,False)
+    mesh(secondary,"SM_双弧提花软包椅背",vertices,sides,[(x/.36+.5,(z-.565)/.24) for x,_,z in vertices],jacquard)
+    pipe(secondary,"椅背沿双弧轮廓的织物滚边",[(x,.198,z) for x,z in edge],.0023,seam)
     lamp=asset("Secondary_Bowl_Sconce")
     upper=material("MAT_次卧壁灯暖白釉面","e0d5bc",.47)
     diffuser=material("MAT_次卧壁灯乳白透光罩","ffeed4",.67)
@@ -1835,10 +1835,10 @@ def build_small_bedrooms():
     lathe(lamp,"半圆釉面灯壳",[(0,.079),(.015,.075),(.034,.059),(.050,.036),(.057,.02)],upper,sides=28)
     lathe(lamp,"赤陶色灯帽",[(.055,.017),(.064,.02),(.086,.017),(.093,.009)],clay,sides=16)
     animal=asset("Secondary_Animal_Ottoman")
-    sections=[(-.448,.069,.044,.125),(-.423,.172,.017,.197),(-.363,.246,.013,.237),
-              (-.249,.269,.010,.268),(-.123,.291,.01,.327),(.01,.319,.011,.421),
-              (.151,.293,.011,.453),(.276,.257,.013,.411),(.366,.199,.021,.321),
-              (.426,.112,.063,.238),(.447,.025,.129,.185)]
+    sections=[(-.443,.044,.072,.115),(-.429,.123,.041,.153),(-.394,.173,.016,.193),
+              (-.330,.203,.013,.226),(-.237,.223,.012,.258),(-.121,.257,.013,.320),
+              (-.018,.300,.014,.408),(.083,.305,.014,.453),(.158,.276,.016,.421),
+              (.220,.198,.021,.333),(.255,.095,.071,.230),(.266,.025,.128,.190)]
     sides=48
     shell=[]
     uv=[]
@@ -1858,9 +1858,13 @@ def build_small_bedrooms():
     outer=mesh(animal,"SM_连续软包动物凳",shell,quads,uv,off_white)
     subdivision=outer.modifiers.new("软包低级细分","SUBSURF")
     subdivision.levels=1
-    for x in (-.132,.139):
-        plush(animal,"深棕刺绣小眼睛",(x,-.4,.156),(.021,.012,.018),wood,.82,1.27,segments=(12,18))
-    plush(animal,"绒布鼻尖",(.006,-.448,.092),(.064,.022,.026),sand,.66,segments=(12,18))
+    stitch=material("MAT_动物凳深棕刺绣","30251c",.89)
+    for side in (-1,1):
+        pipe(animal,"软凳闭合弧形眼线",
+             [(side*.119,-.388,.164),(side*.111,-.392,.164),
+              (side*.103,-.398,.170)],.0036,stitch,False)
+    plush(animal,"小椭圆绣线鼻尖",(.008,-.445,.104),(.022,.010,.017),
+          stitch,.73,segments=(10,16))
     child=asset("Secondary_Daybed_Throw")
     dotted=photo_surface("MAT_次卧实拍点线流苏织物","secondary-dotted-throw.jpg",.91)
     rust=photo_surface("MAT_次卧实拍砖红床旗","secondary-red-runner.jpg",.91,True)
@@ -2379,11 +2383,54 @@ def build_study_wardrobe_linens():
         stem.data.bevel_resolution=0
 
 
+def build_secondary_floor_books():
+    stack=asset("Secondary_Floor_Books")
+    paper=material("MAT_次卧画册压实页缘","d2c9b8",.87)
+    cover_specs=[
+        ("宽灰褐底册","9a9081",.344,.262,.038,-.010,.013,-.104),
+        ("墨绿刊物","515b45",.330,.246,.022,-.011,-.005,.254),
+        ("暗褐薄册","59453c",.325,.241,.016,.023,-.022,.066),
+        ("灰绿刊物","7c806a",.316,.235,.020,-.017,.017,.308),
+        ("赭黄书脊画册","ad8853",.309,.230,.017,.009,-.003,.122),
+        ("灰蓝精装册","5a636e",.300,.224,.022,.014,-.023,-.124),
+        ("胡桃色薄刊","655542",.291,.221,.016,-.009,.013,.215),
+        ("蓝黑画册","343f52",.284,.218,.016,.005,-.007,.109),
+        ("浅粉米色上册","d2b9ab",.275,.214,.021,.014,-.021,.040),
+    ]
+    height=0
+    for name,color,width,depth,thickness,x,y,angle in cover_specs:
+        cover=material("MAT_地毯画册"+name,color,.78)
+        coffee_book(stack,"地毯画册 · "+name,(x,y,height),(width,depth,thickness),
+                    cover,paper,angle,bevel_segments=1)
+        height+=thickness
+
+    # The pale ceramic ornament has a hollow, irregular lip above the book.
+    sides=30
+    rings=((.018,.002),(.023,.009),(.032,.030),(.029,.044),(.024,.043),(.018,.016),(.003,.012))
+    vertices=[]
+    for radius,z in rings:
+        for i in range(sides):
+            angle=i*2*pi/sides
+            wave=1+.14*cos(5*angle+.6)
+            rim=max(0,z-.027)*.46*sin(3*angle-.4)
+            vertices.append((-.012+radius*wave*cos(angle),-.038+radius*.86*wave*sin(angle),height+z+rim))
+    faces=[]
+    for row in range(len(rings)-1):
+        for i in range(sides):
+            a,b=row*sides+i,row*sides+(i+1)%sides
+            faces.append((a,b,b+sides,a+sides))
+    faces.append(tuple(range(len(vertices)-sides,len(vertices))))
+    glaze=material("MAT_次卧画册上奶白小陶器","ded0ad",.42)
+    mesh(stack,"SM_小幅折口陶器",vertices,faces,[(x/.08+.5,y/.08+.5) for x,y,_ in vertices],glaze)
+
+
 def build_bedroom_details():
 
     ukulele=asset("Secondary_Ukulele")
     spruce=photo_surface("MAT_尤克里里暖白植物纹面板","secondary-instrument-face.jpg",.49)
-    dark=material("MAT_尤克里里指板","493328",.66)
+    dark=material("MAT_琴桥与音孔深色木","493328",.66)
+    fingerboard=material("MAT_尤克里里暖色枫木指板","a47b46",.53)
+    peg_head=material("MAT_琴头深棕木","6a4233",.48)
     edging=material("MAT_尤克里里深棕镶边","615043",.54)
     outline=[(0,.012),(.063,.020),(.098,.050),(.102,.100),(.082,.137),(.067,.154),(.075,.188),(.064,.221),(.039,.239),(0,.242)]
     outline += [(-x,z) for x,z in outline[-2:0:-1]]
@@ -2401,9 +2448,9 @@ def build_bedroom_details():
     plush(ukulele,"深色音孔",(0,-.032,.170),(.067,.006,.070),dark,.91)
     pipe(ukulele,"音孔装饰环",[(.036*cos(i*pi/16),-.037,.170+.039*sin(i*pi/16)) for i in range(32)],.002,wood_rim)
     plush(ukulele,"一体琴颈",(0,-.007,.350),(.056,.039,.304),wood,.40)
-    plush(ukulele,"玫瑰木指板",(0,-.030,.298),(.045,.012,.198),dark,.27)
+    plush(ukulele,"浅棕色木指板",(0,-.030,.312),(.045,.012,.199),fingerboard,.27)
     plush(ukulele,"弦桥",(0,-.036,.085),(.084,.012,.022),dark,.42)
-    plush(ukulele,"琴头",(0,-.007,.467),(.065,.032,.097),spruce,.32)
+    plush(ukulele,"深棕色琴头",(0,-.007,.467),(.065,.032,.097),peg_head,.32)
     for i in range(9):
         z=.222+.021*i-.0008*i*i
         pipe(ukulele,"金属品丝",[(-.020,-.039,z),(.020,-.039,z)],.0012,bronze,False)
@@ -2412,7 +2459,6 @@ def build_bedroom_details():
     for side in (-1,1):
         for z in (.446,.484):
             pipe(ukulele,"调音旋钮",[(side*.028,.001,z),(side*.045,.001,z)],.0043,bronze,False)
-    ukulele.rotation_euler.x=-.19
 
     lamp=asset("Primary_Mushroom_Lamp")
     base=material("MAT_主卧台灯米白陶瓷","c9c0ab",.48)
@@ -3667,6 +3713,7 @@ build_study_jacket()
 build_study_wardrobe_linens()
 build_study_joinery()
 build_study_tabletop()
+build_secondary_floor_books()
 build_bedroom_details()
 build_primary_display()
 build_primary_bench()
@@ -3713,7 +3760,7 @@ for name, xy in {
     "Study_Swivel_Stool":(8.6,-1.75), "Study_Window_Desk":(12.2,-4.45), "Study_Desk_Display":(9.25,-2.55),
     "Study_Linen_Jacket":(9.7,-1.2), "Study_Window_Bouquet":(10.2,-2.5), "Study_Open_Book":(10.4,-1.62),
     "Study_Wardrobe_Hanging_Throw":(6.0,1.3), "Study_Wardrobe_Folded_Throw":(6.4,1.3),
-    "Secondary_Ukulele":(7.6,1.3),
+    "Secondary_Ukulele":(7.6,1.3), "Secondary_Floor_Books":(8.1,1.3),
     "Primary_Bay_Throw":(7.9,-2.3), "Primary_Bay_Pillows":(8.0,-3.0), "Primary_Display_Tray":(6.55,-2.8),
     "Primary_Display_Tray_North":(6.55,-3.52), "Primary_Display_Tray_South":(6.55,-4.24),
     "Primary_Corner_Display":(7.55,-4.14), "Primary_Window_Handbag":(10.45,-3.92),
