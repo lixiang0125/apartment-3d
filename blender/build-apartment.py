@@ -620,6 +620,12 @@ def install_entry_door(architectural_mount, width, opening_top, hinge_side, swin
     leaf_width, leaf_height = width - .07, opening_top - .057
     piece(pivot, "深棕饰面实拍门扇", (-hinge_side*leaf_width/2, leaf_height/2+.017, 0),
           (leaf_width, leaf_height, .048), .005, "entryDoorVeneer")
+    rib_count=19
+    for side in (-1, 1):
+        for index in range(rib_count):
+            offset=.040+index*(leaf_width-.080)/(rib_count-1)
+            piece(pivot, "门扇竖向浅肋纹", (-hinge_side*offset, leaf_height/2+.017, side*.026),
+                  (.008, leaf_height-.060, .004), .0015, "entryDoorVeneer")
     piece(pivot, "门扇锁舌侧金属边", (-hinge_side*(leaf_width-.006), leaf_height/2+.017, 0),
           (.009, leaf_height-.018, .048), .002, "entryDoorTrim")
     edge = -hinge_side * (leaf_width-.065)
@@ -673,6 +679,10 @@ def install_hall_door(architectural_mount, width, opening_top, spec):
     pivot = add_object(collection, "实拍内开门合页", parent=frame)
     pivot.location.x = hinge * (width/2-.034)
     pivot.rotation_euler.z = spec["angle"]
+    if door_id == "bed":
+        # The source daybed frame starts inside the room, beyond the open leaf.
+        pivot["hideForShot"] = "daybed"
+        pivot["shotRoom"] = "bed"
     leaf_width, leaf_height = width-.070, opening_top-.071
     piece(pivot, "暖浅木皮平开门扇", (-hinge*leaf_width/2, leaf_height/2+.011, 0),
           (leaf_width, leaf_height, .038), "hallWarmPanel" if door_id == "primary" else "hallOak", .005)
