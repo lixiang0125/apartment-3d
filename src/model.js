@@ -522,5 +522,10 @@ export function createApartment(scene) {
       header.position.y=sill+openingHeight;
     }
   }
-  return {surfaces,configure,setCameraView,ready};
+  function setCeilingLook(color, emissive, intensity) {
+    ceiling.material.color.set(color);
+    ceiling.material.emissive.set(emissive);
+    ceiling.material.emissiveIntensity=intensity;
+  }
+  return {surfaces,configure,setCameraView,setCeilingLook,ready};
 }

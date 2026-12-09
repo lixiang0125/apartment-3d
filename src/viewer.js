@@ -46,7 +46,7 @@ function createFloorReflection(floors,height) {
           base += 0.11 * texture2D(tDiffuse, uv - vec2(blur,0.0)).rgb;
           base += 0.11 * texture2D(tDiffuse, uv + vec2(0.0,blur)).rgb;
           base += 0.11 * texture2D(tDiffuse, uv - vec2(0.0,blur)).rgb;
-          float fresnel = polish * (0.035 + 0.29 * pow(1.0 - facing, 3.1));
+          float fresnel = polish * (0.055 + 0.29 * pow(1.0 - facing, 3.1));
           vec2 border = min(uv, 1.0 - uv);
           fresnel *= mix(1.0, smoothstep(0.0, 0.05, min(border.x, border.y)), reuseReflection);
         `)
@@ -402,13 +402,15 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     }
     if(activeFloorReflection) {
       activeFloorReflection.material.uniforms.polish.value=next.room==='hall'?1.35:
-        next.room==='kitchen'?1.18:next.room==='bath'?1.32:next.room==='suite'?1.2:1;
+        next.room==='kitchen'?1.18:next.room==='bath'?1.32:next.room==='suite'?1.2:
+        next.room==='living'?2.0:next.room==='balcony'?1.8:1;
     }
     const bedroom=indoors&&roomById[next.room]?.floor==='bedroom';
     const study=indoors&&next.room==='study';
     const secondary=indoors&&next.room==='bed';
     const warmInterior=indoors&&['entry','kitchen','hall','bath','suite'].includes(next.room);
     const wallPhoto=indoors&&next.compareAspect&&next.room==='living'&&next.shot==='wall';
+    model.setCeilingLook('#e6e3dc','#d9d5ca',.29);
     renderer.toneMappingExposure=bedroom?.73:warmInterior?.82:1.05;
     ambient.color.set(bedroom?'#f4e6d4':warmInterior?'#f9e8d6':'#f5f3ed');
     ambient.groundColor.set(warmLiving?'#c48c65':'#8a8073');
@@ -417,11 +419,13 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     scene.environmentIntensity=bedroom?.36:warmInterior?.39:indoors?.46:.49;
     fill.intensity=.61;
     if(warmLiving) {
-      renderer.toneMappingExposure=.70;
-      ambient.color.set('#ffbb86');
-      ambient.intensity=.66;
-      fill.intensity=.18;
-      scene.environmentIntensity=.21;
+      renderer.toneMappingExposure=.74;
+      ambient.color.set('#ffbf8f');
+      ambient.groundColor.set('#dca57c');
+      ambient.intensity=.70;
+      fill.intensity=.12;
+      scene.environmentIntensity=.14;
+      model.setCeilingLook('#ead9c8','#f0b98c',.42);
     }
     if(indoors&&next.room==='living'&&(next.shot==='reverse'||next.shot==='window-bookcase')) {
       const backlitBookcase=next.shot==='window-bookcase';

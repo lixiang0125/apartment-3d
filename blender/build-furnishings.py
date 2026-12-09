@@ -438,21 +438,21 @@ RUG_EDGE=[
     (3.55,8.42),(3.55,7.79),(3.63,7.18),(3.77,6.64),(3.98,6.15),(4.26,5.79),
 ]
 RUG_BANDS=[
-    ("d9ccb4",[
+    ("ddd3c6",[
         (4.15,5.59),(3.85,5.48),(3.28,5.41),(2.90,5.46),(2.56,5.62),
         (2.26,5.79),(1.94,5.81),(1.64,5.95),(1.41,6.24),(1.30,6.73),
         (1.24,7.18),(1.34,7.61),(1.55,7.94),(1.70,8.24),(1.61,8.61),
         (1.83,8.91),(2.18,9.10),(2.55,9.10),(2.93,8.93),(3.21,8.61),
         (3.30,8.15),(3.37,7.63),(3.52,7.13),(3.70,6.63),(3.97,6.03),
     ]),
-    ("c9b99f",[
+    ("d2c8bb",[
         (3.88,6.14),(3.54,5.95),(3.23,5.77),(2.94,5.71),(2.70,5.78),
         (2.50,5.98),(2.45,6.27),(2.42,6.55),(2.22,6.81),(1.99,7.05),
         (1.77,7.35),(1.77,7.61),(1.94,7.92),(2.11,8.18),(2.17,8.52),
         (2.38,8.77),(2.70,8.72),(2.97,8.50),(3.12,8.16),(3.14,7.74),
         (3.41,7.40),(3.60,7.04),(3.67,6.66),
     ]),
-    ("d4c6ad",[
+    ("e1d8cc",[
         (3.60,6.33),(3.36,6.05),(3.13,5.88),(2.94,5.89),(2.80,6.04),
         (2.70,6.33),(2.68,6.57),(2.51,6.90),(2.23,7.16),(2.01,7.43),
         (2.03,7.71),(2.23,8.00),(2.36,8.26),(2.43,8.49),(2.64,8.51),
@@ -542,7 +542,7 @@ def carpet_surfaces(mat, x, z, edge):
     short_hem=(1-np.clip(edge_distance/.24,0,1))**1.4
     short_hem*=np.clip((zz-7.64)/1.13,0,1)*np.clip((2.92-xx)/1.22,0,1)
     pigment=np.empty((height,width,3),dtype=np.float32)
-    pigment[:]=rgb("e6dcc8")
+    pigment[:]=rgb("e9e1d6")
     pile=np.full((height,width),.0168,dtype=np.float32)
     loops=np.full_like(pile,.96)
     for (tone,path), depth,long in zip(RUG_BANDS,(.0094,.0078,.0147),(.27,.15,.87)):
@@ -609,13 +609,13 @@ def carpet_surfaces(mat, x, z, edge):
     normals=np.stack((.5-du*factor,.5-dv*factor,.5+factor),axis=-1)
     roughness=np.clip(.62+.13*loops+.13*root-.11*tuft-.075*nap-.034*nap_clumps-.06*compression,.48,.89)
     directionality=np.clip(.29+.27*(1-loops)+.19*nap+.09*tuft+.045*compression,.16,.73)
-    sheen=np.clip(.28+.34*loops+.24*tuft+.20*nap+.12*nap_clumps-.36*compression,.13,.92)
+    sheen=np.clip(.28+.34*loops+.24*tuft+.20*nap+.12*nap_clumps-.36*compression,.22,.92)
     sheen_tint=sheen[::2,::2,None]*np.array([1.0,.985,.955],dtype=np.float32)
 
     tree=mat.node_tree
     bsdf=tree.nodes.get("Principled BSDF")
     bsdf.inputs["Sheen Weight"].default_value=1.0
-    bsdf.inputs["Sheen Roughness"].default_value=.55
+    bsdf.inputs["Sheen Roughness"].default_value=.40
     bsdf.inputs["Specular IOR Level"].default_value=.42
     tree.links.new(packed_image_texture(tree,"地毯实拍长短绒与色带",np.clip(pigment,0,1),"Linear Rec.709"),bsdf.inputs["Base Color"])
     tree.links.new(packed_image_texture(tree,"地毯倒绒和高低绒粗糙度",roughness[::2,::2],"Non-Color"),bsdf.inputs["Roughness"])
