@@ -438,21 +438,21 @@ RUG_EDGE=[
     (3.55,8.42),(3.55,7.79),(3.63,7.18),(3.77,6.64),(3.98,6.15),(4.26,5.79),
 ]
 RUG_BANDS=[
-    ("ccc6bb",[
+    ("d9ccb4",[
         (4.15,5.59),(3.85,5.48),(3.28,5.41),(2.90,5.46),(2.56,5.62),
         (2.26,5.79),(1.94,5.81),(1.64,5.95),(1.41,6.24),(1.30,6.73),
         (1.24,7.18),(1.34,7.61),(1.55,7.94),(1.70,8.24),(1.61,8.61),
         (1.83,8.91),(2.18,9.10),(2.55,9.10),(2.93,8.93),(3.21,8.61),
         (3.30,8.15),(3.37,7.63),(3.52,7.13),(3.70,6.63),(3.97,6.03),
     ]),
-    ("b9b2a8",[
+    ("c9b99f",[
         (3.88,6.14),(3.54,5.95),(3.23,5.77),(2.94,5.71),(2.70,5.78),
         (2.50,5.98),(2.45,6.27),(2.42,6.55),(2.22,6.81),(1.99,7.05),
         (1.77,7.35),(1.77,7.61),(1.94,7.92),(2.11,8.18),(2.17,8.52),
         (2.38,8.77),(2.70,8.72),(2.97,8.50),(3.12,8.16),(3.14,7.74),
         (3.41,7.40),(3.60,7.04),(3.67,6.66),
     ]),
-    ("c4c3bf",[
+    ("d4c6ad",[
         (3.60,6.33),(3.36,6.05),(3.13,5.88),(2.94,5.89),(2.80,6.04),
         (2.70,6.33),(2.68,6.57),(2.51,6.90),(2.23,7.16),(2.01,7.43),
         (2.03,7.71),(2.23,8.00),(2.36,8.26),(2.43,8.49),(2.64,8.51),
@@ -542,7 +542,7 @@ def carpet_surfaces(mat, x, z, edge):
     short_hem=(1-np.clip(edge_distance/.24,0,1))**1.4
     short_hem*=np.clip((zz-7.64)/1.13,0,1)*np.clip((2.92-xx)/1.22,0,1)
     pigment=np.empty((height,width,3),dtype=np.float32)
-    pigment[:]=rgb("e0dcd3")
+    pigment[:]=rgb("e6dcc8")
     pile=np.full((height,width),.0168,dtype=np.float32)
     loops=np.full_like(pile,.96)
     for (tone,path), depth,long in zip(RUG_BANDS,(.0094,.0078,.0147),(.27,.15,.87)):
@@ -551,7 +551,7 @@ def carpet_surfaces(mat, x, z, edge):
         pile=pile*(1-mask)+depth*mask
         loops=loops*(1-mask)+long*mask
     hem=short_hem*loops
-    pigment=pigment*(1-hem[...,None]*.60)+np.array(rgb("c0b8a8"),dtype=np.float32)*hem[...,None]*.60
+    pigment=pigment*(1-hem[...,None]*.60)+np.array(rgb("c8bba3"),dtype=np.float32)*hem[...,None]*.60
     loops-=hem*.70
     pile-=hem*.006
     pile+=.0017*brush+.0011*nap*loops
@@ -932,10 +932,10 @@ def build_dining():
     canopy=material("MAT_圆形吸顶小盖","e1dbcd",.74)
     flex=material("MAT_细吊线","8f8677",.71)
     hook=material("MAT_吊灯深褐色双臂弯扣","4c4133",.48)
-    opal=material("MAT_实拍奶白双层吊灯乳白罩","f4e3c6",.41)
+    opal=material("MAT_实拍奶白双层吊灯乳白罩","e9d2ad",.41)
     glow=opal.node_tree.nodes.get("Principled BSDF")
     glow.inputs["Emission Color"].default_value=(*rgb("ffd5a0"),1)
-    glow.inputs["Emission Strength"].default_value=1.16
+    glow.inputs["Emission Strength"].default_value=.72
     pipe(body,"SM_独立吊灯细线",[(0,0,.218),(0,0,.698)],.0017,flex,False)
     lathe(body,"独立奶白吸顶圆盖",[(.697,.016),(.699,.023),(.711,.023),(.714,.019)],canopy,sides=16)
     pipe(body,"SM_跨过玻璃罩颈的双臂金属弯扣",[

@@ -202,6 +202,7 @@
     "roughness": 0.2,
     "metalness": 0.87
   },
+  "tvFixtureSilver": {"color":"#d9d7d0","roughness":0.34,"metalness":0.35},
   "track": {
     "color": "#313132",
     "roughness": 0.82
@@ -281,7 +282,7 @@
     "color":"#aac0b2","image":"balcony-frosted-from-video.jpg","roughness":0.44,
     "opacity":0.88,"metalness":0.06,"coat":0.25,"emission":0.43,"twoSided":true
   },
-  "balconyCeiling": {"color":"#c1baa6","roughness":0.85,"emission":0.075},
+  "balconyCeiling": {"color":"#d8d2c2","roughness":0.25,"coat":0.35,"emission":0.05},
   "balconyGlassStamp": {"color":"#444c48","image":"balcony-glass-mark-from-video.png","imageAlpha":true,"roughness":0.55},
   "balconySunnyView": {"color":"#ffffff","image":"balcony-sunny-view-from-video.jpg","unlit":true},
   "livingSouthView": {"color":"#ffffff","image":"living-south-view-from-footage.jpg","unlit":true},
@@ -1764,7 +1765,7 @@
       {"name":"短组暖白灯珠","position":[-0.561,-0.008,0],"shape":["box",0.011,0.004,0.009,0.001],"material":"tvRecessedLight"}
     ]},
     {"name":"双三孔嵌入式射灯面板","position":[2.077,2.728,7.07],"rotation":[0,0.70711,0,0.70711],"children":[
-      {"name":"拉丝银色低凸面框","position":[0,0,0],"shape":["box",0.387,0.029,0.112,0.004],"material":"metal"},
+      {"name":"拉丝银色低凸面框","position":[0,0,0],"shape":["box",0.387,0.029,0.112,0.004],"material":"tvFixtureSilver"},
       {"name":"黑色三联灯杯","position":[-0.118,-0.014,0],"shape":["box",0.133,0.008,0.076,0.003],"material":"hardware"},
       {"name":"黑色三联灯杯","position":[0.118,-0.014,0],"shape":["box",0.133,0.008,0.076,0.003],"material":"hardware"},
       {"name":"束光透镜","position":[-0.158,-0.018,0],"shape":["cylinder",0.02,0.019,0.009],"material":"tvRecessedLight"},

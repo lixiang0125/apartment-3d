@@ -65,7 +65,20 @@ def make_material(name, recipe):
     if recipe.get("image"):
         image = nodes.new("ShaderNodeTexImage")
         image.image = bpy.data.images.load(str(MEDIA / recipe["image"]), check_existing=True)
-        links.new(image.outputs["Color"], surface.inputs["Base Color"])
+        if recipe.get("tint"):
+            mix = nodes.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            mix.blend_type = "MULTIPLY"
+            factor = next(item for item in mix.inputs if item.identifier == "Factor_Float")
+            color_a = next(item for item in mix.inputs if item.identifier == "A_Color")
+            color_b = next(item for item in mix.inputs if item.identifier == "B_Color")
+            result = next(item for item in mix.outputs if item.identifier == "Result_Color")
+            factor.default_value = 1
+            color_a.default_value = material.diffuse_color
+            links.new(image.outputs["Color"], color_b)
+            links.new(result, surface.inputs["Base Color"])
+        else:
+            links.new(image.outputs["Color"], surface.inputs["Base Color"])
         if recipe.get("emissionImage"):
             links.new(image.outputs["Color"], surface.inputs["Emission Color"])
         if recipe.get("imageAlpha"):
@@ -118,7 +131,7 @@ def make_material(name, recipe):
 materials = {name: make_material(name, recipe) for name, recipe in SURVEY["materials"].items()}
 materials["mirrorSurface"] = make_material("镜面", {"color": "#e5ded4", "roughness": .08, "metalness": 1})
 materials["floorStone"] = make_material("客餐厅与阳台实拍灰褐石材", {
-    "color": "#746d65", "image": "public-stone-floor.jpg",
+    "color": "#fff0dc", "image": "public-stone-floor.jpg", "tint": True,
     "roughness": .29, "roughnessMap": "public-stone-roughness.jpg",
     "normal": "public-stone-normal.png", "normalStrength": .21, "coat": .12,
 })
