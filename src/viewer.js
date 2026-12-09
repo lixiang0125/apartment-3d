@@ -15,6 +15,8 @@ const restingReflectionSize=640;
 const movingReflectionSize=160;
 const floorRefreshFrames=24;
 const settleDelay=140;
+// Keep motion above CSS resolution on high-density displays without paying the resting cost.
+const movingPixelRatio=1.35;
 
 function createStoneReflection() {
   const stoneShapes=rooms.filter(room=>room.floor==='stone'||room.floor==='deck').map(room=>
@@ -143,6 +145,8 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   scene.add(floorReflection);
   const exterior=new T.OrthographicCamera(-8,8,8,-8,.03,105);
   const interior=new T.PerspectiveCamera(65,1,.035,55);
+  exterior.layers.enable(1);
+  interior.layers.enable(1);
   const floorTarget=floorReflection.getRenderTarget();
   const drawFloorReflection=floorReflection.onBeforeRender.bind(floorReflection);
   floorReflection.onBeforeRender=(renderer,scene,camera,...args)=>{
@@ -224,7 +228,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     renderer.getDrawingBufferSize(renderSize);
     if(!supportsContactShadows) return;
     const pixelRatio=renderer.getPixelRatio();
-    const scale=moving?Math.min(1,1/pixelRatio):1;
+    const scale=moving?Math.min(1,movingPixelRatio/pixelRatio):1;
     const width=Math.max(1,Math.floor(renderSize.x*scale));
     const height=Math.max(1,Math.floor(renderSize.y*scale));
     const samples=moving?0:2;

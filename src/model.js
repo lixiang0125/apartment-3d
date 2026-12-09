@@ -34,6 +34,10 @@ function addAreaLightSheen(shader) {
 }
 
 const standard = (color, options={}) => new T.MeshStandardMaterial({color,roughness:.82,...options});
+// Main cameras include this layer; floor and mirror reflection cameras do not.
+const detailLayer=1;
+const detailSize=.22;
+const shadowCasterSize=.30;
 const P = {
   slab:standard('#675e55'), wall:standard('#dcd7cc'), cap:standard('#ddd4c8'),
   structure:standard('#788052'), bay:standard('#a6b18a'),
@@ -338,6 +342,8 @@ export function createApartment(scene) {
   const ready=new GLTFLoader().loadAsync(fittingsUrl).then(({scene:fittings})=>{
     const mirrorSurfaces=[];
     const lightMounts=[];
+    const size=new T.Vector3();
+    fittings.updateMatrixWorld(true);
     fittings.traverse(node=>{
       if(node.userData.layer) layers.set(node.userData.layer,node);
       if(node.userData.entryDoor) fittedEntryDoor=true;
@@ -369,9 +375,23 @@ export function createApartment(scene) {
       if(node.isMesh) {
         if(Number.isFinite(node.userData.renderOrder)) node.renderOrder=node.userData.renderOrder;
         const materials=Array.isArray(node.material)?node.material:[node.material];
-        node.castShadow=Boolean(node.userData.shadowOpaque)||(!node.userData.noShadow&&materials.every(material=>!material.transparent));
+        if(!node.geometry.boundingBox) node.geometry.computeBoundingBox();
+        node.geometry.boundingBox.getSize(size);
+        const worldSize=Math.max(size.x,size.y,size.z)*node.matrixWorld.getMaxScaleOnAxis();
+        const opaque=materials.every(material=>!material.transparent);
+        if(worldSize<detailSize) node.layers.set(detailLayer);
+        node.castShadow=Boolean(node.userData.shadowOpaque)||
+          (!node.userData.noShadow&&opaque&&worldSize>=shadowCasterSize);
         node.receiveShadow=!node.userData.roomPreview;
         for(const material of materials){
+          if(material.transmission>0&&!node.userData.mirrorRoom) {
+            const transmission=material.transmission;
+            material.transmission=0;
+            material.transparent=true;
+            material.opacity=Math.min(material.opacity,1-transmission*.84);
+            material.depthWrite=false;
+            material.needsUpdate=true;
+          }
           if(material.transparent) material.depthWrite=false;
           if(material.map) material.map.anisotropy=8;
           if(node.userData.pileSurface) {

@@ -39,3 +39,21 @@ test('merge opaque meshes inside their original shot visibility group', ()=>{
   assert.ok(before.min.distanceTo(after.min)<1e-6);
   assert.ok(before.max.distanceTo(after.max)<1e-6);
 });
+
+test('preserve the detail layer when merging opaque meshes', ()=>{
+  const room=new Group();
+  const material=new MeshStandardMaterial();
+  const geometry=new BoxGeometry(.2,.3,.4);
+  geometry.clearGroups();
+  const first=new Mesh(geometry,material);
+  const second=new Mesh(geometry,material);
+  first.layers.set(1);
+  second.layers.set(1);
+  room.add(first,second);
+  room.updateMatrixWorld(true);
+
+  batchFittings(room);
+
+  assert.equal(room.children.length,1);
+  assert.equal(room.children[0].layers.mask,2);
+});

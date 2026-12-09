@@ -5,7 +5,6 @@ import { height, walls } from './plan.js';
 export function batchFittings(room) {
   const groups=new Map();
   const local=new T.Matrix4().copy(room.matrixWorld).invert();
-  const point=new T.Vector3();
 
   function collect(node, host) {
     const {hideForShot,onlyForShot,roomPreview}=node.userData;
@@ -18,9 +17,9 @@ export function batchFittings(room) {
       Object.keys(geometry.morphAttributes).length) return;
     const attributes=Object.entries(geometry.attributes).sort(([a],[b])=>a.localeCompare(b))
       .map(([name,attr])=>[name,attr.array.constructor.name,attr.itemSize,attr.normalized].join(':'));
-    point.setFromMatrixPosition(node.matrixWorld);
-    const key=[host.id,material.id,node.castShadow,node.receiveShadow,node.renderOrder,Boolean(geometry.index),
-      Math.floor(point.x/2.8),Math.floor(point.z/2.8),...attributes].join('/');
+    const key=[host.id,material.id,node.castShadow,node.receiveShadow,node.renderOrder,node.layers.mask,
+      Boolean(geometry.index),
+      ...attributes].join('/');
     if(!groups.has(key)) groups.set(key,{host,meshes:[]});
     groups.get(key).meshes.push(node);
   }
@@ -40,6 +39,7 @@ export function batchFittings(room) {
     batch.castShadow=first.castShadow;
     batch.receiveShadow=first.receiveShadow;
     batch.renderOrder=first.renderOrder;
+    batch.layers.mask=first.layers.mask;
     for(const mesh of meshes) mesh.removeFromParent();
     host.add(batch);
   }
