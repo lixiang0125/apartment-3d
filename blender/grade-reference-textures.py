@@ -235,7 +235,7 @@ def grade_ensuite_products():
         save(file, (np.array(base,dtype=np.float32)/255 + 1.55*detail[...,None])[::-1])
 
 
-def grade_media_wall_books():
+def grade_media_wall_photo_details():
     # Detail crops from the user's full-size TV-wall photograph, not page overlays in the viewer.
     photo = bpy.data.images.load(str(ROOT/"references"/"IMG_7195.JPG"), check_existing=True)
     width,height = photo.size
@@ -260,6 +260,8 @@ def grade_media_wall_books():
         spines[::-1], (201,194,180), .73, .19))
     book=rectify(((3223,2905),(3328,2898),(3397,2946),(3240,2958)),(288,208))
     save("tv-display-open-book-from-photo.jpg", np.clip(1.06*book[::-1],0,1))
+    notice=rectify(((496,2033),(618,2035),(606,2456),(490,2457)),(132,472))
+    save("tv-return-notice-from-photo.jpg", notice[::-1])
 
 
 def ceiling_window_light():
@@ -298,6 +300,6 @@ grade_primary_knit()
 grade_secondary_daybed_throw()
 grade_study_finishes()
 grade_ensuite_products()
-grade_media_wall_books()
+grade_media_wall_photo_details()
 ceiling_window_light()
 print("Graded reference textures written to", MEDIA)

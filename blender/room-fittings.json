@@ -369,7 +369,7 @@
   "tvExhibitGlass":{"color":"#e0d9c8","roughness":0.11,"opacity":0.075,"coat":0.43,"twoSided":true},
   "tvBookRail":{"color":"#645344","roughness":0.43,"metalness":0.62},
   "tvDisplayCard":{"color":"#f0e9dc","roughness":0.91,"image":"tv-material-card-from-photo.jpg"},
-  "tvJoineryNotice":{"color":"#eef4f8","roughness":0.82,"image":"tv-joinery-notice.png"},
+  "tvJoineryNotice":{"color":"#eef4f8","roughness":0.82,"image":"tv-return-notice-from-photo.jpg"},
   "tvSconceBronze":{"color":"#504639","roughness":0.35,"metalness":0.62},
   "livingCoveLip":{"color":"#d7d3ca","roughness":0.78,"emission":0.075,"twoSided":true},
   "livingCoveLed":{"color":"#ffe9d4","roughness":0.65,"emission":1.85},
@@ -597,13 +597,13 @@
       {"position":[-0.19,1.293,-0.001],"rotation":[0,1,0,0],"shape":["plane",0.156,0.035],"material":"balconyGlassStamp","noShadow":true},
       {"position":[1.52,1.293,-0.001],"rotation":[0,1,0,0],"shape":["plane",0.156,0.035],"material":"balconyGlassStamp","noShadow":true}
     ]},
-    {"name":"阳台西侧无拉手高柜","position":[0.092,0,9.59],"rotation":[0,0.70711,0,0.70711],"children":[
-      {"name":"高柜柜身","position":[0,1.345,0.100],"shape":["box",1.501,2.682,0.244,0.006],"material":"tvWestJoinery"},
-      {"name":"暗色柜脚踢线","position":[0,0.046,0.226],"shape":["box",1.513,0.093,0.024,0.006],"material":"hardware"},
-      {"name":"灰米色通顶柜门","position":[-0.504,1.391,0.235],"shape":["box",0.491,2.584,0.036,0.006],"material":"tvWestJoinery"},
-      {"name":"灰米色通顶柜门","position":[0,1.391,0.235],"shape":["box",0.491,2.584,0.036,0.006],"material":"tvWestJoinery"},
-      {"name":"灰米色通顶柜门","position":[0.504,1.391,0.235],"shape":["box",0.491,2.584,0.036,0.006],"material":"tvWestJoinery"},
-      {"name":"窄边收口","position":[0.759,1.347,0.139],"shape":["box",0.039,2.69,0.263,0.006],"material":"tvWestJoinery"}
+    {"name":"阳台西侧与包柱齐面的通顶高柜","position":[0.092,0,9.620],"rotation":[0,0.70711,0,0.70711],"children":[
+      {"name":"与护墙齐平的西侧柜身","position":[0,1.31,0.313],"shape":["box",1.461,2.603,0.668,0.008],"material":"tvWestJoinery"},
+      {"name":"通顶柜连续内退黑脚线","position":[0,0.017,0.657],"shape":["box",1.461,0.03,0.019,0.002],"material":"hardware"},
+      {"name":"灰米色通顶柜门","position":[-0.487,1.317,0.656],"shape":["box",0.480,2.568,0.034,0.004],"material":"tvWestJoinery"},
+      {"name":"灰米色通顶柜门","position":[0,1.317,0.656],"shape":["box",0.480,2.568,0.034,0.004],"material":"tvWestJoinery"},
+      {"name":"靠包柱的灰米色通顶柜门","position":[0.487,1.317,0.656],"shape":["box",0.480,2.568,0.034,0.004],"material":"tvWestJoinery"},
+      {"name":"转角护墙与高柜的黑色对缝","position":[0.733,1.313,0.669],"shape":["box",0.004,2.571,0.012,0],"material":"hardware","noShadow":true}
     ]}
   ]},
   {"name":"dining","layer":"moveable","children":[
@@ -1721,6 +1721,8 @@
     {"name":"电视墙灯槽上反射面光源","room":"living","position":[0.578,2.663,5.814],"areaLight":{"size":[0.15,5.02],"color":"#ffe6ce","aim":[0.92,2.744,5.814],"watts":41,"intensity":3.1}},
     {"name":"竖壁灯暖色洗石纹","room":"living","layer":"interior-fixed","position":[0.279,1.484,5.075],"areaLight":{"size":[0.069,0.554],"color":"#ffe8bd","aim":[0.168,1.503,5.061],"watts":4.1,"intensity":1.85}},
     {"name":"矮柜内藏灯带连续照亮书槽和三段书格","room":"living","layer":"interior-fixed","position":[0.352,0.331,6.325],"areaLight":{"size":[0.046,2.83],"color":"#ffe1b6","aim":[0.135,0.16,6.325],"watts":17,"intensity":4.4}},
+    {"name":"矮柜细灯带在石材地面上的暖白漫射","room":"living","layer":"interior-fixed","position":[0.444,0.101,6.74],"areaLight":{"size":[0.016,2.10],"color":"#fff1e1","aim":[0.81,0.008,6.74],"watts":4.6,"intensity":1.8,"specular":0.36}},
+    {"name":"避开阳台包柱透向电视柜前石材的冷日光","room":"living","position":[1.66,1.45,9.06],"areaLight":{"size":[1.56,1.08],"color":"#d9eaff","aim":[0.86,0.015,6.98],"watts":31,"intensity":1.2,"specular":0.38}},
     {"name":"石墙上方嵌入式防眩灯 1","position":[0.298,2.551,7.855],"children":[
       {"name":"哑白圆形灯圈","position":[0,0,0],"shape":["cylinder",0.041,0.039,0.009],"material":"livingCoveLip"},
       {"name":"内缩圆形灯片","position":[0,-0.004,0],"shape":["cylinder",0.027,0.022,0.006],"material":"tvRecessedLight"}
@@ -2126,17 +2128,18 @@
     ]}
   ]},
   {"name":"tv-joinery","layer":"interior-fixed","children":[
-    {"name":"背景墙阳台侧包柱和转角护墙","position":[0,0,0],"children":[
-      {"name":"朝客厅的灰米色包柱面","position":[0.45,1.31,8.689],"shape":["box",0.649,2.58,0.034,0.012],"material":"tvWestJoinery"},
-      {"name":"包柱朝阳台的灰米色弧形侧面","position":[0.763,1.31,8.798],"shape":["box",0.044,2.58,0.239,0.016],"material":"tvWestJoinery"},
-      {"name":"护墙包柱黑色脚线","position":[0.457,0.017,8.675],"shape":["box",0.662,0.032,0.027,0.005],"material":"hardware"},
-      {"name":"护墙脚线侧转角","position":[0.777,0.017,8.791],"shape":["box",0.024,0.032,0.237,0.005],"material":"hardware"}
+    {"name":"电视墙阳台侧连续圆弧包柱","position":[0,0,0],"children":[
+      {"name":"实拍灰米饰面从岩板连续包到西侧高柜","shape":["wrapped-finish",[[0.273,8.660],[0.527,8.645],[0.760,8.625],[0.765,8.737]],[0.765,8.883],0.029,2.601,0.026,0,0,1],"material":"tvWestJoinery"},
+      {"name":"软弧包柱与西侧高柜连贯的退进脚线","shape":["wrapped-finish",[[0.273,8.660],[0.527,8.645],[0.760,8.625],[0.765,8.737]],[0.765,8.883],0.008,0.031,0.012,-0.003,0,1],"material":"hardware"},
+      {"name":"软弧包柱上侧窄阴缝","shape":["wrapped-finish",[[0.273,8.660],[0.527,8.645],[0.760,8.625],[0.765,8.737]],[0.765,8.883],2.584,2.592,0.003,0.001,0,1],"material":"hardware","noShadow":true},
+      {"name":"实拍阳台侧包柱内的小型黑色调光开关","position":[0.533,1.376,8.642],"rotation":[0,0.999848,0,0.017452],"shape":["box",0.067,0.078,0.013,0.003],"material":"controlPanel"},
+      {"name":"通顶高柜对缝旁的蓝白实拍告示","position":[0.7665,1.425,8.826],"rotation":[0,0.70711,0,0.70711],"shape":["plane",0.109,0.434],"material":"tvJoineryNotice","noShadow":true}
     ]},
-    {"position":[0.125,0,6.45],"rotation":[0,0.70711,0,0.70711],"name":"背景墙两侧的混色通顶护墙","children":[
-      {"name":"阳台侧灰米色弧面收口","position":[-2.342,0.019,0.12],"shape":["curved-wall-panel",0.324,2.578,0.105,0.028,0.078,0.024],"material":"tvWestJoinery"},
-      {"name":"阳台侧隐藏踢脚线","position":[-2.352,0.021,0.195],"shape":["box",0.32,0.038,0.044,0.004],"material":"hardware"},
-      {"name":"靠阳台的小型黑色调光面板","position":[-2.297,1.316,0.172],"shape":["box",0.058,0.072,0.014,0.004],"material":"controlPanel"},
-      {"name":"阳台侧护墙蓝白告示","position":[-2.215,1.33,0.176],"shape":["box",0.092,0.224,0.004,0.001],"material":"tvJoineryNotice","noShadow":true},
+    {"name":"电视背景岩板通往餐厅侧高柜的连续收口","position":[0,0,0],"children":[
+      {"name":"覆到结构转角上的实拍岩板收口","shape":["wrapped-finish",[[0.473,4.339],[0.429,4.347],[0.265,4.346],[0.177,4.346]],null,0.012,2.640,0.012,0,0.986,0.928],"material":"tvStone"},
+      {"name":"岩板与暖灰柜门之间的连续细暗线","position":[0.473,1.317,4.341],"shape":["box",0.004,2.616,0.007,0.001],"material":"hardware","noShadow":true}
+    ]},
+    {"position":[0.125,0,6.45],"rotation":[0,0.70711,0,0.70711],"name":"背景墙餐厅侧暖灰通顶柜体","children":[
       {"position":[2.92,1.354,0.269],"shape":["box",1.587,2.665,0.127,0.008],"material":"tvNearJoinery","name":"餐厅侧暖灰木纹通顶柜体"},
       {"position":[2.326,1.354,0.339],"shape":["box",0.388,2.665,0.029,0.001],"material":"tvNearJoinery","name":"餐厅侧暖灰木纹分缝柜门"},
       {"position":[2.722,1.354,0.339],"shape":["box",0.388,2.665,0.029,0.001],"material":"tvNearJoinery","name":"餐厅侧暖灰木纹分缝柜门"},

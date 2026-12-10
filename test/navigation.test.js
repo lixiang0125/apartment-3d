@@ -90,7 +90,8 @@ const cornerApproaches = [
   ['along the dining wall into the hallway', [3.06, 4.35], [4.85, 4.35], ([x, z]) => x > 4.56 && z > 4.49],
   ['diagonally from the hallway to the living room', [4.65, 4.98], [6.06, 6.39], ([x, z]) => x < 4.75 && z > 6.02],
   ['beside the balcony frame from the living room', [.71, 8.30], [.71, 9.66], ([x, z]) => x > .90 && z > 9.27],
-  ['beside the balcony frame from the balcony', [.71, 9.19], [.71, 7.81], ([x, z]) => x > .90 && z < 8.20],
+  // Start just outside the now full-depth balcony cabinet and brush the same jamb.
+  ['beside the balcony frame from the balcony', [.938, 9.19], [.904, 7.81], ([x, z]) => x > .90 && z < 8.20],
   ['diagonally past the study door to the primary bedroom', [7.28, 4.72], [8.83, 3.17], ([x]) => x > 7.98],
   ['diagonally around the secondary bedroom jamb', [7.256, 5.09], [8.53, 6.91], ([x, z]) => x < 7.45 && z > 6.23],
 ];
@@ -107,6 +108,13 @@ for (const [name, from, to, crossed] of cornerApproaches) {
 test('walking directly into the wall away from an opening remains blocked', () => {
   const [x, z] = walk([.35, 8.25], [.35, 9.40]);
   assert.ok(x < .50 && z < 8.57, JSON.stringify({x, z}));
+});
+
+test('the west balcony cabinet blocks entry into its footprint without narrowing the portal', () => {
+  const stop = walk([1.20, 9.53], [.24, 9.53]);
+  assert.ok(stop[0] > .931 && stop[0] < .95, JSON.stringify(stop));
+  const through = walk([1.10, 8.35], [1.10, 9.51]);
+  assert.ok(through[1] > 9.40, JSON.stringify(through));
 });
 
 test('a large movement cannot tunnel through a closed partition', () => {

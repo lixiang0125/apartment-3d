@@ -387,6 +387,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     const indoors=next.mode==='interior';
     const balcony=indoors&&next.room==='balcony';
     const warmLiving=indoors&&next.room==='living'&&(!next.shot||next.shot==='forward');
+    const mediaWall=indoors&&next.room==='living'&&(next.shot==='wall'||next.shot==='console-detail');
     const secondary=indoors&&next.room==='bed';
     const secondaryOpen=secondary&&next.shot==='window-open';
     model.configure(next,balcony||warmLiving||secondary);
@@ -405,12 +406,11 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     if(activeFloorReflection) {
       activeFloorReflection.material.uniforms.polish.value=next.room==='hall'?1.35:
         next.room==='kitchen'?1.18:next.room==='bath'?1.32:next.room==='suite'?1.2:
-        next.room==='living'?2.0:next.room==='balcony'?1.8:1;
+        next.room==='living'?(mediaWall?1.18:2.0):next.room==='balcony'?1.8:1;
     }
     const bedroom=indoors&&roomById[next.room]?.floor==='bedroom';
     const study=indoors&&next.room==='study';
     const warmInterior=indoors&&['entry','kitchen','hall','bath','suite'].includes(next.room);
-    const wallPhoto=indoors&&next.compareAspect&&next.room==='living'&&next.shot==='wall';
     model.setCeilingLook('#e6e3dc','#d9d5ca',.29);
     renderer.toneMappingExposure=bedroom?.73:warmInterior?.82:1.05;
     ambient.color.set(bedroom?'#f4e6d4':warmInterior?'#f9e8d6':'#f5f3ed');
@@ -504,11 +504,12 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       fill.intensity=.30;
       scene.environmentIntensity=commonBath?.34:.39;
     }
-    if(wallPhoto) {
-      renderer.toneMappingExposure=.88;
+    if(mediaWall) {
+      renderer.toneMappingExposure=.87;
       ambient.color.set('#e7eef0');
-      ambient.groundColor.set('#99918b');
+      ambient.groundColor.set('#91959d');
       ambient.intensity=.89;
+      sun.color.set('#e4edf7');
       sun.intensity=.78;
       fill.intensity=.37;
       scene.environmentIntensity=.32;

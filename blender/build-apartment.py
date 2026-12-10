@@ -313,6 +313,41 @@ def curved_wall_panel(name, width, height, return_width, reveal, radius, top_dro
     return surface_mesh(name, vertices, faces, mat, True, uv)
 
 
+def wrapped_finish(name, curve, end, lower, upper, thickness, offset, u0, u1, mat):
+    """Sweep a thin finished panel (or its shadow trim) along a surveyed cubic in plan."""
+    a, b, c, d = (Vector((x, -z)) for x, z in curve)
+    run = []
+    for step in range(25):
+        t = step / 24
+        ab, bc, cd = a.lerp(b, t), b.lerp(c, t), c.lerp(d, t)
+        run.append(ab.lerp(bc, t).lerp(bc.lerp(cd, t), t))
+    if end:
+        run.append(Vector((end[0], -end[1])))
+    distance = [0.]
+    for p, q in zip(run, run[1:]):
+        distance.append(distance[-1] + (q-p).length)
+    vertices, uv, faces = [], [], []
+    for i, point in enumerate(run):
+        tangent = (run[min(i+1,len(run)-1)]-run[max(0,i-1)]).normalized()
+        normal = Vector((-tangent.y,tangent.x))
+        u = u0+(u1-u0)*distance[i]/distance[-1]
+        for shift, z in ((offset,lower),(offset,upper),(offset-thickness,lower),(offset-thickness,upper)):
+            x, y = point+shift*normal
+            vertices.append((x,y,z))
+            uv.append((u,int(z == upper)))
+        if i:
+            j=4*(i-1)
+            faces.extend([(j,j+1,j+5,j+4),(j+2,j+6,j+7,j+3),
+                          (j+1,j+3,j+7,j+5),(j,j+4,j+6,j+2)])
+    finish=len(vertices)-4
+    faces.extend([(0,2,3,1),(finish,finish+1,finish+3,finish+2)])
+    data = surface_mesh(name, vertices, faces, mat, coords=uv)
+    # Keep the horizontal caps crisp while the visible face follows the arc.
+    for face in data.polygons[:-2]:
+        face.use_smooth = face.index % 4 in (0,1)
+    return data
+
+
 def bind_transform(obj, recipe):
     if "position" in recipe:
         obj.location = xyz(recipe["position"])
@@ -374,6 +409,8 @@ def create_surface(collection, parent, name, shape, mat):
         data = surface_mesh(name, vertices, [(0, 1, 2, 3), (4, 5, 6, 7)], mat, coords=coords)
     elif kind == "curved-wall-panel":
         data = curved_wall_panel(name, *args, mat)
+    elif kind == "wrapped-finish":
+        data = wrapped_finish(name, *args, mat)
     elif kind == "ceiling-field":
         path = rounded_outline(*args)
         vertices = [(*point, 0) for point in path]
