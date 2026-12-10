@@ -172,7 +172,10 @@ function updateRoomShots(room) {
   const active=state.shot??list[0].id;
   for(const button of host.children) pressed(button,button.dataset.shot===active);
 }
-function pressed(button,value) { button.setAttribute('aria-pressed',String(value)); }
+function pressed(button,value) {
+  const next=String(value);
+  if(button.getAttribute('aria-pressed')!==next) button.setAttribute('aria-pressed',next);
+}
 function updateUI() {
   const room=roomById[state.room];
   for(const item of rooms) {

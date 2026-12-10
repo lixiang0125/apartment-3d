@@ -8,7 +8,7 @@ const result = await build({
   minify: true,
   write: false,
   legalComments: 'inline',
-  loader: { '.jpg': 'dataurl', '.glb': 'dataurl' },
+  loader: { '.jpg': 'dataurl', '.glb': 'binary' },
 });
 const iconDir = 'node_modules/@phosphor-icons/web/src/regular/';
 const iconCss = await readFile(iconDir + 'style.css', 'utf8');

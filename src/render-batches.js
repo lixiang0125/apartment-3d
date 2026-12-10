@@ -4,9 +4,11 @@ import { height, walls } from './plan.js';
 
 export function batchFittings(room) {
   const groups=new Map();
+  const targets=new Set();
   const local=new T.Matrix4().copy(room.matrixWorld).invert();
 
   function collect(node, host) {
+    if(node.isLight&&node.target) targets.add(node.target);
     const {hideForShot,onlyForShot,roomPreview}=node.userData;
     if(hideForShot||onlyForShot||roomPreview) host=node;
     for(const child of node.children) collect(child,host);
@@ -43,6 +45,19 @@ export function batchFittings(room) {
     for(const mesh of meshes) mesh.removeFromParent();
     host.add(batch);
   }
+
+  // Blender exports a transform node for almost every fitting. When the
+  // meshes have been merged, many of these branches no longer draw anything.
+  // Keep light targets, visibility gates, and any node with runtime metadata.
+  function prune(node) {
+    for(let i=node.children.length-1;i>=0;i--) {
+      const child=node.children[i];
+      prune(child);
+      if((child.type==='Group'||child.type==='Object3D')&&!child.children.length&&
+        !Object.keys(child.userData).length&&!targets.has(child)) node.remove(child);
+    }
+  }
+  prune(room);
 }
 
 const solidWalls=walls.filter(wall=>wall.kind==='wall'||wall.kind==='structure').map(({x1,x2,z1,z2})=>

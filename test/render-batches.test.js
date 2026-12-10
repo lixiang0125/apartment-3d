@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Box3, BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { Box3, BoxGeometry, Group, Mesh, MeshStandardMaterial, Object3D, SpotLight, Vector3 } from 'three';
 import { batchFittings, hiddenByWall } from '../src/render-batches.js';
 
 test('keep bounds visible through a doorway but cull bounds behind a solid wall', ()=>{
@@ -56,4 +56,21 @@ test('preserve the detail layer when merging opaque meshes', ()=>{
 
   assert.equal(room.children.length,1);
   assert.equal(room.children[0].layers.mask,2);
+});
+
+test('prune empty static nodes without deleting a light target or shot gate', ()=>{
+  const room=new Group();
+  const unused=new Group();
+  unused.add(new Object3D());
+  const mount=new Group();
+  const light=new SpotLight();
+  light.target.position.set(1,-1,2);
+  mount.add(light,light.target);
+  const gate=new Group();
+  gate.userData.onlyForShot='a';
+  room.add(unused,mount,gate);
+  room.updateMatrixWorld(true);
+  batchFittings(room);
+  assert.deepEqual(room.children,[mount,gate]);
+  assert.equal(light.target.parent,mount);
 });

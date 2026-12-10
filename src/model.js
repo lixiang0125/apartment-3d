@@ -3,7 +3,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
-import fittingsUrl from './media/apartment-fittings.glb';
+import fittingsBinary from './media/apartment-fittings.glb';
 import { height, outline, rooms, walls, structuralBays } from './plan.js';
 import { batchFittings, hiddenByWall } from './render-batches.js';
 
@@ -371,7 +371,7 @@ export function createApartment(scene) {
     }
   }
 
-  const ready=new GLTFLoader().loadAsync(fittingsUrl).then(({scene:fittings})=>{
+  const ready=new GLTFLoader().parseAsync(fittingsBinary.buffer,'').then(({scene:fittings})=>{
     const mirrorSurfaces=[];
     const lightMounts=[];
     const size=new T.Vector3();
@@ -536,5 +536,24 @@ export function createApartment(scene) {
     ceiling.material.emissive.set(emissive);
     ceiling.material.emissiveIntensity=intensity;
   }
-  return {surfaces,configure,setCameraView,setCeilingLook,ready};
+  function withPreviewMirrors(draw) {
+    const active=mirrors.filter(mirror=>mirror.reflector.visible);
+    for(const mirror of active) {
+      // Preview reflection targets cannot replace the frames that a live
+      // drag reuses. The off-screen camera gets independent targets.
+      mirror.preview??=addMirror(mirror.mesh,(_camera,render)=>render(false)).reflector;
+      mirror.reflector.visible=false;
+      mirror.preview.visible=true;
+      mirror.preview.updateMatrixWorld(true);
+    }
+    try {
+      return draw();
+    } finally {
+      for(const mirror of active) {
+        mirror.preview.visible=false;
+        mirror.reflector.visible=true;
+      }
+    }
+  }
+  return {surfaces,configure,setCameraView,setCeilingLook,withPreviewMirrors,ready};
 }
