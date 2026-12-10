@@ -7,11 +7,30 @@ import fittingsBinary from './media/apartment-fittings.glb';
 import { height, outline, rooms, walls, structuralBays } from './plan.js';
 import { batchFittings, hiddenByWall } from './render-batches.js';
 
+// Skip PBR work whose contribution is identically zero. In particular, the
+// stock rectangle-light code samples the LTC tables before testing its plane.
+const physicalLighting=T.ShaderChunk.lights_physical_pars_fragment
+  .replace('vec2 uv = LTC_Uv( normal, viewDir, roughness );',`
+    if (dot(cross(rectCoords[1] - rectCoords[0], rectCoords[3] - rectCoords[0]),
+      position - rectCoords[0]) < 0.0) return;
+    vec2 uv = LTC_Uv( normal, viewDir, roughness );
+  `)
+  .replace('vec3 irradiance = dotNL * directLight.color;',`
+    if (all(equal(directLight.color, vec3(0.0)))) return;
+    #ifdef USE_CLEARCOAT
+      if (dotNL == 0.0 && dot(geometryClearcoatNormal, directLight.direction) <= 0.0) return;
+    #else
+      if (dotNL == 0.0) return;
+    #endif
+    vec3 irradiance = dotNL * directLight.color;
+  `);
+T.ShaderChunk.lights_physical_pars_fragment=physicalLighting;
+
 function addAreaLightSheen(shader) {
   // Three's rectangle lights evaluate GGX and diffuse, but omit fabric sheen.
   // Integrate the light's projected area and sample its sheen across its width.
   const diffuse = 'reflectedLight.directDiffuse += lightColor * material.diffuseContribution * LTC_Evaluate( normal, viewDir, position, mat3( 1.0 ), rectCoords );';
-  const lighting = T.ShaderChunk.lights_physical_pars_fragment.replace(diffuse, `
+  const lighting = physicalLighting.replace(diffuse, `
     vec3 formFactor = LTC_Evaluate( normal, viewDir, position, mat3( 1.0 ), rectCoords );
     float diffuseEnergy = 1.0;
     #ifdef USE_SHEEN
@@ -253,15 +272,21 @@ function addMirror(mesh, drawWhileMoving) {
 export function createApartment(scene) {
   const roomGroups=[];
   const culled=[];
-  let movingCamera;
-  let renderStep=0;
+  let movingCamera, cullingEnabled, renderStep=0;
+  const lastEye=new T.Vector3(NaN,NaN,NaN);
 
   function setCameraView(camera, step, allowCulling) {
     movingCamera=camera;
     renderStep=step;
+    const enabled=Boolean(camera&&allowCulling);
+    // A drag changes the quaternion every frame, not the eye position or
+    // which rooms can be hidden behind structural walls.
+    if(cullingEnabled===enabled&&(!enabled||lastEye.equals(camera.position))) return;
+    cullingEnabled=enabled;
+    if(enabled) lastEye.copy(camera.position);
     culled.length=0;
     for(const {node,bounds,lights} of roomGroups) {
-      node.visible=!camera||!allowCulling||lights.some(light=>light.visible)||
+      node.visible=!enabled||lights.some(light=>light.visible)||
         !hiddenByWall(bounds,camera.position);
       if(!node.visible) culled.push(node);
     }
@@ -333,6 +358,7 @@ export function createApartment(scene) {
   }
 
   function syncFittings() {
+    cullingEnabled=undefined;
     if(!settings) return;
     const {mode,room,shot,showFurniture,showCabinetry,compareAspect}=settings;
     const interior=mode==='interior';
@@ -469,8 +495,9 @@ export function createApartment(scene) {
       }
     }
     for(const node of mirrorSurfaces) mirrors.push(addMirror(node,mirrorRefresh(mirrors.length)));
-    const required=['moveable','fixed','interior','interior-fixed','floor'];
-    if(required.some(layer=>!layers.has(layer))) throw new Error('Blender scene is missing a layer');
+    if(['moveable','fixed','interior','interior-fixed','floor'].some(layer=>!layers.has(layer))) {
+      throw new Error('Blender scene is missing a layer');
+    }
     scene.add(fittings);
     fittings.updateMatrixWorld(true);
     for(const layer of layers.values()) {
@@ -497,25 +524,21 @@ export function createApartment(scene) {
     bays.forEach(bay=>bay.material=showStructure?P.bay:P.trim);
     selections.forEach(mesh=>mesh.visible=!interior&&mesh.userData.room===room);
     for(const wall of wallModels) {
-      const {kind,segments,opening,panes,stiles,header,span,sill,livingSlider,finish,doorId}=wall;
+      const {kind,segments,opening,panes,stiles,header,span,sill,livingSlider,finish}=wall;
+      const structural=showStructure&&kind==='structure';
       for(const {mesh,cap,low,high} of segments) {
         const above=Math.min(cut,high);
         mesh.visible=above>low;
         mesh.scale.y=Math.max(.001,above-low);
         mesh.position.y=(above+low)/2;
-        mesh.material=showStructure&&kind==='structure'?P.structure:P.wall;
+        mesh.material=structural?P.structure:P.wall;
         if(cap) {
           cap.visible=mesh.visible&&!interior;
           cap.position.y=above;
-          cap.material=showStructure&&kind==='structure'?P.structure:P.cap;
+          cap.material=structural?P.structure:P.cap;
         }
       }
-      if(!opening) continue;
-      if(kind==='kitchen-track') continue;
-      if(kind==='door'){
-        if(opening!==entryOpening) opening.visible=interior&&!fittedDoors.has(doorId);
-        continue;
-      }
+      if(!panes) continue; // Fitted doors and tracks are handled by syncFittings.
       if(interior&&(fittedWindows.has(finish)||(fittedBalconyFront&&finish==='balcony-front'))) {
         opening.visible=false;
         continue;

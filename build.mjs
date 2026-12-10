@@ -1,5 +1,6 @@
 import { build } from 'esbuild';
 import { readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 
 const result = await build({
   entryPoints: ['src/main.js'],
@@ -8,6 +9,19 @@ const result = await build({
   minify: true,
   write: false,
   legalComments: 'inline',
+  plugins: [{
+    name: 'reference-frames',
+    setup(build) {
+      build.onResolve({ filter: /^frames:/ }, ({ path }) => ({ path, namespace: 'frames' }));
+      build.onLoad({ filter: /.*/, namespace: 'frames' }, ({ path }) => {
+        const [, set, list] = path.split(':');
+        const keys = list.split(',');
+        const imports = keys.map((key, i) => `import f${i} from "./${set}-${key.replace('.', '-')}.jpg";`);
+        return { resolveDir: resolve('src/media'), contents: imports.join('\n') +
+          `export default {${keys.map((key,i)=>`"${key}":f${i}`).join(',')}};` };
+      });
+    },
+  }],
   loader: { '.jpg': 'dataurl', '.glb': 'binary' },
 });
 const iconDir = 'node_modules/@phosphor-icons/web/src/regular/';

@@ -19,6 +19,42 @@ const settleDelay=140;
 // Keep motion above CSS resolution on high-density displays without paying the resting cost.
 const movingPixelRatio=1.35;
 
+// Exposure · hemisphere (sky, ground, intensity) · sun · fill · environment.
+const looks={
+  studio:[1.05,'#f5f3ed','#8a8073',1.35,2.1,.61,.49],
+  interior:[1.05,'#f5f3ed','#8a8073',1.24,1.22,.61,.46],
+  entry:[.81,'#f2d9be','#8a8073',.72,.51,.28,.33],
+  kitchen:[.80,'#eee3d1','#8a8073',.69,.54,.29,.31],
+  sink:[.84,'#eef1e9','#8a8073',.78,.54,.29,.31],
+  peninsula:[.88,'#eee3d1','#8a8073',.69,.54,.29,.31],
+  dining:[.73,'#ecede8','#8a8073',.71,.69,.35,.29],
+  table:[.84,'#e3edf0','#8a8073',.83,.69,.35,.29],
+  chairs:[.93,'#e3edf0','#8a8073',.83,.69,.35,.29],
+  hall:[.93,'#f1ede7','#8a8073',1.03,.86,.61,.39],
+  living:[.74,'#ffbf8f','#dca57c',.70,1.22,.12,.14],
+  mediaWall:[.87,'#e7eef0','#91959d',.89,.78,.37,.32],
+  bookcase:[.77,'#eee6d9','#8a8073',.73,.70,.26,.29],
+  reverse:[.81,'#e5e9e5','#8a8073',.80,.78,.34,.34],
+  balcony:[.79,'#e4ded0','#8a8073',.53,1.22,.21,.29],
+  study:[.72,'#f2ecd8','#8a8073',.52,.45,.25,.23],
+  bed:[.75,'#eaddd0','#998a79',.61,.17,.24,.25],
+  openBed:[.82,'#e5edf0','#a9a8a4',.71,.67,.24,.25],
+  primary:[.76,'#e7dccb','#8e7e6b',.48,1.03,.24,.27],
+  closet:[.70,'#e7dccb','#8e7e6b',.48,.90,.24,.27],
+  bath:[.86,'#ffd0aa','#bf9176',.69,.43,.30,.34],
+  suite:[.83,'#eeede6','#a2978a',.71,.43,.30,.39],
+};
+const shotLooks={
+  kitchen:{'sink-front':'sink',peninsula:'peninsula'},
+  dining:{'tabletop-detail':'table','place-settings':'chairs','chair-detail':'chairs'},
+  living:{wall:'mediaWall','console-detail':'mediaWall','window-bookcase':'bookcase',reverse:'reverse'},
+  bed:{'window-open':'openBed'}, primary:{closet:'closet'},
+};
+const polish={hall:1.35,kitchen:1.18,bath:1.32,suite:1.2,living:2,balcony:1.8};
+const defaultSun={position:[1,10,17],target:[5,0,4],color:'#fff2dc'};
+const secondarySun={position:[6.2,8,16],target:[6.4,.10,7.40],color:'#dceef9'};
+const primarySun={position:[17.1,10.8,19.1],target:[9.32,.24,7.17]};
+
 function createFloorReflection(floors,height) {
   const floorShapes=rooms.filter(room=>floors.includes(room.floor)).map(room=>
     new T.ShapeGeometry(new T.Shape(room.shape.map(([x,z])=>new T.Vector2(x,-z)))));
@@ -171,7 +207,6 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     }
     return previewFloors;
   }
-  let activeFloorReflection=null;
   for(const reflection of Object.values(floorReflections)) {
     scene.add(reflection);
     const target=reflection.getRenderTarget();
@@ -191,20 +226,20 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   interior.layers.enable(1);
   previewCamera.layers.enable(1);
   const supportsContactShadows=renderer.extensions.has('EXT_color_buffer_float');
-  const restingColor=new T.WebGLRenderTarget(1,1,{
-    type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),samples:2,
-  });
-  let movingColor;
-  let sceneColor=restingColor;
-  let targetCanvasWidth=0;
-  let targetCanvasHeight=0;
   const contactShadows=new GTAOPass(scene,interior,1,1,undefined,{
     radius:.28,thickness:.36,distanceExponent:1.5,samples:12,
   },{radius:3});
-  // Use the opaque scene's depth so glass, translucent shades and reflections stay clear.
-  contactShadows.setGBuffer(sceneColor.depthTexture);
   contactShadows.output=GTAOPass.OUTPUT.Off;
   const output=createInteriorOutput(contactShadows.gtaoMap,.72);
+  const colorTarget=samples=>new T.WebGLRenderTarget(1,1,{
+    type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),samples,
+  });
+  // Switch the whole color/AO target set without reallocating on start/stop.
+  // Both modes use one pass, with the same shaders and sampling noise.
+  const restTargets={
+    color:colorTarget(2),gtao:contactShadows.gtaoRenderTarget,denoise:contactShadows.pdRenderTarget,
+  };
+  let motionTargets, sceneColor, activeTargets;
   const renderSize=new T.Vector2();
   const compileFrustum=new T.Frustum();
   const compileProjection=new T.Matrix4();
@@ -301,19 +336,18 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     const scale=moving?Math.min(1,movingPixelRatio/pixelRatio):1;
     const width=Math.max(1,Math.floor(renderSize.x*scale));
     const height=Math.max(1,Math.floor(renderSize.y*scale));
-    if(moving&&!movingColor) movingColor=new T.WebGLRenderTarget(1,1,{
-      type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),
-    });
-    const target=moving?movingColor:restingColor;
-    if(sceneColor!==target) {
-      sceneColor=target;
+    const targets=moving?(motionTargets??={
+      color:colorTarget(0),gtao:restTargets.gtao.clone(),denoise:restTargets.denoise.clone(),
+    }):restTargets;
+    if(activeTargets!==targets) {
+      activeTargets=targets;
+      sceneColor=targets.color;
+      contactShadows.gtaoRenderTarget=targets.gtao;
+      contactShadows.pdRenderTarget=targets.denoise;
+      contactShadows.pdMaterial.uniforms.tDiffuse.value=targets.gtao.texture;
+      output.uniforms.occlusion.value=targets.denoise.texture;
+      // Geometry depth, not translucent shades or reflections, feeds AO.
       contactShadows.setGBuffer(sceneColor.depthTexture);
-    }
-    if(targetCanvasWidth!==renderSize.x||targetCanvasHeight!==renderSize.y) {
-      const other=moving?restingColor:movingColor;
-      other?.setSize(1,1);
-      targetCanvasWidth=renderSize.x;
-      targetCanvasHeight=renderSize.y;
     }
     sceneColor.setSize(width,height);
     const aoScale=moving?.31:.67;
@@ -480,159 +514,39 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   }
 
   function applySceneLook(next,preview=false) {
-    const indoors=next.mode==='interior';
-    const balcony=indoors&&next.room==='balcony';
-    const warmLiving=indoors&&next.room==='living'&&(!next.shot||next.shot==='forward');
-    const mediaWall=indoors&&next.room==='living'&&(next.shot==='wall'||next.shot==='console-detail');
-    const secondary=indoors&&next.room==='bed';
-    const secondaryOpen=secondary&&next.shot==='window-open';
+    const {mode,room,shot}=next, indoors=mode==='interior';
+    const balcony=indoors&&room==='balcony', secondary=indoors&&room==='bed';
+    const warmLiving=indoors&&room==='living'&&(!shot||shot==='forward');
+    const mediaWall=indoors&&shotLooks.living[shot]==='mediaWall'&&room==='living';
+    const look=!indoors?'studio':room==='living'&&!warmLiving
+      ? shotLooks.living[shot]??'interior' : shotLooks[room]?.[shot]??room;
     model.configure(next,balcony||warmLiving||secondary);
     scene.background=indoors?daylightColor:studioColor;
     scene.fog.color.copy(scene.background);
-    grid.visible=!indoors;
-    backdrop.visible=!indoors;
-    panorama.visible=indoors&&next.room!=='primary'&&next.room!=='balcony';
-    panorama.position.y=next.room==='primary'||next.room==='bed'?3.12:4.28;
-    const floor=roomById[next.room]?.floor;
-    const reflectors=preview?offscreenFloors():floorReflections;
-    activeFloorReflection=indoors?(floor==='tile'?reflectors.tile:
-      floor==='stone'||floor==='deck'?reflectors.stone:null):null;
-    for(const reflection of [...Object.values(floorReflections),...Object.values(previewFloors??{})]) {
-      reflection.visible=reflection===activeFloorReflection;
-    }
-    if(activeFloorReflection) {
-      activeFloorReflection.material.uniforms.polish.value=next.room==='hall'?1.35:
-        next.room==='kitchen'?1.18:next.room==='bath'?1.32:next.room==='suite'?1.2:
-        next.room==='living'?(mediaWall?1.18:2.0):next.room==='balcony'?1.8:1;
-    }
-    const bedroom=indoors&&roomById[next.room]?.floor==='bedroom';
-    const study=indoors&&next.room==='study';
-    const warmInterior=indoors&&['entry','kitchen','hall','bath','suite'].includes(next.room);
-    model.setCeilingLook('#e6e3dc','#d9d5ca',.29);
-    renderer.toneMappingExposure=bedroom?.73:warmInterior?.82:1.05;
-    ambient.color.set(bedroom?'#f4e6d4':warmInterior?'#f9e8d6':'#f5f3ed');
-    ambient.groundColor.set(warmLiving?'#c48c65':'#8a8073');
-    ambient.intensity=bedroom?.77:warmInterior?1.00:indoors?1.24:1.35;
-    sun.intensity=bedroom?.93:warmInterior?.86:indoors?1.22:2.1;
-    scene.environmentIntensity=bedroom?.36:warmInterior?.39:indoors?.46:.49;
-    fill.intensity=.61;
-    if(warmLiving) {
-      renderer.toneMappingExposure=.74;
-      ambient.color.set('#ffbf8f');
-      ambient.groundColor.set('#dca57c');
-      ambient.intensity=.70;
-      fill.intensity=.12;
-      scene.environmentIntensity=.14;
-      model.setCeilingLook('#ead9c8','#f0b98c',.42);
-    }
-    if(indoors&&next.room==='living'&&(next.shot==='reverse'||next.shot==='window-bookcase')) {
-      const backlitBookcase=next.shot==='window-bookcase';
-      renderer.toneMappingExposure=backlitBookcase?.77:.81;
-      ambient.color.set(backlitBookcase?'#eee6d9':'#e5e9e5');
-      ambient.intensity=backlitBookcase?.73:.80;
-      sun.intensity=backlitBookcase?.70:.78;
-      fill.intensity=backlitBookcase?.26:.34;
-      scene.environmentIntensity=backlitBookcase?.29:.34;
-    }
-    if(study) {
-      renderer.toneMappingExposure=.72;
-      ambient.color.set('#f2ecd8');
-      ambient.intensity=.52;
-      sun.intensity=.45;
-      fill.intensity=.25;
-      scene.environmentIntensity=.23;
-    }
-    if(secondary) {
-      renderer.toneMappingExposure=secondaryOpen?.82:.75;
-      ambient.color.set(secondaryOpen?'#e5edf0':'#eaddd0');
-      ambient.groundColor.set(secondaryOpen?'#a9a8a4':'#998a79');
-      ambient.intensity=secondaryOpen?.71:.61;
-      sun.intensity=secondaryOpen?.67:.17;
-      fill.intensity=.24;
-      scene.environmentIntensity=.25;
-    }
-    if(indoors&&next.room==='hall') {
-      renderer.toneMappingExposure=.93;
-      ambient.color.set('#f1ede7');
-      ambient.intensity=1.03;
-    }
-    if(indoors&&next.room==='entry') {
-      renderer.toneMappingExposure=.81;
-      ambient.color.set('#f2d9be');
-      ambient.intensity=.72;
-      sun.intensity=.51;
-      fill.intensity=.28;
-      scene.environmentIntensity=.33;
-    }
+    grid.visible=backdrop.visible=!indoors;
+    panorama.visible=indoors&&room!=='primary'&&!balcony;
+    panorama.position.y=room==='primary'||secondary?3.12:4.28;
+    const floor=roomById[room]?.floor, reflectors=preview?offscreenFloors():floorReflections;
+    const active=indoors&&(floor==='tile'?reflectors.tile:floor==='stone'||floor==='deck'?reflectors.stone:null);
+    for(const reflection of [...Object.values(floorReflections),...Object.values(previewFloors??{})])
+      reflection.visible=reflection===active;
+    if(active) active.material.uniforms.polish.value=mediaWall?1.18:polish[room]??1;
+    const [exposure,sky,ground,hemi,key,fillPower,environmentPower]=looks[look]??looks.interior;
+    renderer.toneMappingExposure=exposure;
+    ambient.color.set(sky);
+    ambient.groundColor.set(ground);
+    ambient.intensity=hemi;
+    fill.intensity=fillPower;
+    scene.environmentIntensity=environmentPower;
+    if(warmLiving) model.setCeilingLook('#ead9c8','#f0b98c',.42);
+    else model.setCeilingLook('#e6e3dc','#d9d5ca',.29);
     const windowSun=balcony?balconySun:warmLiving?livingWindowSun:null;
-    sun.position.set(...(windowSun?.position??[1,10,17]));
-    sun.target.position.set(...(windowSun?.target??[5,0,4]));
-    sun.color.set(windowSun?.color??'#fff2dc');
-    if(secondary) {
-      sun.position.set(6.2,8.0,16.0);
-      sun.target.position.set(6.4,.10,7.40);
-      sun.color.set('#dceef9');
-    }
-    sun.shadow.normalBias=windowSun ? .012 : .025;
-    if(windowSun) sun.intensity=windowSun.intensity;
-    if(balcony) {
-      renderer.toneMappingExposure=.79;
-      ambient.color.set('#e4ded0');
-      ambient.intensity=.53;
-      fill.intensity=.21;
-      scene.environmentIntensity=.29;
-    }
-    if(indoors&&next.room==='kitchen') {
-      const closedBlind=next.shot==='sink-front';
-      renderer.toneMappingExposure=closedBlind?.84:next.shot==='peninsula'?.88:.80;
-      ambient.color.set(closedBlind?'#eef1e9':'#eee3d1');
-      ambient.intensity=closedBlind?.78:.69;
-      sun.intensity=.54;
-      fill.intensity=.29;
-      scene.environmentIntensity=.31;
-    }
-    if(indoors&&(next.room==='bath'||next.room==='suite')) {
-      const commonBath=next.room==='bath';
-      renderer.toneMappingExposure=commonBath?.86:.83;
-      ambient.color.set(commonBath?'#ffd0aa':'#eeede6');
-      ambient.groundColor.set(commonBath?'#bf9176':'#a2978a');
-      ambient.intensity=commonBath?.69:.71;
-      sun.intensity=.43;
-      fill.intensity=.30;
-      scene.environmentIntensity=commonBath?.34:.39;
-    }
-    if(mediaWall) {
-      renderer.toneMappingExposure=.87;
-      ambient.color.set('#e7eef0');
-      ambient.groundColor.set('#91959d');
-      ambient.intensity=.89;
-      sun.color.set('#e4edf7');
-      sun.intensity=.78;
-      fill.intensity=.37;
-      scene.environmentIntensity=.32;
-    }
-    if(indoors&&next.room==='dining') {
-      const fromKitchen=next.shot==='place-settings'||next.shot==='chair-detail';
-      const tabletop=next.shot==='tabletop-detail';
-      renderer.toneMappingExposure=fromKitchen?.93:tabletop?.84:.73;
-      ambient.color.set(fromKitchen||tabletop?'#e3edf0':'#ecede8');
-      ambient.intensity=fromKitchen||tabletop?.83:.71;
-      sun.intensity=.69;
-      fill.intensity=.35;
-      scene.environmentIntensity=.29;
-    }
-    if(indoors&&next.room==='primary') {
-      const closet=next.shot==='closet';
-      renderer.toneMappingExposure=closet?.70:.76;
-      ambient.color.set('#e7dccb');
-      ambient.groundColor.set('#8e7e6b');
-      ambient.intensity=.48;
-      sun.position.set(17.1,10.8,19.1);
-      sun.target.position.set(9.32,.24,7.17);
-      sun.intensity=closet?.90:1.03;
-      fill.intensity=.24;
-      scene.environmentIntensity=.27;
-    }
+    const sunPose=windowSun??(secondary?secondarySun:indoors&&room==='primary'?primarySun:defaultSun);
+    sun.position.set(...sunPose.position);
+    sun.target.position.set(...sunPose.target);
+    sun.color.set(mediaWall?'#e4edf7':sunPose.color??defaultSun.color);
+    sun.intensity=windowSun?.intensity??key;
+    sun.shadow.normalBias=windowSun?.012:.025;
     sceneChanged();
   }
 
@@ -707,12 +621,9 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   }
   function clearMeasure() {
     points=[];
-    disposeMeasureLine();
-    onMeasure(points.length,0);
-    invalidate();
-  }
-  function disposeMeasureLine() {
     measureGroup.clear();
+    onMeasure(0,0);
+    invalidate();
   }
   function addPoint() {
     const hit=raycaster.ray.intersectPlane(floorPlane,new T.Vector3());
@@ -819,8 +730,11 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   }
   function finishFrame() {
     presentUI=false;
-    const north=projectPoint.set(0,0,-1).applyQuaternion(activeCamera.quaternion.clone().invert());
-    const compassAngle=activeCamera===interior?angles.y:Math.atan2(north.x,north.y);
+    let compassAngle=angles.y;
+    if(activeCamera!==interior) {
+      const north=projectPoint.set(0,0,-1).applyQuaternion(activeCamera.quaternion.clone().invert());
+      compassAngle=Math.atan2(north.x,north.y);
+    }
     onFrame(project,compassAngle);
     if(element.hasAttribute('aria-busy')) element.removeAttribute('aria-busy');
     dirty=false;
@@ -891,5 +805,5 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     finishFrame();
   }
   requestFrame();
-  return {update,zoom,setMeasure,repaint:invalidate};
+  return {update,zoom,setMeasure};
 }

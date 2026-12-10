@@ -1,411 +1,243 @@
 import { rooms, roomById, outline, walls, viewpoints } from './plan.js';
 import { startViewer } from './viewer.js';
-import entryFrame from './media/frame-10.jpg';
-import nicheFrame from './media/frame-11.jpg';
-import suiteDoorFrame from './media/frame-65.jpg';
-import suiteMirrorFrame from './media/frame-68.jpg';
-import diningFrame from './media/frame-14.jpg';
-import kitchenFrame from './media/frame-17.jpg';
-import livingFrame from './media/frame-30.jpg';
-import balconyFrame from './media/frame-41.jpg';
-import hallFrame from './media/frame-47.jpg';
-import bathFrame from './media/frame-49.jpg';
-import studyFrame from './media/frame-53.jpg';
-import bedFrame from './media/frame-57.jpg';
-import suiteFrame from './media/frame-66.jpg';
-import primaryFrame from './media/frame-82.jpg';
-import primaryDoorFrame from './media/frame-92.jpg';
-
-import photoLiving from './media/ref-living-room.jpg';
-import photoWall from './media/ref-tv-wall.jpg';
-import alt7 from './media/alt-7.jpg';
-import alt10 from './media/alt-10.jpg';
-import alt16 from './media/alt-16.jpg';
-import alt18 from './media/alt-18.jpg';
-import alt19 from './media/alt-19.jpg';
-import alt21 from './media/alt-21.jpg';
-import alt22 from './media/alt-22.jpg';
-import alt25 from './media/alt-25.jpg';
-import alt26 from './media/alt-26.jpg';
-import diningChairs from './media/frame-24-5.jpg';
-import diningNear from './media/frame-25.jpg';
-import alt29 from './media/alt-29.jpg';
-import alt30 from './media/alt-30.jpg';
-import alt32 from './media/alt-32.jpg';
-import alt33 from './media/alt-33.jpg';
-import alt34 from './media/alt-34.jpg';
-import alt36 from './media/alt-36.jpg';
-import alt37 from './media/alt-37.jpg';
-import alt38 from './media/alt-38.jpg';
-import alt39 from './media/alt-39.jpg';
-import alt41 from './media/alt-41.jpg';
-import alt426 from './media/alt-42-6.jpg';
-import alt43 from './media/alt-43.jpg';
-import alt52 from './media/alt-52.jpg';
-import alt46 from './media/alt-46.jpg';
-import alt54 from './media/alt-54.jpg';
-import alt55 from './media/alt-55.jpg';
-import alt57 from './media/alt-57.jpg';
-import alt59 from './media/alt-59.jpg';
-import alt63 from './media/alt-63.jpg';
-import alt58 from './media/alt-58.jpg';
-import alt61 from './media/alt-61.jpg';
-import alt64 from './media/alt-64.jpg';
+import video from 'frames:frame:10,11,14,17,24.5,25,30,41,47,49,53,57,65,66,68,82,92';
+import extra from 'frames:alt:7,10,16,18,19,21,22,25,26,29,30,32,33,34,36,37,38,39,41,42.6,43,46,52,54,55,57,58,59,61,63,64';
+import livingPhoto from './media/ref-living-room.jpg';
+import wallPhoto from './media/ref-tv-wall.jpg';
 
 const photos={
-  living:{image:photoLiving,label:'客厅实拍',filename:'img_20261205_155945.HEIC'},
-  wall:{image:photoWall,label:'电视背景墙实拍',filename:'IMG_7195.JPG'},
+  living:[livingPhoto,'客厅实拍','img_20261205_155945.HEIC'],
+  wall:[wallPhoto,'电视背景墙实拍','IMG_7195.JPG'],
 };
-const alternative={
-  7:[alt7,'玄关'],10:[alt10,'厨房'],16:[alt16,'客厅'],18:[alt18,'阳台单椅与边几'],19:[alt19,'阳台'],21:[alt21,'沙发旁书柜与绿植'],22:[alt22,'客餐厅反向'],
-  25:[alt25,'餐厅与长凳'],26:[alt26,'餐桌与靠墙长凳'],29:[alt29,'公卫门口看过道'],30:[alt30,'卧室过道'],32:[alt32,'公卫门口'],33:[alt33,'公卫镜柜和淋浴'],34:[alt34,'公卫'],36:[alt36,'多功能房和主卧门口'],37:[alt37,'多功能房'],38:[alt38,'多功能房挂衣区'],39:[alt39,'多功能房地台'],41:[alt41,'次卧窗边卧榻'],43:[alt43,'次卧与书桌'],46:[alt46,'主卧与主卫入口'],
-  52:[alt52,'主卧床品'],54:[alt54,'主卧玻璃展柜'],55:[alt55,'展柜与窗角陈列近景'],57:[alt57,'南窗坐榻'],58:[alt58,'主卧床头'],59:[alt59,'主卫外墙饰面'],61:[alt61,'主卧过道'],63:[alt63,'过道挂画'],64:[alt64,'主卫'],
-  42.6:[alt426,'次卧画桌与靠门窄开放格'],
+const extraLabels={
+  7:'玄关',10:'厨房',16:'客厅',18:'阳台单椅与边几',19:'阳台',21:'沙发旁书柜与绿植',22:'客餐厅反向',
+  25:'餐厅与长凳',26:'餐桌与靠墙长凳',29:'公卫门口看过道',30:'卧室过道',
+  32:'公卫门口',33:'公卫镜柜和淋浴',34:'公卫',36:'多功能房和主卧门口',37:'多功能房',38:'多功能房挂衣区',39:'多功能房地台',
+  41:'次卧窗边卧榻',43:'次卧与书桌',46:'主卧与主卫入口',52:'主卧床品',54:'主卧玻璃展柜',55:'展柜与窗角陈列近景',
+  57:'南窗坐榻',58:'主卧床头',59:'主卫外墙饰面',61:'主卧过道',63:'过道挂画',64:'主卫',42.6:'次卧画桌与靠门窄开放格',
 };
-const roomAlternative={entry:7,kitchen:10,dining:25,balcony:19,study:37,bed:43,bath:34,suite:64};
-
-const references = {
-  10:entryFrame,11:nicheFrame,14:diningFrame,17:kitchenFrame,24.5:diningChairs,25:diningNear,30:livingFrame,41:balconyFrame,47:hallFrame,49:bathFrame,
-  53:studyFrame,57:bedFrame,65:suiteDoorFrame,66:suiteFrame,68:suiteMirrorFrame,82:primaryFrame,92:primaryDoorFrame,
-};
-const videoLabels = {11:'玄关柜开放格',17:'厨房正面与闭合百叶',24.5:'两把餐椅和长凳',25:'餐厅桌面与吊灯',47:'从餐厅看卧室过道',57:'次卧百叶升起时的卧榻',65:'主卫门口',68:'主卫镜柜收纳',92:'主卧门套与过道对面的挂衣区'};
-const $ = selector=>document.querySelector(selector);
-const $$ = selector=>[...document.querySelectorAll(selector)];
-const icon = name=>'<i class="ph ph-'+name+'" aria-hidden="true"></i>';
-const state={mode:'interior',room:'living',shot:null,compare:false,showFurniture:true,showCabinetry:true,showStructure:false,showLabels:true,measure:false};
-const element=$('#scene');
-const viewerElement=$('#viewer');
-const roomList=$('#room-list');
-const labelHost=$('#labels');
-const dialog=$('#source-dialog');
-const frames=$('#source-video');
-const supplement=$('#source-extra');
+const videoLabels={11:'玄关柜开放格',17:'厨房正面与闭合百叶',24.5:'两把餐椅和长凳',25:'餐厅桌面与吊灯',47:'从餐厅看卧室过道',57:'次卧百叶升起时的卧榻',65:'主卫门口',68:'主卫镜柜收纳',92:'主卧门套与过道对面的挂衣区'};
+const defaultAlt={entry:7,kitchen:10,dining:25,balcony:19,study:37,bed:43,bath:34,suite:64};
+const stamp=frame=>'0'+Math.floor(frame/60)+':'+String(frame%60).padStart(2,'0');
+const layers={furniture:'showFurniture',cabinetry:'showCabinetry',structure:'showStructure','labels-toggle':'showLabels'};
+const state={mode:'interior',room:'living',shot:null,compare:false,showFurniture:true,showCabinetry:true,
+  showStructure:false,showLabels:true,measure:false};
+const dom=Object.fromEntries([...document.querySelectorAll('[id]')].map(node=>[node.id,node]));
+const {scene,viewer:stage,labels,'room-shots':shots,'source-dialog':dialog}=dom;
+const modes=[...stage.querySelectorAll('[data-mode]')];
 const touch=matchMedia('(pointer: coarse)');
-let viewer;
-
-const buttons={};
-const markers={};
-const mapRooms={};
-for(const room of rooms) {
-  const button=document.createElement('button');
-  button.type='button';
-  button.innerHTML=icon(room.icon)+room.name;
-  button.addEventListener('click',()=>chooseRoom(room.id));
-  roomList.append(button);
-  buttons[room.id]=button;
-
-  const marker=document.createElement('button');
-  marker.type='button';
-  marker.className='room-label';
-  marker.textContent=room.name;
-  marker.tabIndex=-1;
-  marker.hidden=true;
-  marker.addEventListener('click',()=>chooseRoom(room.id));
-  labelHost.append(marker);
-  markers[room.id]=marker;
+const icon=name=>'<i class="ph ph-'+name+'" aria-hidden="true"></i>';
+const set=(node,key,value)=>{if(node[key]!==value) node[key]=value;};
+const press=(node,value)=>{if(node.ariaPressed!==String(value)) node.ariaPressed=String(value);};
+const create=(parent,tag,attrs={},text,svg=false)=>{
+  const node=svg?document.createElementNS('http://www.w3.org/2000/svg',tag):document.createElement(tag);
+  for(const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
+  if(text!==undefined) node.textContent=text;
+  parent.append(node);
+  return node;
+};
+const map=create(dom['mini-plan'],'svg',{viewBox:'-1.9 -.75 15 12.0','aria-hidden':'true'},undefined,true);
+const mapNode=(tag,attrs,text)=>create(map,tag,attrs,text,true);
+const poly=shape=>shape.map(point=>point.join(',')).join(' ');
+mapNode('polygon',{points:poly(outline),fill:'#dfe4d4'});
+const markers=rooms.map(({id,icon:mark,name,shape,label})=>{
+  const attrs={'data-room':id};
+  const button=create(dom['room-list'],'button',{type:'button',...attrs});
+  button.innerHTML=icon(mark)+name;
+  const marker=create(labels,'button',{type:'button',class:'room-label',tabindex:-1,hidden:'',...attrs},name);
+  const area=mapNode('polygon',{points:poly(shape),class:'map-room',...attrs});
+  mapNode('text',{x:label[0],y:label[1]+.15},name);
+  return {id,label,button,marker,area};
+});
+for(const {kind,x1,x2,z1,z2} of walls) {
+  if(!['door','balcony-upper'].includes(kind)) mapNode('line',{x1,y1:z1,x2,y2:z2,class:'map-wall '+
+    (['window','sliding','kitchen-track','rail','interior-window'].includes(kind)?'map-window':'')});
 }
+mapNode('text',{x:11.23,y:.61},'N');
+mapNode('path',{d:'M11.23 .79 L10.98 1.41 L11.23 1.25 L11.48 1.41 Z',fill:'#6b785d'});
 
-const namespace='http://www.w3.org/2000/svg';
-function svg(tag,attributes,parent) {
-  const result=document.createElementNS(namespace,tag);
-  for(const [key,value] of Object.entries(attributes)) result.setAttribute(key,value);
-  parent.append(result);
-  return result;
-}
-const map=svg('svg',{viewBox:'-1.9 -.75 15 12.0','aria-hidden':'true'},$('#mini-plan'));
-const polygon=points=>points.map(point=>point.join(',')).join(' ');
-svg('polygon',{points:polygon(outline),fill:'#dfe4d4'},map);
-for(const room of rooms) {
-  const area=svg('polygon',{points:polygon(room.shape),class:'map-room'},map);
-  area.addEventListener('click',()=>chooseRoom(room.id));
-  mapRooms[room.id]=area;
-  svg('text',{x:room.label[0],y:room.label[1]+.15},map).textContent=room.name;
-}
-for(const wall of walls) {
-  if(wall.kind==='door'||wall.kind==='balcony-upper') continue;
-  svg('line',{x1:wall.x1,y1:wall.z1,x2:wall.x2,y2:wall.z2,class:'map-wall '+(['window','sliding','kitchen-track','rail','interior-window'].includes(wall.kind)?'map-window':'')},map);
-}
-svg('text',{x:11.23,y:.61},map).textContent='N';
-svg('path',{d:'M11.23 .79 L10.98 1.41 L11.23 1.25 L11.48 1.41 Z',fill:'#6b785d'},map);
-
-function timestamp(frame) { return '0'+Math.floor(frame/60)+':'+String(frame%60).padStart(2,'0'); }
-function currentSource() {
-  const room=roomById[state.room];
-  if(!room) return null;
-  const list=viewpoints[room.id]??[];
-  const shot=list.find(item=>item.id===state.shot)??list[0];
-  if(shot?.reference===false) return null;
+let viewer, source, selected, labelPositionDirty=true;
+function currentSource(room,shot) {
+  if(!room||shot?.reference===false) return;
   if(shot?.photo) {
-    const {image,label}=photos[shot.photo];
+    const [image,label]=photos[shot.photo];
     return {image,label,tab:'extra',key:shot.photo,stamp:'',aspect:4/3};
   }
-  const alt=shot?.alt??(!shot?.video&&roomAlternative[room.id]);
-  if(alt){
-    return {image:alternative[alt][0],label:'补充视频',tab:'extra',key:String(alt),stamp:timestamp(alt),aspect:9/16};
-  }
-  const frame=shot?.video??room.frame;
-  return frame?{image:references[frame],label:'原视频',tab:'video',key:String(frame),stamp:timestamp(frame),aspect:9/16}:null;
+  const alt=shot?.alt??(!shot?.video&&defaultAlt[room.id]);
+  const frame=alt||shot?.video||room.frame;
+  if(frame) return {image:(alt?extra:video)[frame],label:alt?'补充视频':'原视频',
+    tab:alt?'extra':'video',key:String(frame),stamp:stamp(frame),aspect:9/16};
 }
-function updateRoomShots(room) {
-  const host=$('#room-shots');
-  const list=viewpoints[room?.id]??[];
-  host.hidden=state.mode!=='interior'||!list.length;
-  if(!list.length) {
-    host.replaceChildren();
-    return;
-  }
-  if(host.dataset.room!==room.id||host.childElementCount!==list.length) {
-    host.dataset.room=room.id;
-    host.replaceChildren();
-    for(const shot of list) {
-      const button=document.createElement('button');
-      button.type='button';
-      button.dataset.shot=shot.id;
-      button.textContent=shot.label;
-      button.addEventListener('click',()=>{
-        state.shot=shot.id;
-        update({reframe:true});
-      });
-      host.append(button);
-    }
-  }
-  const active=state.shot??list[0].id;
-  for(const button of host.children) pressed(button,button.dataset.shot===active);
-}
-function pressed(button,value) {
-  const next=String(value);
-  if(button.getAttribute('aria-pressed')!==next) button.setAttribute('aria-pressed',next);
-}
-function updateUI() {
-  const room=roomById[state.room];
-  for(const item of rooms) {
-    const selected=state.room===item.id;
-    pressed(buttons[item.id],selected);
-    markers[item.id].classList.toggle('is-selected',selected);
-    mapRooms[item.id].classList.toggle('is-active',selected);
-  }
-  pressed($('#overview'),!state.room);
-  $$('[data-mode]').forEach(button=>pressed(button,button.dataset.mode===state.mode));
-  pressed($('#furniture'),state.showFurniture);
-  pressed($('#cabinetry'),state.showCabinetry);
-  pressed($('#structure'),state.showStructure);
-  pressed($('#labels-toggle'),state.showLabels);
-  pressed($('#measure'),state.measure);
-  $('#structure-legend').hidden=!state.showStructure;
-  labelHost.hidden=state.measure||!state.showLabels||state.mode==='interior';
-  $('#room-title').textContent=room?.name??'全屋布局';
-  $('#room-note').textContent=room?.note??'入口连着厨房和餐厅，客厅向阳台展开。经中部过道可进入三个房间及公卫，主卧带独立卫生间。';
-  const source=currentSource();
-  $('#room-reference').hidden=!source;
-  updateRoomShots(room);
-  $('#scene-title').textContent=room?.name??'全屋';
-  $('#scene-type').textContent=state.mode==='interior'?'3D 样板间':state.mode==='plan'?'俯视布局':'轴测模型';
-  $('#plan-note').hidden=state.mode!=='plan'||state.measure;
-  $('#reference-frame').hidden=!source;
-  $('#mini-plan').hidden=state.mode==='interior'&&Boolean(source);
-  if(source) {
-    const image=$('#reference-image');
-    if(image.src!==source.image) image.src=source.image;
-    image.alt=(room?.name??'')+source.label;
-    image.dataset.room=room.id;
-    image.dataset.source=source.key;
-    $('#reference-caption').textContent=source.label;
-    $('#reference-time').textContent=source.stamp;
-  }
-  const comparing=state.compare&&state.mode==='interior'&&Boolean(source);
-  pressed($('#compare-button'),comparing);
-  $('#compare-button').disabled=!source;
-  $('#compare').hidden=!comparing;
-  viewerElement.classList.toggle('is-comparing',comparing);
+function update(options) {
+  const {room:id,mode,compare,measure,showLabels,showStructure}=state;
+  const room=roomById[id], views=viewpoints[id]??[], shot=views.find(item=>item.id===state.shot)??views[0];
+  const interior=mode==='interior', plan=mode==='plan';
+  source=currentSource(room,shot);
+  const comparing=compare&&interior&&!!source;
   state.compareAspect=comparing?source.aspect:undefined;
-  if(comparing) {
-    const image=$('#compare-image');
-    if(image.src!==source.image) image.src=source.image;
-    image.alt=(room?.name??'')+source.label;
-    $('#compare-caption').textContent=source.label;
-    $('#compare-time').textContent=source.stamp;
+  // Only the old and new room receive selection updates.
+  if(selected?.id!==id) {
+    const next=markers.find(mark=>mark.id===id);
+    for(const mark of [selected,next].filter(Boolean)) {
+      const active=mark===next;
+      press(mark.button,active);
+      mark.marker.classList.toggle('is-selected',active);
+      mark.area.classList.toggle('is-active',active);
+    }
+    selected=next;
   }
-  element.dataset.view=state.mode;
-  element.dataset.measuring=String(state.measure);
-  $('#help-text').textContent=state.measure
-    ? '在户型内点两处 · 第三次点击重测'
-    : state.mode==='interior' ? (touch.matches?'拖动看向四周 · 按加减缩放':'拖动看向四周 · WASD 移动 · 滚轮缩放')
-      : state.mode==='plan' ? '拖动平移 · 滚轮或双指缩放'
-        : touch.matches?'单指旋转 · 双指平移和缩放':'拖动旋转 · 滚轮缩放 · 右键平移';
-}
-function update(options={}) {
-  updateUI();
+  press(dom.overview,!id);
+  modes.forEach(button=>press(button,button.dataset.mode===mode));
+  for(const [id,key] of Object.entries(layers)) press(dom[id],state[key]);
+  press(dom.measure,measure);
+  press(dom['compare-button'],comparing);
+  set(dom['compare-button'],'disabled',!source);
+  stage.classList.toggle('is-comparing',comparing);
+  const visibility={labels:!measure&&showLabels&&!interior,'structure-legend':showStructure,
+    'plan-note':plan&&!measure,'room-reference':!!source,'reference-frame':!!source,
+    'mini-plan':!(interior&&source),compare:comparing,'room-shots':interior&&views.length>0};
+  for(const [id,visible] of Object.entries(visibility)) set(dom[id],'hidden',!visible);
+  const texts={'room-title':room?.name??'全屋布局','scene-title':room?.name??'全屋',
+    'room-note':room?.note??'入口连着厨房和餐厅，客厅向阳台展开。经中部过道可进入三个房间及公卫，主卧带独立卫生间。',
+    'scene-type':interior?'3D 样板间':plan?'俯视布局':'轴测模型',
+    'help-text':measure?'在户型内点两处 · 第三次点击重测':interior
+      ? (touch.matches?'拖动看向四周 · 按加减缩放':'拖动看向四周 · WASD 移动 · 滚轮缩放')
+      : plan?'拖动平移 · 滚轮或双指缩放':touch.matches?'单指旋转 · 双指平移和缩放':'拖动旋转 · 滚轮缩放 · 右键平移'};
+  for(const [id,text] of Object.entries(texts)) set(dom[id],'textContent',text);
+  for(const scope of [source&&'reference',comparing&&'compare'].filter(Boolean)) {
+    const image=dom[scope+'-image'];
+    set(image,'src',source.image);
+    set(image,'alt',room.name+source.label);
+    set(dom[scope+'-caption'],'textContent',source.label);
+    set(dom[scope+'-time'],'textContent',source.stamp);
+    if(scope==='reference') Object.assign(image.dataset,{room:id,source:source.key});
+  }
+  if(shots.dataset.room!==(id??'')) {
+    shots.dataset.room=id??'';
+    shots.replaceChildren();
+    for(const view of views) create(shots,'button',{type:'button','data-shot':view.id},view.label);
+  }
+  for(const button of shots.children) press(button,button.dataset.shot===shot?.id);
+  Object.assign(scene.dataset,{view:mode,measuring:String(measure)});
+  labelPositionDirty=true;
   viewer?.update(state,options);
+}
+function measureStatus(count,distance) {
+  dom['measure-readout'].hidden=!state.measure;
+  dom['measure-readout'].textContent=count===2?'水平距离 ≈ '+distance.toFixed(2)+' m':
+    count===1?'选择第二个测量点':'选择第一个测量点';
+}
+function clearMeasure() {
+  if(state.measure) { state.measure=false; viewer?.setMeasure(false); }
 }
 function chooseRoom(id) {
   if(state.room!==id) state.shot=null;
   state.room=id;
   if(state.mode==='interior'&&!id) state.mode='orbit';
-  closeMeasure();
+  clearMeasure();
   update({reframe:true});
 }
 function chooseMode(mode) {
-  if(mode!=='plan') closeMeasure();
+  if(mode!=='plan') clearMeasure();
   if(mode!=='interior') state.compare=false;
-  state.mode=mode;
   if(mode==='interior'&&!state.room) state.room='living';
+  state.mode=mode;
   update({reframe:true});
 }
-function closeMeasure() {
-  if (!state.measure) return;
-  state.measure=false;
-  viewer?.setMeasure(false);
-}
-function measureStatus(count,distance) {
-  const readout=$('#measure-readout');
-  readout.hidden=!state.measure;
-  readout.textContent=count===2?('水平距离 ≈ '+distance.toFixed(2)+' m')
-    :count===1?'选择第二个测量点':'选择第一个测量点';
-}
-
-const needle=$('#compass-needle');
 function placeLabels(project,angle) {
-  needle.style.transform='rotate('+angle+'rad)';
-  for(const room of rooms) {
-    const marker=markers[room.id];
-    const [x,y,z]=project(room.label[0],state.mode==='plan'?1.38:1.12,room.label[1]);
-    const visible=state.showLabels&&!state.measure&&state.mode!=='interior'
-      &&(!state.room||state.room===room.id)
-      &&Math.abs(x)<.90&&Math.abs(y)<.83&&Math.abs(z)<1;
-    marker.hidden=!visible;
-    if(visible) {
-      marker.style.left=(x*.5+.5)*100+'%';
-      marker.style.top=(.5-y*.5)*100+'%';
-    }
+  dom['compass-needle'].style.transform='rotate('+angle+'rad)';
+  if(labels.hidden&&!labelPositionDirty) return;
+  labelPositionDirty=false;
+  for(const {id,marker,label} of markers) {
+    if(labels.hidden||(state.room&&state.room!==id)) { set(marker,'hidden',true); continue; }
+    const [x,y,z]=project(label[0],state.mode==='plan'?1.38:1.12,label[1]);
+    const visible=Math.abs(x)<.90&&Math.abs(y)<.83&&Math.abs(z)<1;
+    set(marker,'hidden',!visible);
+    if(visible) Object.assign(marker.style,{left:(x*.5+.5)*100+'%',top:(.5-y*.5)*100+'%'});
   }
-}
-
-try {
-  viewer=startViewer({element,onPick:chooseRoom,onMeasure:measureStatus,onFrame:placeLabels});
-} catch(error) {
-  console.error(error);
-  $('#viewer-fallback').hidden=false;
-  $$('[data-mode], [data-camera], .layers button').forEach(button=>button.disabled=true);
-}
-update();
-$('#overview').addEventListener('click',()=>{
-  state.mode=state.mode==='plan'?'plan':'orbit';
-  state.compare=false;
-  chooseRoom(null);
-});
-function toggleComparison() {
-  if(!currentSource()) return;
-  state.compare=!state.compare;
-  if(state.compare) {
-    chooseMode('interior');
-  } else {
-    update();
-  }
-}
-$('#compare-button').addEventListener('click',toggleComparison);
-$('#reference-frame').addEventListener('click',toggleComparison);
-$$('[data-mode]').forEach(button=>button.addEventListener('click',()=>chooseMode(button.dataset.mode)));
-$$('[data-camera]').forEach(button=>button.addEventListener('click',()=>{
-  const cmd=button.dataset.camera;
-  if(cmd==='reset') {
-    if(state.measure) viewer?.setMeasure(true);
-    update({reframe:true});
-  } else {
-    viewer?.zoom(cmd==='in'?1:-1);
-  }
-}));
-for(const [selector,key] of [['#furniture','showFurniture'],['#cabinetry','showCabinetry'],['#structure','showStructure'],['#labels-toggle','showLabels']]){
-  $(selector).addEventListener('click',()=>{state[key]=!state[key];update();});
-}
-$('#measure').addEventListener('click',()=>{
-  state.measure=!state.measure;
-  if(state.measure) {state.mode='plan';state.room=null;}
-  viewer?.setMeasure(state.measure);
-  update({reframe:true});
-});
-
-function fullscreenLabel() {
-  const enabled=document.fullscreenElement===viewerElement||viewerElement.classList.contains('is-expanded');
-  const button=$('#fullscreen');
-  const label=enabled?'退出全屏':'全屏查看';
-  button.title=label;
-  button.setAttribute('aria-label',label);
-  button.innerHTML=icon(enabled?'corners-in':'corners-out');
-}
-$('#fullscreen').addEventListener('click',async()=>{
-  if(document.fullscreenElement===viewerElement) {
-    await document.exitFullscreen();
-  } else if(viewerElement.classList.contains('is-expanded')){
-    viewerElement.classList.remove('is-expanded');
-  } else {
-    try {
-      await viewerElement.requestFullscreen();
-    } catch {
-      viewerElement.classList.add('is-expanded');
-    }
-  }
-  fullscreenLabel();
-});
-document.addEventListener('fullscreenchange',fullscreenLabel);
-document.addEventListener('keydown',event=>{
-  if(event.key!=='Escape'||dialog.open) return;
-  if(viewerElement.classList.contains('is-expanded')) {
-    viewerElement.classList.remove('is-expanded');
-    fullscreenLabel();
-  } else if(state.measure) {
-    closeMeasure();
-    update();
-  }
-});
-
-function sourceFigure(container,key,uri,title,meta,wide=false) {
-  const figure=document.createElement('figure');
-  figure.dataset.frame=key;
-  figure.classList.toggle('source-photo',wide);
-  const image=document.createElement('img');
-  image.src=uri;
-  image.alt=title;
-  const caption=document.createElement('figcaption');
-  caption.textContent=title+(meta?' · '+meta:'');
-  figure.append(image,caption);
-  container.append(figure);
 }
 function showSource(tab,frame) {
-  pressed($('#plan-tab'),tab==='plan');
-  pressed($('#video-tab'),tab==='video');
-  pressed($('#extra-tab'),tab==='extra');
-  $('#source-plan').hidden=tab!=='plan';
-  frames.hidden=tab!=='video';
-  supplement.hidden=tab!=='extra';
-  if(tab==='plan') return;
-  const host=tab==='video'?frames:supplement;
-  if(!host.childElementCount&&tab==='video') {
-    for(const [key,image] of Object.entries(references).sort(([a],[b])=>Number(a)-Number(b))) {
-      const frame=Number(key);
-      const label=videoLabels[frame]??rooms.find(room=>room.frame===frame)?.name??'原视频';
-      sourceFigure(host,key,image,label,timestamp(frame));
-    }
+  for(const key of ['plan','video','extra']) {
+    press(dom[key+'-tab'],tab===key);
+    set(dom['source-'+key],'hidden',tab!==key);
   }
-  if(!host.childElementCount&&tab==='extra') {
-    for(const [key,photo] of Object.entries(photos))
-      sourceFigure(host,key,photo.image,photo.label,photo.filename,true);
-    for(const [key,[image,label]] of Object.entries(alternative))
-      sourceFigure(host,key,image,label,timestamp(Number(key)));
+  if(tab==='plan') return;
+  const host=dom['source-'+tab];
+  if(!host.childElementCount) {
+    const entries=tab==='video'?Object.keys(video).sort((a,b)=>a-b)
+      .map(key=>[key,video[key],videoLabels[key]??rooms.find(room=>room.frame===Number(key))?.name??'原视频',stamp(Number(key))])
+      : [...Object.entries(photos).map(([key,photo])=>[key,...photo,true]),
+        ...Object.entries(extra).map(([key,image])=>[key,image,extraLabels[key],stamp(Number(key))])];
+    for(const [key,image,title,meta,wide] of entries) {
+      const figure=create(host,'figure',{'data-frame':key,...(wide?{class:'source-photo'}:{})});
+      create(figure,'img',{src:image,alt:title});
+      create(figure,'figcaption',{},title+' · '+meta);
+    }
   }
   for(const figure of host.children) figure.classList.toggle('frame-focus',figure.dataset.frame===frame);
   if(frame) requestAnimationFrame(()=>host.querySelector('.frame-focus')?.scrollIntoView({block:'nearest'}));
 }
-function openSource(tab,frame) {
-  showSource(tab,frame);
-  dialog.showModal();
+const openSource=(tab,frame)=>{showSource(tab,frame);dialog.showModal();};
+function fullscreenLabel() {
+  const enabled=document.fullscreenElement===stage||stage.classList.contains('is-expanded');
+  const button=dom.fullscreen, label=enabled?'退出全屏':'全屏查看';
+  button.title=button.ariaLabel=label;
+  button.innerHTML=icon(enabled?'corners-in':'corners-out');
 }
-$('#reference').addEventListener('click',()=>openSource('plan'));
-$('#room-reference').addEventListener('click',()=>{
-  const source=currentSource();
-  if(source) openSource(source.tab,source.key);
+async function fullscreen() {
+  if(document.fullscreenElement===stage) await document.exitFullscreen();
+  else if(stage.classList.contains('is-expanded')) stage.classList.remove('is-expanded');
+  else {
+    try { await stage.requestFullscreen(); }
+    catch { stage.classList.add('is-expanded'); }
+  }
+  fullscreenLabel();
+}
+function toggleComparison() {
+  if(!source) return;
+  state.compare=!state.compare;
+  if(state.compare) chooseMode('interior');
+  else update();
+}
+const actions={
+  overview:()=>{if(state.mode!=='plan') state.mode='orbit';state.compare=false;chooseRoom(null);},
+  'compare-button':toggleComparison,'reference-frame':toggleComparison,
+  fullscreen,reference:()=>openSource('plan'),
+  'room-reference':()=>{if(source) openSource(source.tab,source.key);},
+  'source-close':()=>dialog.close(),
+  measure:()=>{
+    state.measure=!state.measure;
+    if(state.measure) {state.mode='plan';state.room=null;}
+    viewer?.setMeasure(state.measure);
+    update({reframe:true});
+  },
+};
+for(const tab of ['plan','video','extra']) actions[tab+'-tab']=()=>showSource(tab);
+for(const [id,key] of Object.entries(layers)) actions[id]=()=>{state[key]=!state[key];update();};
+document.addEventListener('click',event=>{
+  const target=event.target.closest('button,[data-room].map-room');
+  if(!target) return;
+  const {room,shot,mode,camera}=target.dataset;
+  if(room) chooseRoom(room);
+  else if(shot) {state.shot=shot;update({reframe:true});}
+  else if(mode) chooseMode(mode);
+  else if(camera==='reset') {
+    if(state.measure) viewer?.setMeasure(true);
+    update({reframe:true});
+  } else if(camera) viewer?.zoom(camera==='in'?1:-1);
+  else if(Object.hasOwn(actions,target.id)) actions[target.id]();
 });
-$('#source-close').addEventListener('click',()=>dialog.close());
-$('#plan-tab').addEventListener('click',()=>showSource('plan'));
-$('#video-tab').addEventListener('click',()=>showSource('video'));
-
-$('#extra-tab').addEventListener('click',()=>showSource('extra'));
+document.addEventListener('fullscreenchange',fullscreenLabel);
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||dialog.open) return;
+  if(stage.classList.contains('is-expanded')) {stage.classList.remove('is-expanded');fullscreenLabel();}
+  else if(state.measure) {clearMeasure();update();}
+});
+try { viewer=startViewer({element:scene,onPick:chooseRoom,onMeasure:measureStatus,onFrame:placeLabels}); }
+catch(error) {
+  console.error(error);
+  dom['viewer-fallback'].hidden=false;
+  document.querySelectorAll('[data-mode], [data-camera], .layers button').forEach(button=>button.disabled=true);
+}
+for(const {button} of markers) press(button,false);
+update();
