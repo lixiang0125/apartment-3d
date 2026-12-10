@@ -4,52 +4,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { height, outline, rooms, walls, structuralBays } from './plan.js';
-import { batchFittings, fitStaticBounds, hiddenByWall } from './render-batches.js';
+import { batchFittings, fitStaticBounds, wallOcclusionTest } from './render-batches.js';
 
-// Skip PBR work whose contribution is identically zero. In particular, the
-// stock rectangle-light code samples the LTC tables before testing its plane.
-const physicalLighting=T.ShaderChunk.lights_physical_pars_fragment
-  .replace('vec2 uv = LTC_Uv( normal, viewDir, roughness );',`
-    if (dot(cross(rectCoords[1] - rectCoords[0], rectCoords[3] - rectCoords[0]),
-      position - rectCoords[0]) < 0.0) return;
-    vec2 uv = LTC_Uv( normal, viewDir, roughness );
-  `)
-  .replace('vec3 irradiance = dotNL * directLight.color;',`
-    if (all(equal(directLight.color, vec3(0.0)))) return;
-    #ifdef USE_CLEARCOAT
-      if (dotNL == 0.0 && dot(geometryClearcoatNormal, directLight.direction) <= 0.0) return;
-    #else
-      if (dotNL == 0.0) return;
-    #endif
-    vec3 irradiance = dotNL * directLight.color;
-  `);
-T.ShaderChunk.lights_physical_pars_fragment=physicalLighting;
+import { addAreaLightSheen, installLighting } from './lighting.js';
 
-function addAreaLightSheen(shader) {
-  // Three's rectangle lights evaluate GGX and diffuse, but omit fabric sheen.
-  // Integrate the light's projected area and sample its sheen across its width.
-  const diffuse = 'reflectedLight.directDiffuse += lightColor * material.diffuseContribution * LTC_Evaluate( normal, viewDir, position, mat3( 1.0 ), rectCoords );';
-  const lighting = physicalLighting.replace(diffuse, `
-    vec3 formFactor = LTC_Evaluate( normal, viewDir, position, mat3( 1.0 ), rectCoords );
-    float diffuseEnergy = 1.0;
-    #ifdef USE_SHEEN
-      vec3 toLight = lightPos - position;
-      vec3 fromCenter = normalize( toLight );
-      vec3 fromLeft = normalize( toLight - 0.67 * halfWidth );
-      vec3 fromRight = normalize( toLight + 0.67 * halfWidth );
-      vec3 sheen = 0.5 * BRDF_Sheen( fromCenter, viewDir, normal, material.sheenColor, material.sheenRoughness )
-                 + 0.25 * BRDF_Sheen( fromLeft, viewDir, normal, material.sheenColor, material.sheenRoughness )
-                 + 0.25 * BRDF_Sheen( fromRight, viewDir, normal, material.sheenColor, material.sheenRoughness );
-      sheenSpecularDirect += PI * lightColor * formFactor * sheen;
-      diffuseEnergy -= max3( material.sheenColor ) * max(
-        IBLSheenBRDF( normal, viewDir, material.sheenRoughness ),
-        IBLSheenBRDF( normal, fromCenter, material.sheenRoughness )
-      );
-    #endif
-    reflectedLight.directDiffuse += lightColor * material.diffuseContribution * formFactor * diffuseEnergy;
-  `);
-  shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_pars_fragment>', lighting);
-}
+installLighting();
 
 const standard = (color, options={}) => new T.MeshStandardMaterial({color,roughness:.82,...options});
 // Main cameras include this layer; floor and mirror reflection cameras do not.
@@ -284,9 +243,9 @@ export function createApartment(scene, loadModel) {
     cullingEnabled=enabled;
     if(enabled) lastEye.copy(camera.position);
     culled.length=0;
-    for(const {node,bounds,lights} of roomGroups) {
+    for(const {node,occluded,lights} of roomGroups) {
       node.visible=!enabled||lights.some(light=>light.visible)||
-        !hiddenByWall(bounds,camera.position);
+        !occluded(camera.position);
       if(!node.visible) culled.push(node);
     }
   }
@@ -505,7 +464,8 @@ export function createApartment(scene, loadModel) {
         batchFittings(node);
         const lights=[];
         node.traverse(object=>{ if(object.isLight) lights.push(object); });
-        roomGroups.push({node,lights,bounds:new T.Box3().setFromObject(node)});
+        const occluded=wallOcclusionTest(new T.Box3().setFromObject(node));
+        roomGroups.push({node,lights,occluded});
       }
     }
     fitStaticBounds(fittings);

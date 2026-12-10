@@ -259,6 +259,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   const renderSize=new T.Vector2();
   const compileFrustum=new T.Frustum();
   const compileProjection=new T.Matrix4();
+  const compileCamera=new T.PerspectiveCamera();
   const controls=new OrbitControls(exterior,element);
   controls.enableDamping=true;
   controls.dampingFactor=.16;
@@ -435,12 +436,28 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     preparingViews.set(key,true);
     syncSceneTransforms();
     camera.updateMatrixWorld();
-    compileProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    // Include the near edge of a first pan, without changing the displayed
+    // camera. That gives nearby materials the same asynchronous preparation.
+    if(!background) {
+      compileCamera.copy(camera,false);
+      compileCamera.fov=Math.min(125,camera.fov+38);
+      compileCamera.updateProjectionMatrix();
+    }
+    compileProjection.multiplyMatrices(background?camera.projectionMatrix:compileCamera.projectionMatrix,
+      camera.matrixWorldInverse);
     compileFrustum.setFromProjectionMatrix(compileProjection);
     const visible=new T.Group();
+    const variants=new Set();
     scene.traverseVisible(object=>{
       if(object.isMesh&&(!object.frustumCulled||compileFrustum.intersectsObject(object))) {
-        const mesh=new T.Mesh(object.geometry,object.material);
+        const {geometry,material}=object;
+        if(!Array.isArray(material)&&!Object.keys(geometry.morphAttributes).length) {
+          const {normal,tangent,color}=geometry.attributes;
+          const key=[material.id,Boolean(normal),Boolean(tangent),color?.itemSize??0,object.receiveShadow].join('/');
+          if(variants.has(key)) return;
+          variants.add(key);
+        }
+        const mesh=new T.Mesh(geometry,material);
         mesh.receiveShadow=object.receiveShadow;
         visible.add(mesh);
       }

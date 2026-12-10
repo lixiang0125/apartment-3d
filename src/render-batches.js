@@ -87,10 +87,14 @@ const solidWalls=walls.filter(wall=>wall.kind==='wall'||wall.kind==='structure')
   x1===x2?{axis:'x',along:'z',plane:x1,start:Math.min(z1,z2),end:Math.max(z1,z2)}:
     {axis:'z',along:'x',plane:z1,start:Math.min(x1,x2),end:Math.max(x1,x2)});
 
-export function hiddenByWall(bounds, eye) {
-  if(bounds.min.y<-.025||bounds.max.y>height+.025) return false;
+export function wallOcclusionTest(bounds) {
+  if(bounds.min.y<-.025||bounds.max.y>height+.025) return ()=>false;
+  // An apartment fitting never moves: reject walls intersecting its bounds
+  // once, not on every walking frame.
+  const candidates=solidWalls.filter(({axis,plane})=>
+    bounds.min[axis]>plane+.03||bounds.max[axis]<plane-.03);
   // Cull only when every corner of the footprint is behind the same solid wall.
-  return solidWalls.some(({axis,along,plane,start,end})=>{
+  return eye=>candidates.some(({axis,along,plane,start,end})=>{
     const origin=eye[axis];
     if((origin>=plane-.06||bounds.min[axis]<=plane+.03)&&
       (origin<=plane+.06||bounds.max[axis]>=plane-.03)) return false;
@@ -103,4 +107,8 @@ export function hiddenByWall(bounds, eye) {
     const d=across(bounds.max[axis],bounds.max[along]);
     return Math.min(a,b,c,d)>start+.03&&Math.max(a,b,c,d)<end-.03;
   });
+}
+
+export function hiddenByWall(bounds,eye) {
+  return wallOcclusionTest(bounds)(eye);
 }

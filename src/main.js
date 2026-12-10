@@ -56,7 +56,7 @@ for(const {kind,x1,x2,z1,z2} of walls) {
 mapNode('text',{x:11.23,y:.61},'N');
 mapNode('path',{d:'M11.23 .79 L10.98 1.41 L11.23 1.25 L11.48 1.41 Z',fill:'#6b785d'});
 
-let viewer, source, selected, labelPositionDirty=true;
+let viewer, source, selected, compassAngle, labelPositionDirty=true;
 function currentSource(room,shot) {
   if(!room||shot?.reference===false) return;
   if(shot?.photo) {
@@ -145,7 +145,10 @@ function chooseMode(mode) {
   update({reframe:true});
 }
 function placeLabels(project,angle) {
-  dom['compass-needle'].style.transform='rotate('+angle+'rad)';
+  if(compassAngle!==angle) {
+    compassAngle=angle;
+    dom['compass-needle'].style.transform='rotate('+angle+'rad)';
+  }
   if(labels.hidden&&!labelPositionDirty) return;
   labelPositionDirty=false;
   for(const {id,marker,label} of markers) {
