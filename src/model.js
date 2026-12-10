@@ -166,9 +166,8 @@ function addPlanDoor(parent,part) {
 
 
 const reflectionTargets=new WeakSet();
-const mirrorRefreshFrames=16;
 
-function addMirror(mesh, drawWhileMoving) {
+function addMirror(mesh, reflectionReuse) {
   const display=mesh.userData.mirrorFinish==='display';
   const appliance=mesh.userData.mirrorFinish==='appliance';
   const shower=mesh.userData.mirrorFinish==='shower';
@@ -197,15 +196,7 @@ function addMirror(mesh, drawWhileMoving) {
   });
   const target=reflector.getRenderTarget();
   reflectionTargets.add(target);
-  const drawReflection=reflector.onBeforeRender.bind(reflector);
-  reflector.onBeforeRender=(renderer,scene,camera,...args)=>{
-    if(reflectionTargets.has(renderer.getRenderTarget())) return;
-    drawWhileMoving(camera,moving=>{
-      target.samples=moving?0:shower?1:4;
-      target.setSize(moving?160:shower?384:512,moving?140:448);
-      drawReflection(renderer,scene,camera,...args);
-    });
-  };
+  reflectionReuse.attach(reflector,mesh.uuid,renderer=>!reflectionTargets.has(renderer.getRenderTarget()));
   if(display||shower) {
     reflector.material.transparent=true;
     reflector.material.depthWrite=false;
@@ -227,42 +218,22 @@ function addMirror(mesh, drawWhileMoving) {
   return {mesh,reflector,shower,room:mesh.userData.mirrorRoom};
 }
 
-export function createApartment(scene, loadModel) {
+export function createApartment(scene, loadModel, reflectionReuse) {
   const roomGroups=[];
-  const culled=[];
-  let movingCamera, cullingEnabled, renderStep=0;
+  let cullingEnabled;
   const lastEye=new T.Vector3(NaN,NaN,NaN);
 
-  function setCameraView(camera, step, allowCulling) {
-    movingCamera=camera;
-    renderStep=step;
+  function setCameraView(camera, allowCulling) {
     const enabled=Boolean(camera&&allowCulling);
     // A drag changes the quaternion every frame, not the eye position or
     // which rooms can be hidden behind structural walls.
     if(cullingEnabled===enabled&&(!enabled||lastEye.equals(camera.position))) return;
     cullingEnabled=enabled;
     if(enabled) lastEye.copy(camera.position);
-    culled.length=0;
     for(const {node,occluded,lights} of roomGroups) {
       node.visible=!enabled||lights.some(light=>light.visible)||
         !occluded(camera.position);
-      if(!node.visible) culled.push(node);
     }
-  }
-
-  function mirrorRefresh(offset) {
-    return (camera,draw)=>{
-      if(!movingCamera) {
-        draw(false);
-      } else if(camera===movingCamera&&(renderStep+offset)%mirrorRefreshFrames===0) {
-        for(const room of culled) room.visible=true;
-        try {
-          draw(true);
-        } finally {
-          for(const room of culled) room.visible=false;
-        }
-      }
-    };
   }
 
   const shell=group(scene);
@@ -333,10 +304,11 @@ export function createApartment(scene, loadModel) {
       floor:true,
     };
     for(const [layer,node] of layers) node.visible=visibility[layer];
-    for(const {room:id,mesh,reflector,shower} of mirrors) {
-      reflector.visible=interior&&showCabinetry&&(id===room||(!shower&&room==='hall'&&id==='suite'));
-      mesh.visible=shower||!reflector.visible;
+    for(const mirror of mirrors) {
+      const {room:id,shower}=mirror;
+      mirror.enabled=interior&&showCabinetry&&(id===room||(!shower&&room==='hall'&&id==='suite'));
     }
+    setReflectionVisibility();
     for(const mesh of roomPreviews) mesh.visible=interior&&mesh.userData.roomPreview===room;
     const looksIntoLiving=(room==='kitchen'&&shot==='peninsula')||
       (room==='dining'&&(shot==='place-settings'||shot==='chair-detail'));
@@ -452,7 +424,7 @@ export function createApartment(scene, loadModel) {
         roomLights.push(key);
       }
     }
-    for(const node of mirrorSurfaces) mirrors.push(addMirror(node,mirrorRefresh(mirrors.length)));
+    for(const node of mirrorSurfaces) mirrors.push(addMirror(node,reflectionReuse));
     if(['moveable','fixed','interior','interior-fixed','floor'].some(layer=>!layers.has(layer))) {
       throw new Error('Blender scene is missing a layer');
     }
@@ -519,12 +491,18 @@ export function createApartment(scene, loadModel) {
     ceiling.material.emissive.set(emissive);
     ceiling.material.emissiveIntensity=intensity;
   }
+  function setReflectionVisibility(available) {
+    for(const {mesh,reflector,shower,enabled} of mirrors) {
+      reflector.visible=Boolean(enabled&&(!available||available(reflector.userData.reflectionId)));
+      mesh.visible=shower||!reflector.visible;
+    }
+  }
   function withPreviewMirrors(draw) {
     const active=mirrors.filter(mirror=>mirror.reflector.visible);
     for(const mirror of active) {
       // Preview reflection targets cannot replace the frames that a live
       // drag reuses. The off-screen camera gets independent targets.
-      mirror.preview??=addMirror(mirror.mesh,(_camera,render)=>render(false)).reflector;
+      mirror.preview??=addMirror(mirror.mesh,reflectionReuse).reflector;
       mirror.reflector.visible=false;
       mirror.preview.visible=true;
       mirror.preview.updateMatrixWorld(true);
@@ -538,5 +516,5 @@ export function createApartment(scene, loadModel) {
       }
     }
   }
-  return {surfaces,configure,setCameraView,setCeilingLook,withPreviewMirrors,ready};
+  return {surfaces,configure,setCameraView,setCeilingLook,setReflectionVisibility,withPreviewMirrors,ready};
 }
