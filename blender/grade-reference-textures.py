@@ -235,6 +235,33 @@ def grade_ensuite_products():
         save(file, (np.array(base,dtype=np.float32)/255 + 1.55*detail[...,None])[::-1])
 
 
+def grade_media_wall_books():
+    # Detail crops from the user's full-size TV-wall photograph, not page overlays in the viewer.
+    photo = bpy.data.images.load(str(ROOT/"references"/"IMG_7195.JPG"), check_existing=True)
+    width,height = photo.size
+    data = np.empty(width*height*4, dtype=np.float32)
+    photo.pixels.foreach_get(data)
+    source = data.reshape(height,width,4)[::-1,:,:3]
+
+    def rectify(corners, target_size):
+        rows, observed = [], []
+        for (u,v),(x,y) in zip(((0,0),(1,0),(1,1),(0,1)), corners):
+            x,y=x*width/5712,y*height/4284
+            rows.extend(((u,v,1,0,0,0,-x*u,-x*v),(0,0,0,u,v,1,-y*u,-y*v)))
+            observed.extend((x,y))
+        a,b,c,d,e,f,g,h=np.linalg.solve(rows,observed)
+        x,y=target_size
+        u,v=np.meshgrid((np.arange(x)+.5)/x,(np.arange(y)+.5)/y)
+        denom=g*u+h*v+1
+        return sample_bilinear(source,(a*u+b*v+c)/denom,(d*u+e*v+f)/denom)
+
+    spines=rectify(((3398,3049),(3517,3032),(3524,3215),(3390,3222)),(336,280))
+    save("tv-standing-spines-from-photo.jpg", matched_surface(
+        spines[::-1], (201,194,180), .73, .19))
+    book=rectify(((3223,2905),(3328,2898),(3397,2946),(3240,2958)),(288,208))
+    save("tv-display-open-book-from-photo.jpg", np.clip(1.06*book[::-1],0,1))
+
+
 def ceiling_window_light():
     # Footprint on the actual ceiling plane, triangulated from the window-facing
     # and reverse angles (alt-52, alt-59). One world-aligned bake, not a camera overlay.
@@ -271,5 +298,6 @@ grade_primary_knit()
 grade_secondary_daybed_throw()
 grade_study_finishes()
 grade_ensuite_products()
+grade_media_wall_books()
 ceiling_window_light()
 print("Graded reference textures written to", MEDIA)

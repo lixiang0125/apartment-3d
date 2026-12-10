@@ -124,6 +124,7 @@ export const viewpoints = {
   living:[
     {id:'forward',label:'看向阳台',photo:'living',eye:[1.783,4.036],eyeHeight:1.622,look:[3.199,8.821],lookHeight:1.306,fov:85.07},
     {id:'wall',label:'电视背景墙',photo:'wall',eye:[3.411,6.888],eyeHeight:1.590,look:[.251,6.386],lookHeight:1.575,fov:86.44,roll:-1.17},
+    {id:'console-detail',label:'矮柜与展盒细节',reference:false,eye:[1.75,6.09],eyeHeight:1.13,look:[.34,5.95],lookHeight:.60,fov:56},
     {id:'window-bookcase',label:'沙发旁书柜与绿植',alt:21,eye:[1.200,9.337],eyeHeight:1.213,look:[3.147,8.885],lookHeight:1.166,fov:72,sourceFov:96.2,roll:-1.97},
     {id:'reverse',label:'看向餐厅',alt:22,eye:[.942,9.921],eyeHeight:1.236,look:[1.637,7.696],lookHeight:.948,fov:70,sourceFov:91.4,roll:2.10},
   ],

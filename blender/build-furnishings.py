@@ -4081,7 +4081,159 @@ def build_kitchen_countertop_props():
           porcelain,ratio=.89,fluting=.11,sides=24)
 
 
+def build_media_wall_sconce():
+    lamp=asset("TV_Wall_Sconce")
+    bronze_body=material("MAT_电视墙壁灯低反光古铜外壳","5c5145",.39)
+    bronze_body.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.66
+    recess=material("MAT_壁灯槽体深褐内壁","2d2925",.50)
+    reflector=material("MAT_壁灯上段灰银反光内板","a69d86",.40)
+    reflector.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.61
+    shell=material("MAT_壁灯半透暖米色光罩","e9cfaa",.36)
+    lit=shell.node_tree.nodes.get("Principled BSDF")
+    lit.inputs["Emission Color"].default_value=(*rgb("ffdc9a"),1)
+    lit.inputs["Emission Strength"].default_value=1.48
+
+    def outline(w,h):
+        r=w/2
+        return [(r*cos(d*pi/12),r+r*sin(d*pi/12)) for d in range(12,25)] + [
+            (r*cos(d*pi/12),h-r+r*sin(d*pi/12)) for d in range(13)]
+    def capsule(name, z, w, h, bands, mat, hollow=False):
+        contour=outline(w,h)
+        points,uv,faces=[],[],[]
+        count=len(contour)
+        for i,(depth,inset) in enumerate(bands):
+            for j,(x,y) in enumerate(contour):
+                points.append((x*(1-inset/w*2),depth,z+inset+y*(1-2*inset/h)))
+                uv.append((x/w+.5,y/h))
+                if i:
+                    a=(i-1)*count
+                    b=(j+1)%count
+                    faces.append((a+j,a+b,a+count+b,a+count+j))
+        faces.append(tuple(range(count-1,-1,-1)))
+        if not hollow:
+            faces.append(tuple(range(len(points)-count,len(points))))
+        return mesh(lamp,"SM_"+name,points,faces,uv,mat)
+
+    capsule("薄壁贴墙底板",.014,.058,.780,[(-.001,.003),(-.018,0)],recess)
+    capsule("贯通环形古铜外壳",.006,.082,.805,
+            [(-.012,.006),(-.027,0),(-.058,0),(-.066,.003),(-.065,.011),(-.026,.012)],
+            bronze_body,True)
+    capsule("外壳内的深槽",.019,.057,.771,[(-.020,.002),(-.027,0)],recess)
+    capsule("未发光上段的内侧衬片",.591,.042,.136,[(-.030,0),(-.037,0)],reflector)
+    capsule("下段透光的乳白色圆头灯罩",.032,.055,.577,
+            [(-.046,.003),(-.061,0),(-.075,.001),(-.079,.007)],shell)
+
+
+def build_media_wall_books_and_case():
+    books=asset("TV_Console_Bound_Books")
+    cover_sheet=photo_surface("MAT_矮柜原照白色直立书脊","tv-standing-spines-from-photo.jpg",.79)
+    wraps=[material("MAT_矮柜书封"+str(i),c,.77) for i,c in enumerate(
+        ("c4bba9","ada799","9d8670","847258","655a49","4f493b"))]
+    paper=material("MAT_暖白精装书书口","d4c9b5",.92)
+    foil=material("MAT_深色封面烫浅金眉线","c0a377",.67)
+
+    def bound_book(title, x, front, floor, w,d,h,angle,color,spine=None):
+        root=asset(title)
+        root.parent=books
+        root.location=(x,-front+d/2,floor+abs(sin(angle))*w*.5)
+        root.rotation_euler.y=angle
+        p,uv,faces,slots=[],[],[],[]
+        def prism(x0,x1,y0,y1,z0,z1,slot,front_slot=None):
+            i=len(p)
+            p.extend([(x0,y0,z0),(x1,y0,z0),(x1,y1,z0),(x0,y1,z0),
+                      (x0,y0,z1),(x1,y0,z1),(x1,y1,z1),(x0,y1,z1)])
+            lo,hi=(.012,.988) if spine is None else spine
+            uv.extend([(lo,0),(hi,0),(hi,0),(lo,0),(lo,1),(hi,1),(hi,1),(lo,1)])
+            for j,face in enumerate(((3,2,1,0),(4,5,6,7),(0,1,5,4),
+                                    (1,2,6,5),(2,3,7,6),(3,0,4,7))):
+                faces.append(tuple(i+a for a in face))
+                slots.append(front_slot if j==2 and front_slot is not None else slot)
+        binding=.0018
+        prism(-w/2,w/2,-d/2,-d/2+.008,0,h,0,2 if spine is not None else None)
+        prism(-w/2,-w/2+binding,-d/2+.008,d/2,0,h,0)
+        prism(w/2-binding,w/2,-d/2+.008,d/2,0,h,0)
+        prism(-w/2+binding,w/2-binding,-d/2+.008,d/2-.004,.004,h-.005,1)
+        if color==5:
+            for z in (.045,.168,.187,.204):
+                prism(-w*.40,w*.40,-d/2-.0004,-d/2,z,z+.0023,3)
+        mesh(root,"SM_书脊侧封与露出的页口",p,faces,uv,[wraps[color],paper,cover_sheet,foil],slots)
+
+    for i in range(3):
+        bound_book("左侧小格的斜靠浅色书",.964+i*.022,.253,.0735,
+                   .017,.136,.235-i*.004,-.27,i%2,(.016+i*.134,.14+i*.134))
+    for i in range(7):
+        bound_book("中央立书的实拍字样书脊",1.074+i*.022,.265-.002*(i%3),.0735,
+                   .019,.153,.246-.004*(i%3),0,i%2,(i/7+.004,(i+1)/7-.004))
+    for i in range(3):
+        bound_book("直立排末端的薄棕色册",1.229+i*.022,.255,.0735,
+                   .019,.143,.249-.017*i,-.012*i,2+(i%2))
+    bound_book("棕册边上斜靠的浅薄册",1.363,.253,.0735,.014,.139,.226,-.325,1)
+    for i in range(3):
+        bound_book("右侧小格的斜靠书",1.481+i*.017,.249-.004*i,.0735,
+                   .014,.131,.229+.003*i,-.28,2 if i==0 else i-1)
+    for i,(width,height,color) in enumerate([(.034,.254,2),(.027,.242,3),(.024,.237,0),
+              (.022,.239,1),(.025,.246,0),(.032,.247,3),(.032,.268,5)]):
+        bound_book("台面展盒旁的错落装帧册",1.407+i*.036,.207-.002*(i%2),.394,
+                   width,.150-.006*(i%3),height,-.21-.004*(i%3),color)
+
+    exhibit=asset("TV_Console_Case_Contents")
+    opened=photo_surface("MAT_展盒摊开册页的原照印刷","tv-display-open-book-from-photo.jpg",.8)
+    leaf=material("MAT_展盒原色陶片与布样","c8b79b",.83)
+    dark=material("MAT_展盒深色小物","665044",.72)
+    dog=material("MAT_展盒微型白色陶狗","e3d9bf",.52)
+    red=material("MAT_陶狗颈部红饰","a64a42",.65)
+    rounded_block(exhibit,"摊开册底页",(.727,-.218,.412),(.174,.122,.008),.0014,paper,segments=1)
+    for sign in (-1,1):
+        vertices,uv,faces=[],[],[]
+        for col in range(7):
+            s=col/6
+            z=.416+.020*sin(pi*(.13+.87*s))
+            for y in (-.277,-.157):
+                vertices.append((.725+sign*.089*s,y,z))
+                uv.append((.5+sign*.5*s,(y+.277)/.120))
+        for i in range(0,12,2):
+            face=(i,i+2,i+3,i+1)
+            faces.append(face if sign>0 else tuple(reversed(face)))
+        mesh(exhibit,"SM_打开的有弧度原照片册页",vertices,faces,uv,opened)
+    rng=np.random.default_rng(7195)
+    vertices,uv,faces,slots=[],[],[],[]
+    for serial in range(21):
+        col,row=divmod(serial,3)
+        x=.846+col*.052 + float(rng.uniform(-.009,.009))
+        y=-.277+row*.048 + float(rng.uniform(-.009,.009))
+        length=float(rng.uniform(.009,.027))
+        width=float(rng.uniform(.004,.010))
+        a=float(rng.uniform(-pi,pi))
+        shape=[(-.84,-.70),(.48,-.91),(.98,-.03),(.50,.65),(-.65,.85)]
+        i=len(vertices)
+        for k,(u,v) in enumerate(shape):
+            vertices.append((x+u*length*cos(a)-v*width*sin(a),
+                             y+u*length*sin(a)+v*width*cos(a),.415+.0014*(k%3)))
+            uv.append((.5+u*.5,.5+v*.5))
+        faces.append(tuple(i+j for j in range(len(shape))))
+        slots.append(1 if serial in (0,9,14,18,20) else 0)
+    mesh(exhibit,"SM_照片中散开的浅色小样和深色碎片",vertices,faces,uv,[leaf,dark],slots)
+    toy=asset("带红饰的小白陶狗")
+    toy.parent=exhibit
+    toy.location=(1.077,-.170,.411)
+    toy.rotation_euler.z=-.115
+    plush(toy,"白陶狗身体",(0,.001,.030),(.081,.027,.027),dog,.62,segments=(5,8))
+    plush(toy,"白陶狗头和嘴",(-.044,-.002,.043),(.028,.024,.025),dog,.67,segments=(5,8))
+    for x in (-.026,.025):
+        for y in (-.009,.009):
+            leg=lathe(toy,"短陶四足",[(0,.005),(.006,.005),(.025,.004)],dog,sides=6)
+            leg.location.xy=(x,y)
+    tail=pipe(toy,"陶狗上扬尾巴",[(.034,0,.033),(.049,0,.043),(.055,0,.049)],.0042,dog,False)
+    tail.data.bevel_resolution=0
+    for y in (-.010,.010):
+        ear=pipe(toy,"白陶狗耳", [(-.046,y,.049),(-.046,y*1.25,.058)],.0035,dog,False)
+        ear.data.bevel_resolution=0
+    rounded_block(toy,"颈部红饰结",(-.033,-.011,.043),(.015,.009,.013),.0021,red,segments=1)
+
+
 def build_tv_console_display():
+    build_media_wall_sconce()
+    build_media_wall_books_and_case()
     bouquet = asset("TV_Console_Bouquet")
     terracotta = material("MAT_长颈陶瓶暖灰棕釉", "917365", .62)
     stems = material("MAT_伞形花细枝", "747354", .86)
@@ -4095,7 +4247,7 @@ def build_tv_console_display():
     profile.extend([(.131,.048),(.240,.038),(.308,.029),(.330,.031),(.341,.042),
                     (.354,.042),(.363,.033),(.389,.037),(.409,.049),(.415,.048),
                     (.415,.042),(.408,.040),(.361,.024),(.338,.024)])
-    lathe(bouquet, "照片中有环耳的长颈陶瓶", profile, terracotta, sides=64)
+    lathe(bouquet, "照片中有环耳的长颈陶瓶", profile, terracotta, sides=36)
     for side in (-1,1):
         path = []
         for index in range(34):
@@ -4297,6 +4449,8 @@ for name, xy in {
     "Living_Coffee_Display":(6.75,3.55),
     "Living_Small_Table_Books":(7.42,3.55),
     "TV_Console_Bouquet":(10.12,3.62), "TV_Console_Figurine":(10.66,3.62),
+    "TV_Wall_Sconce":(10.95,3.66), "TV_Console_Bound_Books":(12.60,3.62),
+    "TV_Console_Case_Contents":(11.31,4.24),
 }.items():
     item=bpy.data.objects.get(name)
     if item:
