@@ -174,6 +174,50 @@ def grade_primary_knit():
     save("primary-knit-matched-normal.jpg", normal * .5 + .5)
 
 
+def grade_secondary_daybed_throw():
+    source = load("secondary-dotted-throw.jpg")[..., :3]
+    value = luminance(source)
+    # Remove broad folds from the sampled colour tile; retain the actual dashed stitches.
+    padded = np.pad(value, 38, mode="reflect")
+    fx, fy = np.meshgrid(np.fft.fftfreq(padded.shape[1]), np.fft.fftfreq(padded.shape[0]))
+    low = np.fft.ifft2(np.fft.fft2(padded) * np.exp(-2 * np.pi**2 * ((4.5*fx)**2 + (7*fy)**2))).real
+    detail = np.clip(value - low[38:-38, 38:-38], -.37, .097)
+    # Protect the short sashiko dashes when the web view downsamples each line.
+    stitch_columns = np.clip((-np.median(detail, axis=0) - .012)/.054, 0, 1)
+    stitch = np.maximum(-detail, 0)*stitch_columns[None, :]
+    widened = np.maximum.reduce([np.roll(stitch, offset, axis=1)*weight
+                                for offset, weight in ((0, 1), (-1, .93), (1,.93), (-2,.74), (2,.74))])
+    base = np.array((224, 215, 197), dtype=np.float32) / 255
+    save("secondary-dotted-throw-matched.jpg",
+         base + (1.12*detail - .72*widened)[..., None] + .18*(source - value[..., None]))
+
+
+def ceiling_window_light():
+    # Footprint on the actual ceiling plane, triangulated from the window-facing
+    # and reverse angles (alt-52, alt-59). One world-aligned bake, not a camera overlay.
+    side = 512
+    u, v = np.meshgrid((np.arange(side) + .5)/side, (np.arange(side) + .5)/side)
+    x, z = 9.55 + (u - .5)*3.31, 7.20 + (v - .5)*3.15
+
+    def feathered_quad(corners, penumbra):
+        distance = np.full_like(x, np.inf)
+        for (ax, az), (bx, bz) in zip(corners, (*corners[1:], corners[0])):
+            dx, dz = bx - ax, bz - az
+            distance = np.minimum(distance, (dx*(z - az) - dz*(x - ax)) / np.hypot(dx, dz))
+        blend = np.clip(.5 + distance/(2*penumbra), 0, 1)
+        return blend*blend*(3 - 2*blend)
+
+    main = feathered_quad(((8.85, 6.77), (9.45, 6.63), (9.27, 7.442), (8.78, 7.410)), .033)
+    stile = np.exp(-((z - 7.145 + .19*(x - 9.02)) / .026)**2)
+    sill = np.exp(-((z - 7.343 + .13*(x - 9.02)) / .028)**2)
+    faint = feathered_quad(((9.48, 6.51), (9.61, 6.57), (9.75, 7.04), (9.54, 6.87)), .055)
+    diffuse = np.exp(-((x - 9.12)/.77)**2 - ((z - 7.02)/.66)**2)
+    radiance = main*(1 - .62*stile - .25*sill) + .29*faint + .19*diffuse
+    base = np.array((.048, .046, .041))
+    linear = base + radiance[..., None]*np.array((.053, .075, .088))
+    save("primary-ceiling-window-light.png", 1.055*linear**(1/2.4) - .055)
+
+
 grade_joinery()
 grade_balcony_glass()
 grade_tv_stone()
@@ -181,4 +225,6 @@ draw_notice()
 grade_primary_east_view()
 grade_hammered_glass()
 grade_primary_knit()
+grade_secondary_daybed_throw()
+ceiling_window_light()
 print("Graded reference textures written to", MEDIA)

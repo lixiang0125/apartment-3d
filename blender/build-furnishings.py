@@ -1803,6 +1803,77 @@ def build_secondary_rug():
     mesh(rug,"SM_次卧描边异形地毯",vertices,faces,uv,fiber)
 
 
+def build_secondary_daybed_throw():
+    asset_root = asset("Secondary_Daybed_Throw")
+    narrow_runner = asset("Secondary_Daybed_Runner_Narrow")
+    wide_runner = asset("Secondary_Daybed_Runner_Wide")
+    cream_throw = photo_surface("MAT_次卧实拍点线流苏织物",
+                                "secondary-dotted-throw-matched.jpg", .89, True)
+    runner = photo_surface("MAT_次卧实拍砖红床旗", "secondary-red-runner.jpg", .91, True)
+    thread = material("MAT_次卧米白搭毯细棉流苏", "c8bba6", .93)
+
+    def point(x, u, t, underlay):
+        # Both layers share the same rounded mattress edge. The runner sits
+        # below the dotted throw and ends above the platform storage.
+        y = -.46 + .99*min(t/.607, 1)
+        z = .854
+        turn = 0
+        fall = 0
+        if t > .607:
+            turn = min(1, (t-.607)/.143)*pi/2
+            y += .111*sin(turn)
+            z -= .122*(1-cos(turn))
+        if t > .750:
+            fall = (t-.750)/.250
+            y += .057*fall + .012*sin(pi*fall)
+            z -= .503*fall
+        fold = (.0062*sin(35*x+2.8*t)+.0057*cos(56*x-.7*t)+.004*cos(13*x+1.6*t))
+        y += (.59+.5*fall)*fold*sin(turn)
+        z += fold*cos(turn) + .009*fall**2*sin(12*x+.57)
+        if underlay:
+            y -= .014*sin(turn)
+            z -= .014*cos(turn)
+        x += .009*fall*sin(13*x+1.3) + .005*t*sin(2*pi*u)
+        return x, y, z
+
+    def cloth(parent, label, mat, center, width, finish, underlay):
+        cols = 18 if underlay else 24
+        times = [*np.linspace(0., .607, 12),
+                 *np.linspace(.607, .750, 7)[1:],
+                 *np.linspace(.750, finish, 6 if underlay else 10)[1:]]
+        coords, faces, uv = [], [], []
+        centerline = [Vector(point(center, .5, t, underlay)) for t in times]
+        arc = [0.]
+        for p, q in zip(centerline, centerline[1:]):
+            arc.append(arc[-1] + (q-p).length)
+        for row, t in enumerate(times):
+            for col in range(cols+1):
+                u = col/cols
+                x = center + (u-.5)*width*(1-.036*t)
+                coords.append(point(x, u, t, underlay))
+                uv.append((u, arc[row]/arc[-1]))
+                if row and col:
+                    i = len(coords)-1
+                    faces.append((i-cols-2, i-cols-1, i, i-1))
+        fabric = mesh(parent, "SM_"+label, coords, faces, uv, mat)
+        fabric.modifiers.new("搭毯薄织边和背面", "SOLIDIFY").thickness = .0037
+        return coords[-(cols+1):]
+
+    # The supplement shows a narrow exposed band. The original video exposes
+    # the same warm cloth at both sides of the dotted throw.
+    cloth(narrow_runner, "补充视频靠左侧的砖红床旗", runner, .346, .300, .865, True)
+    cloth(wide_runner, "原视频双侧露出的砖红床旗", runner, .054, .779, .865, True)
+    end = cloth(asset_root, "有点线针脚的米白搭毯落到木地台", cream_throw, 0, .488, 1, False)
+    pipe(asset_root, "米白搭毯底边细锁线", end, .0020, thread, False).data.bevel_resolution = 0
+    for i, s in enumerate(np.linspace(.159, len(end)-1.159, 31)):
+        x, y, z = Vector(end[int(s)]).lerp(Vector(end[int(s)+1]), s%1)
+        phase = 1.76*i
+        route = [(x,y,z), (x+.003*sin(phase),y+.009,z-.020),
+                 (x+.007*cos(phase),y+.017,max(.179,z-.041)),
+                 (x+.009*sin(phase),y+.024+.008*cos(phase),max(.180,z-.060))]
+        pipe(asset_root, "落到木阶的米白棉线流苏", route, .00155, thread, False).data.bevel_resolution = 0
+
+
 def build_small_bedrooms():
     secondary=asset("Secondary_Desk_Chair")
     jacquard=photo_surface("MAT_次卧椅面实拍提花","secondary-chair-fabric.jpg",.88,True)
@@ -1865,11 +1936,7 @@ def build_small_bedrooms():
               (side*.103,-.398,.170)],.0036,stitch,False)
     plush(animal,"小椭圆绣线鼻尖",(.008,-.445,.104),(.022,.010,.017),
           stitch,.73,segments=(10,16))
-    child=asset("Secondary_Daybed_Throw")
-    dotted=photo_surface("MAT_次卧实拍点线流苏织物","secondary-dotted-throw.jpg",.91)
-    rust=photo_surface("MAT_次卧实拍砖红床旗","secondary-red-runner.jpg",.91,True)
-    drape(child,"次卧米白点线流苏搭毯",.0,.438,-.46,.703,.851,.332,dotted,edge=.603,wave_scale=.65)
-    drape(child,"次卧暖棕床旗",.389,.278,-.486,.641,.851,.204,rust,edge=.601,fringe=False,wave_scale=.47)
+    build_secondary_daybed_throw()
     pillows=asset("Secondary_Daybed_Pillows")
     sage_linen=material("MAT_次卧雾灰绿亚麻靠枕","b0b9b2",.91,True)
     pale_linen=material("MAT_次卧窗边浅灰提纹靠枕","c7c9bd",.93,True)
@@ -3768,6 +3835,7 @@ for name, xy in {
     "Living_Window_Bookcase":(13.4,2.4), "Living_Window_Shelf_Display":(14.5,2.4),
     "Secondary_Stitched_Rug":(9.8,-3.4),
     "Secondary_Animal_Ottoman":(4.1,-3.7), "Study_Tatami_Bedding":(6.1,-1), "Secondary_Daybed_Throw":(7.4,-1),
+    "Secondary_Daybed_Runner_Narrow":(7.4,-1), "Secondary_Daybed_Runner_Wide":(7.4,.44),
     "Study_Beaded_Lamp":(8.5,-.8), "Secondary_Daybed_Pillows":(6.9,-1.8),
     "Study_Swivel_Stool":(8.6,-1.75), "Study_Window_Desk":(12.2,-4.45), "Study_Desk_Display":(9.25,-2.55),
     "Study_Linen_Jacket":(9.7,-1.2), "Study_Window_Bouquet":(10.2,-2.5), "Study_Open_Book":(10.4,-1.62),

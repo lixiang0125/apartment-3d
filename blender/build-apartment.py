@@ -115,6 +115,12 @@ def make_material(name, recipe):
     if recipe.get("emission"):
         surface.inputs["Emission Color"].default_value = (*color(recipe["color"]), 1)
         surface.inputs["Emission Strength"].default_value = recipe["emission"]
+    if recipe.get("emissionMap"):
+        lightmap = nodes.new("ShaderNodeTexImage")
+        lightmap.label = "同机位校准的光照贴图"
+        lightmap.image = bpy.data.images.load(str(MEDIA / recipe["emissionMap"]), check_existing=True)
+        lightmap.extension = "EXTEND"
+        links.new(lightmap.outputs["Color"], surface.inputs["Emission Color"])
     if recipe.get("washOpacity"):
         remap = nodes.new("ShaderNodeTexImage")
         remap.image = bpy.data.images.new(name + " · 灯槽亮度渐变", 4, 64, alpha=True)
