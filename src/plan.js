@@ -132,6 +132,7 @@ export const viewpoints = {
     {id:'bench',label:'餐桌和靠墙长凳',alt:26,eye:[.532,7.932],eyeHeight:1.413,look:[1.77,6.421],lookHeight:.986,fov:64,sourceFov:80.94,roll:3.57},
     {id:'chair-detail',label:'看两把餐椅和长凳',video:24.5,eye:[.869,2.443],eyeHeight:1.488,look:[2.648,3.281],lookHeight:1.12,fov:68,sourceFov:89.57,roll:1.56},
     {id:'place-settings',label:'从厨房看桌面',video:25,eye:[1.291,2.700],eyeHeight:1.612,look:[2.922,3.745],lookHeight:1.114,fov:67,sourceFov:97.23,roll:2.20},
+    {id:'tabletop-detail',label:'餐具与插花细节',reference:false,eye:[1.57,3.57],eyeHeight:1.71,look:[2.77,3.70],lookHeight:.94,fov:50},
   ],
   balcony:[
     {id:'armchair',label:'窗边单椅和边几',alt:18,eye:[.987,7.599],eyeHeight:1.462,look:[2.045,10.372],lookHeight:1.031,fov:67,roll:-1.75,sourceFov:104.38},

@@ -516,9 +516,10 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     }
     if(indoors&&next.room==='dining') {
       const fromKitchen=next.shot==='place-settings'||next.shot==='chair-detail';
-      renderer.toneMappingExposure=fromKitchen?.93:.73;
-      ambient.color.set(fromKitchen?'#e3edf0':'#ecede8');
-      ambient.intensity=fromKitchen?.83:.71;
+      const tabletop=next.shot==='tabletop-detail';
+      renderer.toneMappingExposure=fromKitchen?.93:tabletop?.84:.73;
+      ambient.color.set(fromKitchen||tabletop?'#e3edf0':'#ecede8');
+      ambient.intensity=fromKitchen||tabletop?.83:.71;
       sun.intensity=.69;
       fill.intensity=.35;
       scene.environmentIntensity=.29;

@@ -86,6 +86,54 @@ def sample_bilinear(source, x, y):
         (1 - dx) * source[iy+1, ix] + dx * source[iy+1, ix+1]) * dy
 
 
+def grade_dining_tabletop():
+    source = load("frame-24-5.jpg")[::-1, :, :3]
+    sh, sw, _ = source.shape
+
+    def sample(x, y):
+        return sample_bilinear(source, x*sw/720, y*sh/1280)
+
+    # Sample the bare linen either side of the plates at 00:24.5. Map the
+    # colour transitions to the textile; keep shadows and place settings off it.
+    def swatch(x, y):
+        xx, yy = np.meshgrid(np.arange(x-4,x+5),np.arange(y-3,y+4))
+        return np.median(sample(xx,yy),axis=(0,1))
+
+    sand = swatch(463,721)*np.array((1.024,1.007,.958))
+    peach = swatch(363,706)*np.array((1.026,.945,.906))
+    edge = swatch(513,762)*np.array((1.017,.993,.954))
+    u, v = np.meshgrid((np.arange(512)+.5)/512,(np.arange(360)+.5)/360)
+    rng = np.random.default_rng(245)
+    weave = .008*np.cos(2*np.pi*105*u)*np.sin(2*np.pi*85*v)
+    weave += .007*np.cos(2*np.pi*(85*v+.07*np.sin(2*np.pi*8*u)))
+    weave += .006*rng.standard_normal(u.shape)
+    distance = np.minimum(np.minimum(u,1-u),np.minimum(v,1-v))
+    hem = np.exp(-((distance-.010)/.004)**2)
+    wash = np.exp(-((u-.73)/.30)**2-((v-.45)/.56)**2)
+    wash += .72*np.exp(-((u-.24)/.26)**2-((v-.65)/.50)**2)
+    wash = np.clip(wash,0,1)
+    cloth = sand+(peach-sand)*wash[...,None]
+    undyed = .64*np.exp(-distance/.037)
+    cloth += (edge-cloth)*undyed[...,None]
+    save("dining-placemat-from-video.jpg",cloth*(1+weave[...,None]-.041*hem[...,None]))
+
+    def page(corners):
+        rows, values = [], []
+        for (u,v),(x,y) in zip(((0,0),(1,0),(1,1),(0,1)),corners):
+            rows.extend(((u,v,1,0,0,0,-x*u,-x*v),(0,0,0,u,v,1,-y*u,-y*v)))
+            values.extend((x,y))
+        a,b,c,d,e,f,g,h = np.linalg.solve(rows,values)
+        u,v = np.meshgrid((np.arange(320)+.5)/320,(np.arange(144)+.5)/144)
+        den = g*u+h*v+1
+        return sample((a*u+b*v+c)/den,(d*u+e*v+f)/den)
+
+    # Capture the actual visible page blocks, without inventing legible type.
+    near = page(((617,727),(557,709),(567,702),(643,718)))
+    far = page(((643,718),(567,702),(587,690),(660,704)))
+    spread = np.concatenate((far[::-1],near[::-1]),axis=0)
+    save("dining-open-book-from-video.jpg",np.clip(spread*np.array((1.05,1.028,.99)),0,1))
+
+
 def grade_tv_stone(source):
     # Project the Blender slab into the calibrated photo, including the end returns.
     # The photo coordinates and masks below use a 1200 x 900 copy of IMG_7195.
@@ -354,6 +402,7 @@ def ceiling_window_light():
 
 grade_joinery()
 grade_balcony_glass()
+grade_dining_tabletop()
 draw_notice()
 grade_primary_east_view()
 grade_hammered_glass()
