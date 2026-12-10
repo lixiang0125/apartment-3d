@@ -59,6 +59,8 @@ def make_material(name, recipe):
     surface.inputs["Roughness"].default_value = recipe.get("roughness", .7)
     surface.inputs["Metallic"].default_value = recipe.get("metalness", 0)
     surface.inputs["Coat Weight"].default_value = recipe.get("coat", 0)
+    if "coatRoughness" in recipe:
+        surface.inputs["Coat Roughness"].default_value = recipe["coatRoughness"]
     surface.inputs["Transmission Weight"].default_value = recipe.get("transmission", 0)
     surface.inputs["Alpha"].default_value = recipe.get("opacity", 1)
 
