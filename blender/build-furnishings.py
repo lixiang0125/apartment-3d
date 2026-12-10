@@ -5,6 +5,7 @@ from math import cos, exp, pi, sin, copysign
 from pathlib import Path
 import sys
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 from mathutils.geometry import delaunay_2d_cdt
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1749,46 +1750,84 @@ def build_secondary_rug():
     rug=asset("Secondary_Stitched_Rug")
     origin_x,origin_z=6.06,7.063
     span_x,span_z=1.96,2.30
-    outline=[(5.24,5.932),(6.83,5.94),(6.972,6.05),(6.993,6.84),(6.998,7.80),
-             (6.88,8.035),(6.64,8.116),(5.43,8.11),(5.23,8.02),(5.128,7.79),
-             (5.13,7.18),(5.227,7.06),(5.123,6.94),(5.10,6.08)]
+    # Use the open-window shot for the aisle side and alt-42/43 for the
+    # stepped outline under the drawing table. The notch leaves the timber visible.
+    outline=[(5.554,5.951),(6.83,5.94),(6.972,6.05),(6.993,6.84),(6.998,7.80),
+             (6.88,8.035),(6.64,8.116),(5.43,8.11),(5.23,8.02),(5.137,7.81),
+             (5.211,7.33),(5.323,6.910),(5.357,6.721),(5.386,6.637),(5.455,6.570),
+             (5.631,6.532),(5.701,6.505),(5.655,6.391),(5.576,6.251),(5.521,6.078)]
     paths=[
-        [(5.23,6.09),(5.32,6.08),(6.80,6.07),(6.893,6.16),(6.89,7.82),(6.83,7.94),
-         (6.65,8.015),(5.42,8.004),(5.22,7.83)],
+        [(5.66,6.09),(6.80,6.07),(6.893,6.16),(6.89,7.82),(6.83,7.94),
+         (6.65,8.015),(5.42,8.004),(5.269,7.92),(5.217,7.79),(5.296,7.34),
+         (5.404,6.936),(5.443,6.749),(5.478,6.683),(5.525,6.646),(5.724,6.601)],
         [(6.762,5.95),(6.817,6.68),(6.804,7.24),(6.774,7.30),(5.97,7.267),(5.93,7.22),
          (5.943,6.99),(5.943,6.26),(6.61,6.275),(6.66,6.32),(6.661,6.84),(6.624,7.50),(6.56,8.105)],
         [(5.36,7.844),(6.576,7.848),(6.75,7.822),(6.765,7.767),(6.707,7.711),
          (6.61,7.731),(6.525,7.845),(6.512,7.917),(6.621,7.966),(6.793,7.929)],
-        [(5.224,6.244),(5.608,6.22),(5.63,7.433),(5.46,7.744),(5.22,7.765)],
+        [(5.598,6.211),(5.627,6.29),(5.691,6.483),(5.734,6.635),
+         (5.679,7.154),(5.63,7.433),(5.46,7.744),(5.22,7.765)],
     ]
-    width,height=640,736
+    width,height=704,832
     xx,zz=np.meshgrid(np.linspace(origin_x-span_x/2,origin_x+span_x/2,width),
                       np.linspace(origin_z+span_z/2,origin_z-span_z/2,height))
-    thread_edge=.0017*np.sin(xx*108)*np.sin(zz*93)+.0011*np.sin(zz*182+xx*74)
+    thread_edge=.0014*np.sin(xx*108)*np.sin(zz*93)+.0011*np.sin(zz*182+xx*74)
     line_distance=np.full((height,width),10,dtype=np.float32)
     for thread in paths:
         for (x0,z0),(x1,z1) in zip(thread,thread[1:]):
             dx,dz=x1-x0,z1-z0
             t=np.clip(((xx-x0)*dx+(zz-z0)*dz)/(dx*dx+dz*dz),0,1)
             line_distance=np.minimum(line_distance,(xx-x0-t*dx)**2+(zz-z0-t*dz)**2)
-    stitch=np.clip((.0072+thread_edge-np.sqrt(line_distance))/.004+.5,0,1)[...,None]
-    albedo=np.array(rgb("ded6c5"))*(1-stitch)+np.array(rgb("c99a86"))*stitch
-    source=bpy.data.images.load(str(MEDIA/"secondary-rug-yarn.jpg"),check_existing=True)
+    distance=np.sqrt(line_distance)
+    stitch=np.clip((.0086+thread_edge-distance)/.0048+.5,0,1)
+    albedo=np.array(rgb("ded8cd"))*(1-stitch[...,None])+np.array(rgb("c79483"))*stitch[...,None]
+
+    # Keep the in-focus pile from the original video; subtract broad illumination
+    # before using the sample as yarn variation and height.
+    source=bpy.data.images.load(str(MEDIA/"frame-57.jpg"),check_existing=True)
     sw,sh=source.size[:]
-    sample=np.array(source.pixels[:],dtype=np.float32).reshape(sh,sw,4)[...,0]
+    samples=np.empty(sw*sh*4,dtype=np.float32)
+    source.pixels.foreach_get(samples)
+    patch=samples.reshape(sh,sw,4)[::-1,320:438,:3][815:923]
+    raw=patch@np.array((.2126,.7152,.0722))
+    fz,fx=np.meshgrid(np.fft.fftfreq(raw.shape[0]),np.fft.fftfreq(raw.shape[1]),indexing="ij")
+    low=np.fft.ifft2(np.fft.fft2(raw)*np.exp(-2*np.pi**2*((3.2*fx)**2+(4.4*fz)**2))).real
+    sample=np.clip(raw-low,-.095,.095)
     rows,cols=np.indices((height,width))
-    grain=sample[(rows*2+cols//27)%sh,(cols*2+rows//31)%sw]-np.median(sample)
-    albedo=np.clip(albedo*(1+grain[...,None]*.58),0,1)
-    pixels=np.ones((height,width,4),dtype=np.float32)
-    pixels[...,:3]=albedo
-    woven=bpy.data.images.new("次卧地毯 · 视频投影描边和绒线",width,height)
-    woven.colorspace_settings.name="Linear Rec.709"
-    woven.pixels.foreach_set(pixels.ravel())
-    woven.pack()
-    fiber=material("MAT_次卧暖棕双线绒毯","ded6c5",.92,True)
-    node=fiber.node_tree.nodes.new("ShaderNodeTexImage")
-    node.image=woven
-    fiber.node_tree.links.new(node.outputs["Color"],fiber.node_tree.nodes.get("Principled BSDF").inputs["Base Color"])
+    def reflect_index(index,s):
+        period=2*s-2
+        return s-1-np.abs(index%period-(s-1))
+    grain=sample[reflect_index(rows+cols//11,sample.shape[0]),
+                 reflect_index(cols-rows//13,sample.shape[1])]
+    loop_fiber=np.sin(xx*785+.9*np.sin(zz*465))*np.cos(zz*581+1.2*np.sin(xx*313))
+    albedo=np.clip(albedo*(1+(grain*.81+loop_fiber*.015)[...,None]),0,1)
+    relief=(.00046*np.exp(-(distance/.010)**2)+.00018*loop_fiber+.0052*grain)
+    slope_v,slope_u=np.gradient(relief,span_z/(height-1),span_x/(width-1))
+    normal=np.stack((-slope_u,-slope_v,np.ones_like(relief)),axis=-1)
+    normal/=np.linalg.norm(normal,axis=-1,keepdims=True)
+
+    def atlas(name,data,space):
+        image=bpy.data.images.new(name,width,height,alpha=False)
+        image.colorspace_settings.name=space
+        pixels=np.ones((height,width,4),dtype=np.float32)
+        pixels[...,:3]=data
+        image.pixels.foreach_set(pixels.ravel())
+        image.pack()
+        return image
+
+    fiber=material("MAT_次卧实拍圈绒与粉棕绣线","ded8cd",.85)
+    nodes,links=fiber.node_tree.nodes,fiber.node_tree.links
+    bsdf=nodes.get("Principled BSDF")
+    bsdf.inputs["Sheen Weight"].default_value=.26
+    bsdf.inputs["Sheen Roughness"].default_value=.75
+    color_tex=nodes.new("ShaderNodeTexImage")
+    color_tex.image=atlas("次卧地毯 · 实拍绒线及折角绣线",albedo,"Linear Rec.709")
+    normal_tex=nodes.new("ShaderNodeTexImage")
+    normal_tex.image=atlas("次卧地毯 · 毫米尺度圈绒法线",normal*.5+.5,"Non-Color")
+    normal_node=nodes.new("ShaderNodeNormalMap")
+    normal_node.inputs["Strength"].default_value=.57
+    links.new(color_tex.outputs["Color"],bsdf.inputs["Base Color"])
+    links.new(normal_tex.outputs["Color"],normal_node.inputs["Color"])
+    links.new(normal_node.outputs["Normal"],bsdf.inputs["Normal"])
     path=smooth_closed_path(outline,4)
     edge=[(x-origin_x,origin_z-z) for x,z in path]
     count=len(edge)
@@ -1800,7 +1839,27 @@ def build_secondary_rug():
             a=row*count+i
             b=row*count+(i+1)%count
             faces.append((b,a,a+count,b+count))
-    mesh(rug,"SM_次卧描边异形地毯",vertices,faces,uv,fiber)
+    body=mesh(rug,"SM_次卧靠绘画桌折角的梯绒地毯",vertices,faces,uv,fiber)
+    body["pileSurface"]=True
+
+    wisps,wisp_faces,wisp_uv=[],[],[]
+    rng=np.random.default_rng(57)
+    for (ax,ay),(bx,by) in zip(edge,(*edge[1:],edge[0])):
+        tangent=Vector((bx-ax,by-ay,0))
+        length=tangent.length
+        tangent.normalize()
+        outward=Vector((-tangent.y,tangent.x,0))
+        for i in range(max(1,round(length/.026))):
+            q=(i+rng.uniform(.19,.8))/max(1,round(length/.026))
+            point=Vector(((ax+(bx-ax)*q)*.996,(ay+(by-ay)*q)*.996,.010))
+            tip=point+outward*rng.uniform(.0020,.0053)+Vector((0,0,rng.uniform(.0008,.0042)))
+            half=rng.uniform(.0011,.0024)
+            start=len(wisps)
+            tri=(point-tangent*half,tip,point+tangent*half)
+            wisps.extend(tri)
+            wisp_uv.extend((x/span_x+.5,y/span_z+.5) for x,y,_ in tri)
+            wisp_faces.append((start,start+1,start+2))
+    mesh(rug,"SM_次卧毯边短绒束",wisps,wisp_faces,wisp_uv,fiber)
 
 
 def build_secondary_daybed_throw():
@@ -1874,6 +1933,50 @@ def build_secondary_daybed_throw():
         pipe(asset_root, "落到木阶的米白棉线流苏", route, .00155, thread, False).data.bevel_resolution = 0
 
 
+def build_secondary_drawing_display():
+    display=asset("Secondary_Drawing_Display")
+    paper=material("MAT_绘画区画册暖米页边","d8c8ac",.88)
+    bindings=[material("MAT_绘画架浅色画册"+str(i),c,.82) for i,c in
+              enumerate(("c6a183","ae8c77","dbc4a9","966f5a","cfb096"))]
+    for i,(x,tall) in enumerate(((-.295,.175),(-.274,.189),(-.250,.182),
+                                 (-.225,.171),(-.200,.191))):
+        book=asset("悬板左侧的精装画册")
+        book.parent=display
+        book.location=(x,.009,.001)
+        book.rotation_euler.y=-.032 if i<4 else -.059
+        rounded_block(book,"亚麻包覆的细书脊",(0,-.049,tall/2),(.022,.014,tall),.002,bindings[i],1)
+        rounded_block(book,"略内缩的页块",(0,.012,tall/2),(.015,.112,tall-.009),.001,paper,1)
+        for s in (-1,1):
+            rounded_block(book,"书口细封板",(s*.010,.012,tall/2),(.0037,.116,tall),.001,bindings[i],1)
+
+    tray_mat=material("MAT_层板浅米窄托盘","c0ad91",.81)
+    rounded_block(display,"小陈设下的浅木方托",(-.024,.008,.012),(.220,.128,.024),.009,tray_mat,2)
+    sage=material("MAT_绘画架陈设青灰陶釉","8caba1",.59)
+    terracotta=material("MAT_绘画架陈设烟粉","b17e76",.82)
+    lilac=material("MAT_绘画架陈设灰紫","9d8999",.82)
+    olive=material("MAT_绘画架陈设柔绿","839071",.80)
+    pot=lathe(display,"青灰陶盆的小圆肩",[(.018,.020),(.023,.031),(.046,.034),(.065,.024),
+        (.071,.021),(.071,.016),(.055,.015)],sage,sides=18)
+    pot.location=(-.025,.004,0)
+    for i,(x,z,mat) in enumerate(((-.087,.127,terracotta),(-.054,.151,lilac),
+                                   (-.010,.123,olive),(.027,.141,terracotta),(.051,.107,lilac))):
+        y=-.008+.017*sin(i*2.7)
+        pipe(display,"彩色小陈设短枝",[(-.025,.004,.063),((x-.025)/2,y*.4,z-.024),(x,y,z)],
+             .0026,olive,False).data.bevel_resolution=0
+        plush(display,"原片色调的叶形片",(x,y,z),(.047,.024,.021),mat,.53,
+              tilts=(0,.54*sin(i*2.2),.44*sin(i)),segments=(6,10))
+
+    cover=material("MAT_立放暖棕封面的画册","a38770",.79)
+    ink=material("MAT_暖棕画册低对比装饰","c9b39a",.89)
+    album=asset("陈设右边斜靠的暖棕大画册")
+    album.parent=display
+    album.location=(.207,-.010,.002)
+    album.rotation_euler.x=-.21
+    rounded_block(album,"大画册封板",(0,.014,.117),(.154,.026,.234),.002,cover,1)
+    for y,z,w in ((.000,.185,.102),(.000,.171,.072),(.000,.065,.082)):
+        rounded_block(album,"封面可见的浅色短横纹",(0,y,z),(w,.0016,.0024),.0005,ink,1)
+
+
 def build_small_bedrooms():
     secondary=asset("Secondary_Desk_Chair")
     jacquard=photo_surface("MAT_次卧椅面实拍提花","secondary-chair-fabric.jpg",.88,True)
@@ -1914,27 +2017,47 @@ def build_small_bedrooms():
     shell=[]
     uv=[]
     quads=[]
+    def upholstered_shape(x,y,z):
+        # The footage shows a broader forward silhouette. Keep the instrument
+        # side pinned so the extra fill does not swallow the leaning ukulele.
+        t=min(1,max(0,(x+.22)/.20))
+        return (x+.22*max(x,0),y+.17*min(y,0)*t*t*(3-2*t),z)
     for i,(y,width,base,top) in enumerate(sections):
         for j in range(sides):
             angle=2*pi*j/sides
             x=width*copysign(abs(cos(angle))**.79,cos(angle))
             h=(1+copysign(abs(sin(angle))**.79,sin(angle)))*.5
-            shell.append((x+.006*sin(y*17),y,base+(top-base)*h))
+            shell.append(upholstered_shape(x+.006*sin(y*17),y,base+(top-base)*h))
             uv.append((j/sides,i/(len(sections)-1)))
             if i:
                 a=(i-1)*sides+j
                 b=(i-1)*sides+(j+1)%sides
                 quads.append((b,a,a+sides,b+sides))
     quads.extend([tuple(range(sides)),tuple(range(len(shell)-1,len(shell)-sides-1,-1))])
-    outer=mesh(animal,"SM_连续软包动物凳",shell,quads,uv,off_white)
+    fleece=material("MAT_次卧动物凳奶油米色短绒","e2d7c3",.89,True)
+    outer=mesh(animal,"SM_连续软包动物凳",shell,quads,uv,fleece)
     subdivision=outer.modifiers.new("软包低级细分","SUBSURF")
     subdivision.levels=1
+    # Fit the embroidery to the subdivided shell rather than to the coarse
+    # profile: the old eye curves were buried several millimetres in the fill.
+    bpy.context.view_layer.update()
+    evaluated=outer.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    sewn=evaluated.to_mesh()
+    shell_bvh=BVHTree.FromPolygons([v.co.copy() for v in sewn.vertices],
+                                  [tuple(p.vertices) for p in sewn.polygons])
+    evaluated.to_mesh_clear()
+    def embroidered_point(x,z,raise_by):
+        x,_,z=upholstered_shape(x,0,z)
+        hit,normal,_,_=shell_bvh.ray_cast(Vector((x,-.90,z)),Vector((0,1,0)),.72)
+        if hit is None:
+            raise ValueError("Secondary ottoman stitching missed the upholstered shell")
+        return tuple(hit+normal*raise_by)
     stitch=material("MAT_动物凳深棕刺绣","30251c",.89)
     for side in (-1,1):
         pipe(animal,"软凳闭合弧形眼线",
-             [(side*.119,-.388,.164),(side*.111,-.392,.164),
-              (side*.103,-.398,.170)],.0036,stitch,False)
-    plush(animal,"小椭圆绣线鼻尖",(.008,-.445,.104),(.022,.010,.017),
+             [embroidered_point(side*x,z,.0022) for x,z in ((.119,.170),(.111,.165),(.103,.169))],
+             .0029,stitch,False).data.bevel_resolution=0
+    plush(animal,"小椭圆绣线鼻尖",embroidered_point(.008,.104,.0032),(.019,.010,.015),
           stitch,.73,segments=(10,16))
     build_secondary_daybed_throw()
     pillows=asset("Secondary_Daybed_Pillows")
@@ -3787,6 +3910,7 @@ build_living_accessories()
 build_balcony_planter()
 build_coffee_display()
 build_secondary_rug()
+build_secondary_drawing_display()
 build_small_bedrooms()
 build_study_jacket()
 build_study_wardrobe_linens()
@@ -3833,7 +3957,7 @@ for name, xy in {
     "Dining_Horseshoe_Chair":(.1,-3.8), "Dining_Banquette":(.1,-1.7), "Pebble_Ottoman":(2.0,-2),
     "Dining_Pendant":(4.7,-2), "Dining_Tabletop_Display":(1.5,-4.05), "Secondary_Desk_Chair":(2.6,-3.1), "Secondary_Bowl_Sconce":(5.4,-2.7),
     "Living_Window_Bookcase":(13.4,2.4), "Living_Window_Shelf_Display":(14.5,2.4),
-    "Secondary_Stitched_Rug":(9.8,-3.4),
+    "Secondary_Stitched_Rug":(9.8,-3.4), "Secondary_Drawing_Display":(8.6,-3.1),
     "Secondary_Animal_Ottoman":(4.1,-3.7), "Study_Tatami_Bedding":(6.1,-1), "Secondary_Daybed_Throw":(7.4,-1),
     "Secondary_Daybed_Runner_Narrow":(7.4,-1), "Secondary_Daybed_Runner_Wide":(7.4,.44),
     "Study_Beaded_Lamp":(8.5,-.8), "Secondary_Daybed_Pillows":(6.9,-1.8),
