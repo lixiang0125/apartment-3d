@@ -2,6 +2,24 @@
 
 用支持 WebGL 2 的浏览器打开 `户型导览.html`。Three.js、家具、材质、户型图节选以及两段视频和照片的参考画面已打包在 HTML 中，可离线使用。
 
+## 页面截图
+
+全屋俯视可查看房间布局、门扇和开启方向。
+
+![全屋俯视页面](previews/screenshot-plan.png)
+
+客厅机位支持与实拍照片并排对照。
+
+![客厅与实拍对照页面](previews/screenshot-living.png)
+
+多功能房可查看飘窗榻榻米、书桌和原片画面。
+
+![多功能房与视频对照页面](previews/screenshot-study.png)
+
+主卧可切换床铺、展柜、坐榻和床头机位。
+
+![主卧与视频对照页面](previews/screenshot-primary.png)
+
 [户型图与俯视总览对照](previews/plan-layout-comparison.jpg) · [Blender 客厅渲染](previews/blender-living.jpg) · [客厅实拍对照](previews/living-camera-comparison.png) · [茶几阴影与窗光对照](previews/living-lighting-comparison.jpg) · [地毯绒面近景对照](previews/living-rug-comparison.jpg) · [茶几陈设近景对照](previews/living-coffee-details-comparison.jpg) · [窗侧书柜与绿植对照](previews/living-bookcase-comparison.jpg) · [餐厅三机位对照](previews/dining-camera-comparison.jpg) · [厨房三机位对照](previews/kitchen-camera-comparison.jpg) · [阳台双机位对照](previews/balcony-camera-comparison.jpg) · [球底边几近景对照](previews/balcony-side-table-comparison.jpg) · [条纹木椅细节对照](previews/balcony-chair-detail-comparison.jpg) · [电视背景墙实拍对照](previews/tv-wall-comparison.png) · [石材地面实拍对照](previews/stone-floor-comparison.jpg) · [多功能房榻榻米](previews/study-tatami-headboard.jpg) · [多功能房 00:39 同机位对照](previews/study-camera-comparison.png) · [多功能房桌柜近景](previews/study-joinery-comparison.jpg) · [多功能房床尾搭毯近景](previews/study-bedding-comparison.jpg) · [主卧同机位对照](previews/primary-room-comparison.jpg) · [三个卧室的镜头对照](previews/bedroom-camera-comparison.jpg) · [公卫与主卫镜头对照](previews/bathroom-camera-comparison.jpg) · [玄关双机位对照](previews/entry-camera-comparison.jpg)
 
 - 默认进入客厅室内视角。可以从房间列表切换到其他空间。玄关、厨房、客餐厅、阳台、卧室过道、三个卧室和两间卫生间有可对照原片的室内机位。
