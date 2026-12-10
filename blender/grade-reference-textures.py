@@ -63,14 +63,6 @@ def grade_balcony_glass():
     save("balcony-frosted-matched.jpg", target * (detail * bands)[..., None])
 
 
-def grade_tv_stone():
-    source = load("tv-wall-veins-atlas.jpg")[..., :3]
-    value = np.clip(luminance(source), 0, 1)
-    contrast = value ** 1.42
-    ratio = contrast / np.maximum(value, 1e-4)
-    save("tv-wall-veins-atlas-matched.jpg", source * (ratio ** .88)[..., None])
-
-
 def draw_notice():
     width, height = 256, 512
     card = np.empty((height, width, 3), dtype=np.float32)
@@ -92,6 +84,75 @@ def sample_bilinear(source, x, y):
     dx, dy = (x - ix)[..., None], (y - iy)[..., None]
     return ((1 - dx) * source[iy, ix] + dx * source[iy, ix+1]) * (1 - dy) + (
         (1 - dx) * source[iy+1, ix] + dx * source[iy+1, ix+1]) * dy
+
+
+def grade_tv_stone(source):
+    # Project the Blender slab into the calibrated photo, including the end returns.
+    # The photo coordinates and masks below use a 1200 x 900 copy of IMG_7195.
+    width, height = 2048, 1222
+    u, v = np.meshgrid((np.arange(width)+.5)/width, (np.arange(height)+.5)/height)
+    lateral = 4.42*(u-.5)
+    edge = np.maximum((abs(lateral)-2.03)/.18, 0)
+    turn = 1-np.sqrt(np.maximum(1-edge**2, 0))
+    eye = np.array((3.411, 1.59, 6.888))
+    forward = np.array((.251, 1.575, 6.386))-eye
+    forward /= np.linalg.norm(forward)
+    right = np.cross(forward, (0, 1, 0))
+    right /= np.linalg.norm(right)
+    down = np.cross(forward, right)
+    roll = np.deg2rad(-1.17)
+    relative = np.stack((.169+.106*turn, .012+2.638*v, 6.45-lateral), axis=-1)-eye
+    focal = 450/np.tan(np.deg2rad(86.44/2))
+    scale = focal/(relative @ forward)
+    px = 600+scale*(relative @ (np.cos(roll)*right+np.sin(roll)*down))
+    py = 450+scale*(relative @ (np.cos(roll)*down-np.sin(roll)*right))
+
+    def polygon(corners, feather):
+        inside = np.zeros(px.shape, dtype=bool)
+        distance = np.full_like(px, np.inf)
+        for (ax, ay), (bx, by) in zip(corners, (*corners[1:], corners[0])):
+            dx, dy = bx-ax, by-ay
+            t = np.clip(((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy), 0, 1)
+            distance = np.minimum(distance, np.hypot(px-ax-t*dx, py-ay-t*dy))
+            if dy:
+                inside ^= ((ay > py) != (by > py)) & (px < ax + (py-ay)*dx/dy)
+        weight = np.clip(np.where(inside, distance, 0)/feather, 0, 1)
+        return weight**2*(3-2*weight)
+
+    # Exclude the ledge, flowers, art, display case, printed card, and lamp.
+    surface = polygon(((212,285),(278,308),(832,342),(892,335),(884,618),
+                       (822,606),(809,575),(756,568),(755,590),(655,592),
+                       (652,510),(565,511),(563,437),(415,434),(404,462),
+                       (371,451),(309,464),(281,499),(279,543),(310,552),
+                       (323,628),(214,639)), 12)
+    surface *= 1-polygon(((681,421),(748,422),(753,464),(680,471)), 9)
+    surface *= 1-polygon(((750,338),(800,340),(806,521),(797,582),(747,579)), 14)
+    # The high horizontal band belongs to the reflected lighting, not the stone.
+    surface *= 1-polygon(((359,347),(650,356),(752,365),(822,358),(828,377),
+                          (751,388),(646,379),(359,369)), 7)
+    image_h, image_w, _ = source.shape
+    photo = sample_bilinear(source, px*image_w/1200, py*image_h/900)
+    value = np.log(np.maximum(luminance(photo), 1e-4))
+    # Use a normalized low-pass restricted to the unobstructed stone so the
+    # colour of the artwork cannot leak into the light estimate at its edge.
+    fx, fy = np.meshgrid(np.fft.rfftfreq(width), np.fft.fftfreq(height))
+    kernel = np.exp(-2*np.pi**2*((32*fx)**2+(26*fy)**2))
+
+    def low_pass(values):
+        return np.fft.irfft2(np.fft.rfft2(values)*kernel, s=values.shape, axes=(0,1))
+
+    diffuse = low_pass(value*surface)/np.maximum(low_pass(surface), .001)
+    veins = np.clip(value-diffuse, -.31, .058)
+    legacy = load("tv-wall-veins-atlas.jpg")[..., :3]
+    legacy_h, legacy_w, _ = legacy.shape
+    legacy = sample_bilinear(legacy, u*legacy_w-.5, v*legacy_h-.5)
+    legacy *= np.maximum(luminance(legacy), 1e-4)[..., None]**.3696
+    base = np.median(legacy, axis=(0, 1))*np.array((1.025,1.034,1.044))
+    # The source does not reveal the stone behind the objects. Reuse the
+    # subdued stone fill there, rather than baking any of the props onto it.
+    fallback = base+.30*(legacy-base)
+    observed = base*np.exp(1.29*veins)[..., None]
+    save("tv-wall-veins-atlas-matched.jpg", fallback+(observed-fallback)*surface[..., None])
 
 
 def grade_primary_east_view():
@@ -242,6 +303,7 @@ def grade_media_wall_photo_details():
     data = np.empty(width*height*4, dtype=np.float32)
     photo.pixels.foreach_get(data)
     source = data.reshape(height,width,4)[::-1,:,:3]
+    grade_tv_stone(source)
 
     def rectify(corners, target_size):
         rows, observed = [], []
@@ -292,7 +354,6 @@ def ceiling_window_light():
 
 grade_joinery()
 grade_balcony_glass()
-grade_tv_stone()
 draw_notice()
 grade_primary_east_view()
 grade_hammered_glass()
