@@ -143,7 +143,7 @@ export const viewpoints = {
   bed:[
     {id:'daybed',label:'窗边卧榻',alt:41,eye:[7.009,5.63],eyeHeight:1.416,look:[7.043,7.61],lookHeight:1.050,roll:1.36,sourceFov:100},
     {id:'window-open',label:'升起百叶看窗边',video:57,eye:[6.801,5.62],eyeHeight:1.493,look:[6.24,7.501],lookHeight:1.108,roll:-2.8,sourceFov:94.37},
-    {id:'desk',label:'绘画桌与书架',alt:43,eye:[7.079,6.15],eyeHeight:1.446,look:[5.861,7.22],lookHeight:1.194,roll:-1.01,sourceFov:98.83},
+    {id:'desk',label:'绘画桌与书架',alt:42.6,eye:[7.41,6.14],eyeHeight:1.24,look:[6.03,7.04],lookHeight:1.179,roll:-4.3,sourceFov:97.7},
   ],
   primary:[
     {id:'bay',label:'床铺与转角飘窗',alt:52,eye:[8.541,5.141],eyeHeight:1.284,look:[9.282,6.944],lookHeight:.836,fov:70,roll:.38,sourceFov:104.79},

@@ -113,7 +113,7 @@ def make_material(name, recipe):
         links.new(image.outputs["Color"], normal.inputs["Color"])
         links.new(normal.outputs["Normal"], surface.inputs["Normal"])
     if recipe.get("emission"):
-        surface.inputs["Emission Color"].default_value = (*color(recipe["color"]), 1)
+        surface.inputs["Emission Color"].default_value = (*color(recipe.get("emissionColor", recipe["color"])), 1)
         surface.inputs["Emission Strength"].default_value = recipe["emission"]
     if recipe.get("emissionMap"):
         lightmap = nodes.new("ShaderNodeTexImage")
@@ -544,6 +544,9 @@ def insert_fitting(spec, room, layer, parent=None):
             obj["adjacentLightingRoom"] = lamp_spec["adjacentRoom"]
         if "webShadow" in lamp_spec:
             obj["windowShadow"] = lamp_spec["webShadow"]
+        if "boostShot" in lamp_spec:
+            obj["boostShot"] = lamp_spec["boostShot"]
+            obj["boostFactor"] = lamp_spec["boostFactor"]
         area_specs.append((obj, lamp_spec))
     elif "spotLight" in spec:
         lamp_spec = spec["spotLight"]
@@ -558,6 +561,8 @@ def insert_fitting(spec, room, layer, parent=None):
         obj["spotPower"] = lamp_spec["intensity"]
         obj["spotRange"] = lamp_spec["range"]
         obj["spotShadow"] = lamp_spec.get("webShadow", False)
+        if lamp_spec.get("nativeOnly"):
+            obj["nativeOnly"] = True
     elif "light" in spec:
         lamp_spec = spec["light"]
         light = bpy.data.lights.new("筒灯和灯带", "POINT")
@@ -745,6 +750,7 @@ cameras = add_collection("05 · 与实拍对应的机位")
 lights = add_collection("06 · Blender 预览灯光")
 environment = add_collection("07 · 窗外影像")
 
+area_render_lights = []
 for mount, spec in area_specs:
     data = bpy.data.lights.new(mount.name, "AREA")
     data.shape = "DISK" if spec.get("disk") else "RECTANGLE"
@@ -753,6 +759,7 @@ for mount, spec in area_specs:
     data.color = color(spec["color"])
     data.specular_factor = spec.get("specular", 1)
     add_object(lights, mount.name + " · Blender 面光源", data, mount)
+    area_render_lights.append((mount, spec, data))
 
 # The two source shoots show different window shadows. Keep the choice editable in Scene Properties.
 scene["客厅实拍窗光"] = 1.0
@@ -873,6 +880,7 @@ for number, data in enumerate(PLAN["walls"], start=1):
             leaf.location = (-data["hinge"] * (length - .07) / 2, 0, leaf_height / 2)
 
 camera_room_ids = {room_id: index for index, room_id in enumerate(PLAN["viewpoints"], start=1)}
+camera_shot_ids = {}
 for room_id, shots in PLAN["viewpoints"].items():
     for shot in shots:
         camera = bpy.data.cameras.new(room_names[room_id] + " · " + shot["label"])
@@ -880,6 +888,9 @@ for room_id, shots in PLAN["viewpoints"].items():
         camera.angle_y = (shot.get("sourceFov") or shot.get("fov") or 61) * pi / 180
         obj = add_object(cameras, camera.name, camera)
         obj["roomPreviewIndex"] = camera_room_ids[room_id]
+        shot_index = len(camera_shot_ids) + 1
+        camera_shot_ids[(room_id, shot["id"])] = shot_index
+        obj["shotIndex"] = shot_index
         x, z = shot["eye"]
         obj.location = (x, -z, shot.get("eyeHeight", 1.59))
         x, z = shot["look"]
@@ -890,6 +901,23 @@ for room_id, shots in PLAN["viewpoints"].items():
         obj.rotation_euler = pose.to_euler()
         if room_id == "living" and shot["id"] == "forward":
             scene.camera = obj
+
+def set_shot_driver(owner, attribute, expression):
+    driver = owner.driver_add(attribute).driver
+    active = driver.variables.new()
+    active.name = "shot"
+    active.type = "SINGLE_PROP"
+    active.targets[0].id_type = "SCENE"
+    active.targets[0].id = scene
+    active.targets[0].data_path = 'camera["shotIndex"]'
+    driver.expression = expression
+
+
+for mount, spec, light in area_render_lights:
+    if "boostShot" in spec:
+        index = camera_shot_ids[(mount["lightingRoom"], spec["boostShot"])]
+        watts = spec["watts"]
+        set_shot_driver(light, "energy", f"{watts * spec['boostFactor']} if shot == {index} else {watts}")
 
 view = make_material("实拍山景", {
     "color": "#ffffff", "image": "view-from-video.jpg", "roughness": 1, "emission": .5,
@@ -938,7 +966,17 @@ for preview in (obj for obj in scene.objects if obj.get("roomPreview")):
     active_room.targets[0].data_path = 'camera["roomPreviewIndex"]'
     driver.expression = f"active_room != {camera_room_ids[room_id]}"
     preview.hide_set(room_id != "living")
-for variant in (obj for obj in scene.objects if obj.get("onlyForShot")):
+for variant in tuple(scene.objects):
+    only, hide = variant.get("onlyForShot"), variant.get("hideForShot")
+    if variant.get("shotRoom") == "bed" and (only == "window-open" or hide == "window-open"):
+        index = camera_shot_ids[("bed", "window-open")]
+        for obj in (variant, *variant.children_recursive):
+            set_shot_driver(obj, "hide_render", f"shot {'!=' if only else '=='} {index}")
+            if only:
+                obj.hide_set(True)
+        continue
+    if not only:
+        continue
     for obj in (variant, *variant.children_recursive):
         obj.hide_render = True
         obj.hide_set(True)

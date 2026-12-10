@@ -387,7 +387,9 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     const indoors=next.mode==='interior';
     const balcony=indoors&&next.room==='balcony';
     const warmLiving=indoors&&next.room==='living'&&(!next.shot||next.shot==='forward');
-    model.configure(next,balcony||warmLiving);
+    const secondary=indoors&&next.room==='bed';
+    const secondaryOpen=secondary&&next.shot==='window-open';
+    model.configure(next,balcony||warmLiving||secondary);
     scene.background=indoors?daylightColor:studioColor;
     scene.fog.color.copy(scene.background);
     grid.visible=!indoors;
@@ -407,7 +409,6 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     }
     const bedroom=indoors&&roomById[next.room]?.floor==='bedroom';
     const study=indoors&&next.room==='study';
-    const secondary=indoors&&next.room==='bed';
     const warmInterior=indoors&&['entry','kitchen','hall','bath','suite'].includes(next.room);
     const wallPhoto=indoors&&next.compareAspect&&next.room==='living'&&next.shot==='wall';
     model.setCeilingLook('#e6e3dc','#d9d5ca',.29);
@@ -445,11 +446,12 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       scene.environmentIntensity=.23;
     }
     if(secondary) {
-      renderer.toneMappingExposure=next.shot==='window-open'?.78:.73;
-      ambient.color.set('#eeebe1');
-      ambient.intensity=next.shot==='window-open'?.65:.58;
-      sun.intensity=.51;
-      fill.intensity=.29;
+      renderer.toneMappingExposure=secondaryOpen?.82:.75;
+      ambient.color.set(secondaryOpen?'#e5edf0':'#eaddd0');
+      ambient.groundColor.set(secondaryOpen?'#a9a8a4':'#998a79');
+      ambient.intensity=secondaryOpen?.71:.61;
+      sun.intensity=secondaryOpen?.67:.17;
+      fill.intensity=.24;
       scene.environmentIntensity=.25;
     }
     if(indoors&&next.room==='hall') {
@@ -469,6 +471,11 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     sun.position.set(...(windowSun?.position??[1,10,17]));
     sun.target.position.set(...(windowSun?.target??[5,0,4]));
     sun.color.set(windowSun?.color??'#fff2dc');
+    if(secondary) {
+      sun.position.set(6.2,8.0,16.0);
+      sun.target.position.set(6.4,.10,7.40);
+      sun.color.set('#dceef9');
+    }
     sun.shadow.normalBias=windowSun ? .012 : .025;
     if(windowSun) sun.intensity=windowSun.intensity;
     if(balcony) {

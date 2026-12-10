@@ -366,6 +366,8 @@ export function createApartment(scene) {
     for(const light of roomLights) {
       light.visible=interior&&(light.userData.room===room||light.userData.adjacentRoom===room||
         (looksIntoLiving&&light.userData.livingDaylight));
+      const {boostShot, boostFactor, baseIntensity}=light.userData;
+      if(boostShot) light.intensity=baseIntensity*(light.userData.room===room&&shot===boostShot?boostFactor:1);
     }
   }
 
@@ -383,7 +385,9 @@ export function createApartment(scene) {
       if(node.userData.doorId) fittedDoors.add(node.userData.doorId);
       if(node.userData.hideForShot||node.userData.onlyForShot) shotAlternates.push(node);
       if(node.userData.mirrorRoom) mirrorSurfaces.push(node);
-      if(node.isSpotLight&&node.userData.spotPower!==undefined) {
+      if(node.isLight&&node.userData.nativeOnly) {
+        node.visible=false;
+      } else if(node.isSpotLight&&node.userData.spotPower!==undefined) {
         const {lightingRoom,spotPower,spotRange,spotShadow}=node.userData;
         node.userData.room=lightingRoom;
         node.intensity=spotPower;
@@ -436,13 +440,17 @@ export function createApartment(scene) {
     });
     if(lightMounts.length) RectAreaLightUniformsLib.init();
     for(const mount of lightMounts) {
-      const {areaColor,areaIntensity,areaSize,lightingRoom,adjacentLightingRoom,windowShadow}=mount.userData;
+      const {areaColor,areaIntensity,areaSize,lightingRoom,adjacentLightingRoom,windowShadow,boostShot,boostFactor}=mount.userData;
+      const setBoost=(light,baseIntensity)=>{
+        if(boostShot) Object.assign(light.userData,{boostShot,boostFactor,baseIntensity});
+      };
       const light=new T.RectAreaLight(areaColor,areaIntensity,...areaSize);
       // The Blender mount's local -Z is local -Y after glTF axis conversion.
       light.rotation.x=-Math.PI/2;
       light.userData.room=lightingRoom;
       if(adjacentLightingRoom) light.userData.adjacentRoom=adjacentLightingRoom;
       light.userData.livingDaylight=lightingRoom==='living'&&Boolean(windowShadow);
+      setBoost(light,areaIntensity);
       light.visible=false;
       mount.add(light);
       roomLights.push(light);
@@ -452,6 +460,7 @@ export function createApartment(scene) {
         key.name=mount.name+' shadow';
         key.userData.room=lightingRoom;
         key.userData.livingDaylight=light.userData.livingDaylight;
+        setBoost(key,intensity);
         key.target.position.y=-1;
         key.visible=false;
         setSpotShadow(key);
