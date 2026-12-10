@@ -424,7 +424,9 @@
   "studyClosetLinen": {"color":"#cbc5b5","normal":"fabric_pattern_07-nor_gl.jpg","normalStrength":0.14,"roughness":0.89},
   "studyCeiling": {"color":"#c5c3b8","roughness":0.92,"emission":0.055,"twoSided":true},
   "studyStraw": {"color":"#948167","image":"study-straw-from-video.jpg","roughness":0.83,"normal":"fabric_pattern_07-nor_gl.jpg","normalStrength":0.23},
-  "studyFloor": {"color":"#6e5e4f","image":"study-floor-from-video.jpg","roughness":0.88},
+  "studyFloor": {"color":"#806c58","image":"study-floor-matched.jpg","roughness":0.87},
+  "studyLampTableTop": {"color":"#cbbc9f","roughness":0.64},
+  "studyLampTableBase": {"color":"#b9aa90","roughness":0.73},
   "studyLampEdge": {"color":"#f7c998","roughness":0.83,"emission":1.1},
   "studyBlueGlazing": {"color":"#84c3df","image":"study-north-frost-from-video.jpg","roughness":0.69,"opacity":0.98,"emission":0.85,"emissionImage":true,"twoSided":true},
   "hallOak": {"color":"#c0af94","image":"hall-oak-from-video.jpg","roughness":0.66},
@@ -943,14 +945,14 @@
       {"position":[0.475,2.161,0.129],"shape":["cylinder",0.01,0.01,0.219],"material":"hardware"},
       {"position":[0.475,2.110,0.129],"shape":["cylinder",0.022,0.022,0.024],"material":"hardware"},
       {"position":[0.475,2.262,0.129],"shape":["cylinder",0.028,0.028,0.013],"material":"hardware"},
-      {"name":"入口端挂杆的双色流苏披毯","position":[-0.569,2.117,0.135],"asset":"Study_Wardrobe_Hanging_Throw","hideForShot":"storage"},
+      {"name":"入口端挂杆的双色流苏披毯","position":[-0.569,2.117,0.135],"asset":"Study_Wardrobe_Hanging_Throw"},
       {"name":"披毯上方层板的暖米收纳盒","position":[-0.538,2.379,0.022],"children":[
         {"shape":["box",0.359,0.079,0.274,0.006],"material":"studyDeskBacking"},
         {"position":[0,0.039,0],"shape":["box",0.365,0.019,0.280,0.004],"material":"studyPaleSlab"},
         {"position":[0,0.006,0.139],"shape":["box",0.025,0.016,0.006,0.002],"material":"studyPullBronze"}
       ]},
       {"name":"挂杆靠书桌侧的浅色外套","position":[0.147,2.117,0.154],"asset":"Study_Linen_Jacket"},
-      {"position":[0,2.168,0.211],"light":{"color":"#ffd6a2","power":0.72,"range":1.62}},
+      {"position":[0,2.154,0.205],"light":{"color":"#ffe4bc","power":0.18,"range":1.46}},
       {"name":"靠窗的深色开放格","position":[0.674,0,0],"scale":[1,0.973,1],"children":[
         {"name":"深色窄格的奶米外框背板","position":[0,1.442,-0.191],"shape":["box",0.275,1.737,0.03,0.004],"material":"studyPaleSlab"},
         {"name":"黑褐内衬","position":[0,1.442,-0.172],"shape":["box",0.228,1.707,0.016,0.004],"material":"studyRecessedShelf"},
@@ -984,10 +986,10 @@
       ]}
     ]},
     {"name":"榻榻米床头旁圆边桌与绳饰灯","position":[7.803,0,3.961],"children":[
-      {"position":[0,0.224,0],"shape":["cylinder",0.202,0.198,0.439],"material":"trim"},
-      {"position":[0,0.457,0],"shape":["cylinder",0.21,0.204,0.037],"material":"ivory"},
-      {"position":[0.01,0.489,-0.085],"asset":"Study_Beaded_Lamp"},
-      {"position":[0.01,0.85,-0.056],"light":{"color":"#ffe2b8","power":1.2,"range":1.36}}
+      {"position":[0,0.224,0],"shape":["cylinder",0.202,0.198,0.439],"material":"studyLampTableBase"},
+      {"name":"圆边桌承托灯座的米灰面","position":[0,0.457,0],"shape":["cylinder",0.21,0.204,0.037],"material":"studyLampTableTop"},
+      {"name":"收腰亚麻绳珠台灯","position":[0.01,0.4755,-0.085],"asset":"Study_Beaded_Lamp"},
+      {"position":[0.01,0.789,-0.085],"light":{"color":"#ffe2b8","power":0.66,"range":1.36}}
     ]}
   ]},
   {"name":"bed","layer":"moveable","children":[

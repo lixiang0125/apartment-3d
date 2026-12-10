@@ -192,6 +192,30 @@ def grade_secondary_daybed_throw():
          base + (1.12*detail - .72*widened)[..., None] + .18*(source - value[..., None]))
 
 
+def remove_baked_shading(name, sigma, target, contrast):
+    value = luminance(load(name)[..., :3])
+    padded = np.pad(value, 24, mode="reflect")
+    fx, fy = np.meshgrid(np.fft.fftfreq(padded.shape[1]), np.fft.fftfreq(padded.shape[0]))
+    low = np.fft.ifft2(np.fft.fft2(padded)*np.exp(-2*np.pi**2*((sigma[0]*fx)**2 + (sigma[1]*fy)**2))).real
+    detail = np.clip(value - low[24:-24, 24:-24], -.04, .04)
+    return np.array(target, dtype=np.float32)/255 + contrast*detail[..., None]
+
+
+def grade_study_finishes():
+    # Keep the fabric and floor grain without re-applying the original camera's shadows.
+    save("study-jacket-matched.jpg", remove_baked_shading(
+        "study-jacket-from-video.jpg", (5, 9), (218, 210, 194), .72))
+    save("study-floor-matched.jpg", remove_baked_shading(
+        "study-floor-from-video.jpg", (9, 9), (128, 108, 88), .46))
+
+    # Transmitted glow is brightest on the fabric beside the bulb and softens toward the hems.
+    u,v = np.meshgrid(np.arange(128)/128, (np.arange(192)+.5)/192)
+    band = .66 + .32*np.exp(-((v-.55)/.37)**2)
+    grain = .004*np.sin(2*np.pi*53*u)*np.cos(2*np.pi*79*v)
+    warm = np.array((1., .902, .746), dtype=np.float32)
+    save("study-lampshade-glow.png", (band+grain)[..., None]*warm)
+
+
 def ceiling_window_light():
     # Footprint on the actual ceiling plane, triangulated from the window-facing
     # and reverse angles (alt-52, alt-59). One world-aligned bake, not a camera overlay.
@@ -226,5 +250,6 @@ grade_primary_east_view()
 grade_hammered_glass()
 grade_primary_knit()
 grade_secondary_daybed_throw()
+grade_study_finishes()
 ceiling_window_light()
 print("Graded reference textures written to", MEDIA)

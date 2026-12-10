@@ -754,7 +754,7 @@ def drape(parent, name, center_x, width, head, tail, level, drop, mat, edge=None
     return drape_shell(parent,name,vertices,faces,uv,mat,fringe,direction)
 
 
-def lathe(parent,name,rings,mat,ratio=1,fluting=0,turn=0,sides=64):
+def lathe(parent,name,rings,mat,ratio=1,fluting=0,turn=0,sides=64,cap_top=True):
     points=[]
     uv=[]
     faces=[]
@@ -771,7 +771,9 @@ def lathe(parent,name,rings,mat,ratio=1,fluting=0,turn=0,sides=64):
             a=row*sides
             ni=(i+1)%sides
             faces.append((a+i,a+ni,a+sides+ni,a+sides+i))
-    faces.extend([tuple(range(sides-1,-1,-1)),tuple((len(rings)-1)*sides+i for i in range(sides))])
+    faces.append(tuple(range(sides-1,-1,-1)))
+    if cap_top:
+        faces.append(tuple((len(rings)-1)*sides+i for i in range(sides)))
     return mesh(parent,"SM_"+name,points,faces,uv,mat)
 
 
@@ -2070,42 +2072,64 @@ def build_small_bedrooms():
               tilts=(tilt,-.21,0),piping=True,segments=(16,24))
 
     lamp=asset("Study_Beaded_Lamp")
-    base=material("MAT_多功能房灯座哑光陶瓷","b4a18b",.55)
-    lamp_fabric=material("MAT_多功能房灯罩透光亚麻","e4d0ac",.86,True)
-    surface=lamp_fabric.node_tree.nodes.get("Principled BSDF")
-    surface.inputs["Emission Color"].default_value=(*rgb("ffe5bd"),1)
-    surface.inputs["Emission Strength"].default_value=.97
-    lathe(lamp,"灯具陶瓷底座",[(0,.077),(.011,.083),(.095,.079),(.124,.067),(.146,.036),(.204,.023)],base,sides=40)
-    profile=[(.152,.154),(.171,.163),(.205,.163),(.242,.150),
-             (.308,.129),(.380,.120),(.431,.124),(.448,.130)]
-    lathe(lamp,"收腰米色织物灯罩",profile,lamp_fabric,sides=44)
-    for height,radius in ((.170,.163),(.448,.130)):
-        pipe(lamp,"灯罩滚边",[(radius*cos(i*pi/18),radius*sin(i*pi/18),height) for i in range(36)],.0024,wood)
-    lathe(lamp,"上部纱面柔光片",[(.441,.126),(.445,.126)],lamp_fabric,sides=32)
-    lathe(lamp,"乳白灯罩中心的黄铜帽",[(.445,.008),(.452,.008),(.458,.005)],bronze,sides=12)
+    base=material("MAT_多功能房灯座哑光陶瓷","c5b397",.60)
+    lamp_fabric=material("MAT_多功能房灯罩透光亚麻","e5d1b1",.92,True)
+    shader=lamp_fabric.node_tree
+    surface=shader.nodes.get("Principled BSDF")
+    glow_map=shader.nodes.new("ShaderNodeTexImage")
+    glow_map.image=bpy.data.images.load(str(MEDIA/"study-lampshade-glow.png"),check_existing=True)
+    shader.links.new(glow_map.outputs["Color"],surface.inputs["Emission Color"])
+    surface.inputs["Emission Strength"].default_value=.81
+    surface.inputs["Specular IOR Level"].default_value=.28
+    for node in lamp_fabric.node_tree.nodes:
+        if node.type=='NORMAL_MAP':
+            node.inputs["Strength"].default_value=.24
+    lathe(lamp,"灯具陶瓷底座",[(0,.068),(.009,.077),(.082,.075),(.122,.062),(.151,.040),(.194,.024)],base,sides=36)
+    profile=[(.150,.142),(.156,.153),(.171,.159),(.193,.162),(.217,.158),
+             (.253,.144),(.295,.131),(.338,.122),(.380,.119),(.411,.124),
+             (.435,.132),(.447,.137),(.452,.134),(.449,.129)]
+    shade=lathe(lamp,"收腰米色织物灯罩",profile,lamp_fabric,sides=40,cap_top=False)
+    for loop in shade.data.loops:
+        z=shade.data.vertices[loop.vertex_index].co.z
+        shade.data.uv_layers.active.data[loop.index].uv.y=(z-.15)/.302
+    braid=material("MAT_灯罩香槟色绳珠","bc9f71",.7)
+    selvedge=material("MAT_灯罩同色细织滚边","cabb9b",.85)
+    for height,radius in ((.156,.153),(.449,.136)):
+        edge=pipe(lamp,"灯罩同色滚边",
+                  [(radius*cos(i*pi/20),radius*sin(i*pi/20),height) for i in range(40)],.00185,selvedge)
+        edge.data.bevel_resolution=0
+    diffuser=material("MAT_多功能房灯罩米白柔光顶片","e7d7bd",.86)
+    surface=diffuser.node_tree.nodes.get("Principled BSDF")
+    surface.inputs["Emission Color"].default_value=(*rgb("ffe9c9"),1)
+    surface.inputs["Emission Strength"].default_value=.62
+    lathe(lamp,"上部退进的纱面柔光片",[(.441,.131),(.447,.131)],diffuser,sides=40)
+    lathe(lamp,"乳白灯罩中心的黄铜帽",[(.447,.007),(.451,.008),(.454,.005)],bronze,sides=12)
     vertices,faces=[],[]
+    # Shallow chain arcs follow the fabric, with a little air between cord and shade.
     for loop in range(5):
         strand=[]
-        for bead in range(15):
-            t=bead/14
+        for bead in range(23):
+            t=bead/22
             angle=(loop+t)*2*pi/5
-            height=.438-.181*sin(t*pi)
+            height=.443-.172*sin(t*pi)**.80
             for (z0,r0),(z1,r1) in zip(profile,profile[1:]):
                 if z0<=height<=z1:
-                    radius=r0+(r1-r0)*(height-z0)/(z1-z0)+.007
+                    radius=r0+(r1-r0)*(height-z0)/(z1-z0)+.0046
                     break
             center=Vector((radius*cos(angle),radius*sin(angle),height))
             strand.append(tuple(center))
+            if bead==22:  # Shared top anchor with the next loop.
+                continue
             first=len(vertices)
-            vertices.extend(tuple(center+Vector(offset)*.0041) for offset in [
+            vertices.extend(tuple(center+Vector(offset)*.0048) for offset in [
                 (0,0,1),(0,0,-1),(1,0,0),(0,1,0),(-1,0,0),(0,-1,0),
             ])
             for edge in range(4):
                 a,b=first+2+edge,first+2+(edge+1)%4
                 faces.extend([(first,a,b),(first+1,b,a)])
-        thread=pipe(lamp,"串珠下的细绳",strand,.0018,wood_rim,False)
+        thread=pipe(lamp,"串珠下的浅金细绳",strand,.0020,braid,False)
         thread.data.bevel_resolution=0
-    mesh(lamp,"SM_弧垂串珠",vertices,faces,[(0,0)]*len(vertices),wood_rim)
+    mesh(lamp,"SM_弧垂串珠",vertices,faces,[(0,0)]*len(vertices),braid)
 
     build_study_stool()
 
@@ -2401,76 +2425,118 @@ def build_study_stool():
 
 def build_study_jacket():
     jacket=asset("Study_Linen_Jacket")
-    linen=photo_surface("MAT_多功能房原片米白外套","study-jacket-from-video.jpg",.85,True)
-    facing=material("MAT_多功能房外套软翻领","cbbfac",.89,True)
-    hanger=material("MAT_小衣架深色实木","78503c",.53)
-    pipe(jacket,"镀色开口衣钩",[(.004,0,-.092),(.002,0,-.052),(.024,.0,-.017),
-                              (.024,.020,.015),(.002,.035,.017),(-.014,.032,.008)],.004,bronze,False)
-    rounded_block(jacket,"宽扁木衣架中心",(0,.019,-.089),(.149,.038,.067),.008,hanger)
+    linen=photo_surface("MAT_多功能房原片米白外套","study-jacket-matched.jpg",.91,True)
+    for node in linen.node_tree.nodes:
+        if node.type=='NORMAL_MAP':
+            node.inputs["Strength"].default_value=.22
+        if node.type=='BSDF_PRINCIPLED':
+            node.inputs["Specular IOR Level"].default_value=.25
+            node.inputs["Sheen Weight"].default_value=.16
+    hanger=material("MAT_小衣架深色实木","624733",.57)
+    hook=pipe(jacket,"镀色开口衣钩",[(.004,0,-.083),(.002,0,-.049),(.014,.004,-.017),
+                             (.017,.019,.006),(.005,.036,.018),(-.011,.038,.009)],.0038,bronze,False)
+    hook.data.bevel_resolution=1
+    rounded_block(jacket,"宽扁木衣架中心",(0,.012,-.087),(.147,.028,.062),.007,hanger,segments=2)
     for sign in (-1,1):
-        shoulder=rounded_block(jacket,"木衣架斜肩",(sign*.092,.021,-.116),(.135,.033,.027),.006,hanger)
+        shoulder=rounded_block(jacket,"木衣架斜肩",(sign*.104,.018,-.120),(.134,.026,.022),.005,hanger,segments=2)
         shoulder.rotation_euler.y=sign*.28
-    rounded_block(jacket,"衣架浅色小标",(0,-.001,-.089),(.044,.002,.014),.001,ceramic)
+    rounded_block(jacket,"衣架浅色小标",(0,-.004,-.087),(.051,.002,.016),.001,ceramic,segments=1)
 
-    body_rows=[(-.099,.060,-.017),(-.131,.156,-.030),(-.168,.222,-.044),(-.221,.224,-.061),
-               (-.300,.208,-.061),(-.376,.205,-.051),(-.452,.203,-.050),(-.526,.211,-.054),
-               (-.608,.215,-.053),(-.684,.214,-.064),(-.704,.207,-.063)]
-    sleeve_rows=[(-.182,.207,.056,.034),(-.23,.249,.065,.042),(-.305,.263,.059,.048),
-                 (-.419,.270,.047,.044),(-.523,.266,.041,.039),(-.631,.255,.037,.033),
-                 (-.697,.251,.035,.030),(-.716,.249,.034,.030)]
+    # Front panels with an open V; the split and notch are part of the shape,
+    # not painted onto the front of an otherwise closed block of fabric.
+    rows=[(-.105,.056,.074,-.023,.017),(-.139,.062,.144,-.037,.044),
+          (-.171,.069,.197,-.051,.054),(-.201,.065,.217,-.066,.059),
+          (-.236,.054,.223,-.074,.068),(-.254,.051,.221,-.078,.044),
+          (-.269,.047,.217,-.082,.071),(-.311,.036,.210,-.088,.066),
+          (-.366,.023,.204,-.091,.061),(-.424,.009,.201,-.090,.049),
+          (-.467,-.002,.201,-.085,.026),(-.534,-.004,.203,-.079,.005),
+          (-.602,-.003,.208,-.074,.000),(-.672,-.003,.210,-.071,.000),
+          (-.703,.001,.206,-.066,.000)]
     cols=10
+    def front_point(row,sign,u):
+        z,inside,width,depth,_=rows[row]
+        t=row/(len(rows)-1)
+        inside+=sign*.008*sin(pi*t)*max(0,1-1.6*t)
+        x=inside+(width-inside)*u
+        contour=.035*u**2 + (.005*sin(3.7*pi*u+.6*t+sign*.4)
+                               +.004*cos(7.8*pi*u+.6*t))*sin(2.6*t+.32)
+        y=depth+contour+.004*sign*(1-u)**3*min(1,3*t)
+        return (sign*x,y,z+t**5*(.005*sin(6*u+.7*sign)+.002*sign))
+
     for sign in (-1,1):
         vertices,faces,uv=[],[],[]
-        for row,(z,width,depth) in enumerate(body_rows):
-            t=row/(len(body_rows)-1)
-            gap=max(.004,.047-.075*t)
+        for row in range(len(rows)):
             for col in range(cols+1):
                 u=col/cols
-                x=sign*(gap+(width-gap)*u)
-                hang=.017*sin(2*pi*u+.6*sign)+.010*sin(8.2*pi*u-.68*t+sign)
-                vertices.append((x,depth+hang*(.49+.51*t),z+.012*sin(u*6.7+sign)*t**3))
-                uv.append((u,t))
+                vertices.append(front_point(row,sign,u))
+                uv.append((u,1-row/(len(rows)-1)))
                 if row and col:
                     a=row*(cols+1)+col
-                    face=(a-cols-2,a-cols-1,a,a-1)
+                    face=(a-cols-2,a-1,a,a-cols-1)
                     faces.append(face if sign>0 else tuple(reversed(face)))
-        front=mesh(jacket,"SM_亚麻外套前襟与自然纵折",vertices,faces,uv,linen)
-        front.modifiers.new("亚麻薄边","SOLIDIFY").thickness=.002
+        mesh(jacket,"SM_外套逐片裁剪与长垂折",vertices,faces,uv,linen)
 
+        # The turned lapel starts at the V edge and rolls outward before lying
+        # back onto the main panel. A tapered loose edge produces a real shadow.
         vertices,faces,uv=[],[],[]
-        count=12
-        for row,(z,x,radius,depth) in enumerate(sleeve_rows):
+        for row,(_,inside,width,_,lapel) in enumerate(rows[:12]):
+            for j,v in enumerate((0.,.23,.57,1.)):
+                u=min(.96,v*lapel/(width-inside))
+                x,y,z=front_point(row,sign,u)
+                fold=(.0014+.016*sin(pi*v*.91))*min(1,26*lapel)
+                vertices.append((x,y-fold,z-.006*v*sin(pi*row/11)))
+                uv.append((v,row/11))
+                if row and j:
+                    a=row*4+j
+                    face=(a-5,a-1,a,a-4)
+                    faces.append(face if sign>0 else tuple(reversed(face)))
+        mesh(jacket,"SM_有切口和翻折阴影的软翻领",vertices,faces,uv,linen)
+
+        # Semi-fitted sleeve, with added rows only at the armhole and the turned cuff.
+        sleeve_rows=[(-.169,.200,.018,.020,-.012),(-.191,.221,.040,.039,-.012),
+                     (-.221,.243,.052,.047,-.012),(-.276,.251,.053,.048,-.016),
+                     (-.348,.258,.049,.045,-.019),(-.430,.262,.045,.043,-.021),
+                     (-.518,.262,.041,.038,-.025),(-.611,.262,.038,.033,-.027),
+                     (-.685,.260,.036,.031,-.030),(-.715,.260,.034,.029,-.031),
+                     (-.722,.260,.033,.028,-.031),(-.722,.260,.029,.024,-.031),
+                     (-.712,.260,.028,.023,-.031)]
+        vertices,faces,uv=[],[],[]
+        count=14
+        for row,(z,x,radius,depth,center_y) in enumerate(sleeve_rows):
             for col in range(count):
                 a=2*pi*col/count
-                ripple=1+.085*sin(3*a+row*.32)+.050*cos(5*a-row*.24)
-                vertices.append((sign*(x+radius*cos(a)*ripple),-.003+depth*sin(a)*ripple,
-                                 z+.009*cos(a)*(row/(len(sleeve_rows)-1))**3))
-                uv.append((col/count,row/(len(sleeve_rows)-1)))
+                ripple=1+.048*sin(3*a+row*.21)+.026*cos(5*a-row*.53)
+                vertices.append((sign*(x+radius*cos(a)*ripple),center_y+depth*sin(a)*ripple,
+                                 z+.007*cos(a)*(row/(len(sleeve_rows)-1))**4+.003*sign))
+                uv.append((col/count,1-row/(len(sleeve_rows)-1)))
                 if row:
                     previous=(row-1)*count
                     after=(col+1)%count
-                    face=(previous+col,previous+after,previous+count+after,previous+count+col)
+                    face=(previous+col,previous+count+col,previous+count+after,previous+after)
                     faces.append(face if sign>0 else tuple(reversed(face)))
-        sleeve=mesh(jacket,"SM_外套袖管与露出的薄袖口",vertices,faces,uv,linen)
-        sleeve.modifiers.new("袖口包边","SOLIDIFY").thickness=.0024
-
-        lapel=[(sign*.045,-.044,-.113),(sign*.103,-.057,-.139),(sign*.117,-.083,-.193),
-               (sign*.083,-.093,-.260),(sign*.021,-.081,-.367),(sign*.018,-.071,-.343),
-               (sign*.042,-.070,-.248),(sign*.063,-.055,-.185)]
-        edge=mesh(jacket,"SM_软翻领折面",lapel,[(0,1,7,6),(1,2,3,6,7),(3,4,5,6)],
-                  [(abs(x)/.12,(-z-.11)/.26) for x,_,z in lapel],facing)
-        edge.modifiers.new("领缘薄层","SOLIDIFY").thickness=.0022
+        mesh(jacket,"SM_顺垂袖管与翻入的薄袖口",vertices,faces,uv,linen)
 
     vertices,uv,faces=[],[],[]
-    for row,(z,width,_) in enumerate(body_rows):
+    for row,(z,width) in enumerate((entry[0],entry[2]) for entry in rows):
         for col in range(cols+1):
             u=col/cols
-            vertices.append(((u-.5)*2*width,.012+.006*sin(pi*u)+.004*cos(u*5*pi+.34*row),z))
-            uv.append((u,row/(len(body_rows)-1)))
+            vertices.append(((u-.5)*2*width,.034+.010*sin(pi*u)+.003*cos(u*5*pi+.19*row),z))
+            uv.append((u,1-row/(len(rows)-1)))
             if row and col:
                 a=row*(cols+1)+col
-                faces.append((a-1,a,a-cols-1,a-cols-2))
-    mesh(jacket,"SM_外套连续背幅",vertices,faces,uv,linen)
+                faces.append((a-cols-2,a-cols-1,a,a-1))
+    for sign in (-1,1):
+        starts=[]
+        for row in range(len(rows)):
+            rear=row*(cols+1)+(0 if sign<0 else cols)
+            point=front_point(row,sign,1)
+            starts.append((len(vertices),rear))
+            vertices.append(point)
+            uv.append((.04,1-row/(len(rows)-1)))
+        for (front_a,back_a),(front_b,back_b) in zip(starts,starts[1:]):
+            face=(front_a,front_b,back_b,back_a)
+            faces.append(face if sign>0 else tuple(reversed(face)))
+    mesh(jacket,"SM_外套背幅及连贯侧缝",vertices,faces,uv,linen)
 
 
 def build_study_tabletop():
