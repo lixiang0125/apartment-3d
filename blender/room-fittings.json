@@ -257,17 +257,17 @@
     "roughness": 0.93,
     "image": "primary-passage-art.jpg"
   },
-  "primaryEastView": {"color":"#ffffff","image":"primary-east-view.jpg","unlit":true},
+  "primaryEastView": {"color":"#ffffff","image":"primary-east-view-matched.jpg","unlit":true},
   "primarySouthView": {"color":"#ffffff","image":"primary-south-view.jpg","unlit":true},
   "primaryDisplayGlass": {"color":"#e7f1f2","roughness":0.036,"transmission":0.96,"coat":0.12},
   "texturedShelfGlass": {
     "color": "#bfced1",
-    "image": "primary-hammered-glass.jpg",
+    "image": "primary-hammered-glass-matched.jpg",
     "roughness": 0.23,
     "metalness": 0.08,
     "opacity": 0.46,
     "twoSided": true,
-    "normal": "primary-hammered-glass-normal.png",
+    "normal": "primary-hammered-glass-matched-normal.png",
     "normalStrength": 0.48
   },
   "glass": {
@@ -464,6 +464,7 @@
   "secondaryOcherArt": {"color":"#ffffff","image":"secondary-wall-ocher.jpg","roughness":0.92},
   "secondaryTextileArt": {"color":"#ffffff","image":"secondary-wall-textile.jpg","roughness":0.93},
   "primaryHeadboardSlat": {"color":"#ada798","image":"primary-headboard-slat.jpg","roughness":0.83},
+  "primaryHeadboardReveal": {"color":"#817665","roughness":0.93},
   "primaryHeadboardBand": {"color":"#8e604f","image":"primary-headboard-band.jpg","roughness":0.84},
   "primaryNightstand": {"color":"#b4ac9b","image":"primary-nightstand-cloth.jpg","roughness":0.78},
   "primaryDisplayRim": {"color":"#d3c9b4","roughness":0.37,"coat":0.19},
@@ -1242,6 +1243,7 @@
       {"asset":"Primary_Duvet"}
     ]},
     {"layer":"fixed","children":[
+      {"name":"床头墙分缝后方的哑光暗色衬板","position":[7.826,1.874,7.05],"shape":["box",0.012,1.543,3.0,0],"material":"primaryHeadboardReveal"},
       {"name":"床头墙浅米直缝饰板","position":[7.818,1.874,5.7695],"shape":["box",0.044,1.543,0.439,0.0015],"material":"primaryHeadboardSlat"},
       {"name":"床头墙浅米直缝饰板","position":[7.818,1.874,6.2575],"shape":["box",0.044,1.543,0.529,0.0015],"material":"primaryHeadboardSlat"},
       {"name":"床头墙浅米直缝饰板","position":[7.818,1.874,6.764],"shape":["box",0.044,1.543,0.476,0.0015],"material":"primaryHeadboardSlat"},

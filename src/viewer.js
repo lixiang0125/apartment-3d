@@ -516,13 +516,14 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       scene.environmentIntensity=.29;
     }
     if(indoors&&next.room==='primary') {
-      renderer.toneMappingExposure=.76;
+      const closet=next.shot==='closet';
+      renderer.toneMappingExposure=closet?.70:.76;
       ambient.color.set('#e7dccb');
       ambient.groundColor.set('#8e7e6b');
       ambient.intensity=.48;
       sun.position.set(17.1,10.8,19.1);
       sun.target.position.set(9.32,.24,7.17);
-      sun.intensity=1.03;
+      sun.intensity=closet?.90:1.03;
       fill.intensity=.24;
       scene.environmentIntensity=.27;
     }

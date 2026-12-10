@@ -207,7 +207,7 @@ function addMirror(mesh, drawWhileMoving) {
         glassPoint = (modelMatrix * vec4(position, 1.0)).xyz;
         glassNormal = normalize(mat3(modelMatrix) * normal);
         vUv = textureMatrix`);
-    const reflectance=display?'0.10 + 0.83 * pow(edge, 0.85)':'0.075 + 0.19 * pow(edge, 2.7)';
+    const reflectance=display?'0.08 + 0.88 * pow(edge, 1.55)':'0.075 + 0.19 * pow(edge, 2.7)';
     fragmentShader=fragmentShader.replace('varying vec4 vUv;',varyings)
       .replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );',`
         float edge = 1.0 - clamp(abs(dot(normalize(cameraPosition - glassPoint),normalize(glassNormal))), 0.0, 1.0);
@@ -236,7 +236,7 @@ function addMirror(mesh, drawWhileMoving) {
   if(display) {
     // The fallback glass remains visible in the dollhouse without a second render pass.
     mesh.material.transmission=0;
-    mesh.material.opacity=.36;
+    mesh.material.opacity=.23;
     mesh.material.transparent=true;
     mesh.material.depthWrite=false;
     mesh.material.needsUpdate=true;

@@ -1771,8 +1771,8 @@ def build_secondary_rug():
             dx,dz=x1-x0,z1-z0
             t=np.clip(((xx-x0)*dx+(zz-z0)*dz)/(dx*dx+dz*dz),0,1)
             line_distance=np.minimum(line_distance,(xx-x0-t*dx)**2+(zz-z0-t*dz)**2)
-    stitch=np.clip((.0105+thread_edge-np.sqrt(line_distance))/.004+.5,0,1)[...,None]
-    albedo=np.array(rgb("ded6c5"))*(1-stitch)+np.array(rgb("bd8977"))*stitch
+    stitch=np.clip((.0072+thread_edge-np.sqrt(line_distance))/.004+.5,0,1)[...,None]
+    albedo=np.array(rgb("ded6c5"))*(1-stitch)+np.array(rgb("c99a86"))*stitch
     source=bpy.data.images.load(str(MEDIA/"secondary-rug-yarn.jpg"),check_existing=True)
     sw,sh=source.size[:]
     sample=np.array(source.pixels[:],dtype=np.float32).reshape(sh,sw,4)[...,0]
@@ -2275,7 +2275,7 @@ def build_study_jacket():
     for row,(z,width,_) in enumerate(body_rows):
         for col in range(cols+1):
             u=col/cols
-            vertices.append(((u-.5)*2*width,.040+.013*sin(pi*u)+.01*cos(u*5*pi+.34*row),z))
+            vertices.append(((u-.5)*2*width,.012+.006*sin(pi*u)+.004*cos(u*5*pi+.34*row),z))
             uv.append((u,row/(len(body_rows)-1)))
             if row and col:
                 a=row*(cols+1)+col
@@ -2832,8 +2832,8 @@ def primary_pillow(parent,name,center,size,mat,angle,phase):
 
 def primary_side_drape(parent,name,mat,rows,columns,knit=False):
     vertices,faces=[],[]
-    ridges=[(.104,.043,.57),(.231,.054,1.08),(.379,.036,.68),
-            (.534,.046,1.02),(.688,.062,.57),(.858,.043,.49)]
+    ridges=[(.104,.048,.61,-.013),(.231,.057,1.11,.011),(.379,.036,.73,-.016),
+            (.534,.051,1.06,.021),(.688,.062,.59,-.021),(.858,.043,.51,.014)]
     for row in range(rows+1):
         t=row/rows
         y_foot=-.858-.035*t
@@ -2843,24 +2843,26 @@ def primary_side_drape(parent,name,mat,rows,columns,knit=False):
             width=(y_head-y_foot)-(.167+.028*t if knit else 0)
             y=y_foot+u*width+.006*sin(pi*t+u*11)*t
             track=u+.024*sin(pi*t)-.021*t*(u-.5)
-            ridge=sum(amplitude*exp(-((track-center)/spread)**2) for center,spread,amplitude in ridges)-.34
+            ridge=sum(amplitude*exp(-((track-center-shift*sin(pi*t))/
+                        (spread*(1+.26*t*abs(sin(13*center)))))**2)
+                      for center,spread,amplitude,shift in ridges)-.34
             if not knit:
                 ridge=.45*ridge+.16*cos(3*pi*u-.6)
             level=.642 if knit else .611
             if t<=.70:
                 across=t/.70
                 x=-.975+1.902*across
-                rise=(.017+.026*across**1.55) if knit else .012+.013*across
+                rise=(.019+.039*across**1.36) if knit else .012+.013*across
                 z=level+ridge*rise+.004*sin(3*pi*across+u*5)
             elif t<=.83:
                 bend=(t-.70)/.13*pi/2
                 x=.927+(.176+(.035 if knit else 0)+.058*ridge)*sin(bend)
-                z=level-.139*(1-cos(bend))+.027*ridge
+                z=level-.139*(1-cos(bend))+(.058-.023*sin(bend) if knit else .027)*ridge
             else:
                 fall=(t-.83)/.17
                 low=max(.024,(.098 if knit else .057)+.029*sin(10.4*u+.5)-.014*u)
                 x=1.103+(.035 if knit else 0)+.058*ridge+fall*(.048+.017*ridge)
-                z=(level-.139+.027*ridge)*(1-fall)+low*fall
+                z=(level-.139+(.035 if knit else .027)*ridge)*(1-fall)+low*fall
                 if not knit:
                     # The woven runner relaxes into a soft, uneven drop instead of a ruler edge.
                     low+=.030*sin(2*pi*u+1.1)+.012*sin(5*pi*u+.3)
@@ -2877,7 +2879,7 @@ def primary_side_drape(parent,name,mat,rows,columns,knit=False):
         previous=current-columns-1
         arc.append(arc[-1]+(Vector(vertices[current])-Vector(vertices[previous])).length)
     # Keep the pitch the same on the mattress, around its corner, and on the drop.
-    uv=[(col/columns*.883/.150, (arc[-1]-distance)/.192)
+    uv=[(col/columns*.883/.177, (arc[-1]-distance)/.172)
         if knit else (col/columns,1-row/rows)
         for row,distance in enumerate(arc) for col in range(columns+1)]
     return mesh(parent,"SM_"+name,vertices,faces,uv,mat)
@@ -3137,8 +3139,8 @@ def build_cover():
     brocade=primary_textile("MAT_主卧被套实拍提花边","primary-duvet-brocade.jpg",
                            "primary-duvet-brocade-normal.jpg",.83,.66,.48)
     runner=photo_surface("MAT_主卧可可棕铺巾实拍织纹","primary-bed-runner.jpg",.90,True,repeat=(6.5,9))
-    knitted=primary_textile("MAT_主卧奶油针织搭毯实拍织纹","primary-knit-from-bed.jpg",
-                           "primary-knit-normal.jpg",.88,.61,.56)
+    knitted=primary_textile("MAT_主卧奶油针织搭毯实拍织纹","primary-knit-matched.jpg",
+                           "primary-knit-matched-normal.jpg",.86,.67,.48)
     binding=material("MAT_主卧被套同色细滚边","cabeac",.91)
     embossed=photo_surface("MAT_主卧双靠枕实拍织纹","primary-pillow-embroidered.jpg",.87,True)
     lumbar=photo_surface("MAT_主卧条纹腰枕实拍织纹","primary-lumbar-stripes.jpg",.86,True)

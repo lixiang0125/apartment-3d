@@ -15,13 +15,15 @@ def load(name):
     return pixels.reshape(height, width, 4)
 
 
-def save(name, rgb):
+def save(name, rgb, size=None):
     height, width, _ = rgb.shape
     image = bpy.data.images.new(name, width, height, alpha=False)
     image.colorspace_settings.name = "sRGB"
     pixels = np.ones((height, width, 4), dtype=np.float32)
     pixels[..., :3] = np.clip(rgb, 0, 1)
     image.pixels.foreach_set(pixels.ravel())
+    if size:
+        image.scale(*size)
     image.filepath_raw = str(MEDIA / name)
     image.file_format = "PNG" if name.endswith(".png") else "JPEG"
     image.save()
@@ -83,8 +85,100 @@ def draw_notice():
     save("tv-joinery-notice.png", card)
 
 
+def sample_bilinear(source, x, y):
+    height, width = source.shape[:2]
+    x, y = np.clip(x, 0, width - 1.001), np.clip(y, 0, height - 1.001)
+    ix, iy = x.astype(int), y.astype(int)
+    dx, dy = (x - ix)[..., None], (y - iy)[..., None]
+    return ((1 - dx) * source[iy, ix] + dx * source[iy, ix+1]) * (1 - dy) + (
+        (1 - dx) * source[iy+1, ix] + dx * source[iy+1, ix+1]) * dy
+
+
+def grade_primary_east_view():
+    # Calibrated display-close shot, east pane only. Reproject from the actual
+    # room instead of reusing the living-room panorama or a window frame.
+    plane_uv = ((.590, .271), (1.060, .186), (1.060, .785), (.590, .790))
+    frame_px = ((80, 276), (273, 291), (272, 461), (99, 531))
+    rows, values = [], []
+    for (u, v), (x, y) in zip(plane_uv, frame_px):
+        rows.extend(((u, v, 1, 0, 0, 0, -x*u, -x*v), (0, 0, 0, u, v, 1, -y*u, -y*v)))
+        values.extend((x, y))
+    a, b, c, d, e, f, g, h = np.linalg.solve(rows, values)
+
+    width, height = 1280, 822
+    u, v = np.meshgrid((np.arange(width) + .5) / width, (np.arange(height) + .5) / height)
+    # Extend only the unseen edges. Keep the window-facing portion at the
+    # calibrated position and don't duplicate the building at the far left.
+    u = np.where(u >= .590, u, .590 + .177 * np.tanh((.590 - u) / .177))
+    t = (u - .590) / .470
+    top, bottom = .271 - .085*t, .790 - .005*t
+    above = np.maximum(top - v, 0)
+    v = np.where(v > bottom, bottom - .54*(v - bottom), np.maximum(v, top))
+    denom = g*u + h*v + 1
+    x, y = (a*u + b*v + c) / denom, (d*u + e*v + f) / denom
+    source = load("alt-55.jpg")[::-1, :, :3]
+    panorama = sample_bilinear(source, x, y)
+
+    # Remove the near brass rod from the distant layer; it is already modeled.
+    rod = 204.0 + .042*(y - 275)
+    radius = 11.0
+    delta = x - rod
+    along = np.clip((delta/radius + 1) / 2, 0, 1)[..., None]
+    restored = (1 - along)*sample_bilinear(source, rod - radius, y) + along*sample_bilinear(source, rod + radius, y)
+    blend = np.clip((radius - np.abs(delta)) / 2.4, 0, 1)[..., None]
+    panorama += (restored - panorama)*blend
+    sky = np.array((158, 210, 232), dtype=np.float32) / 255
+    panorama += (sky - panorama) * (1 - np.exp(-(above / .062)**2))[..., None]
+    save("primary-east-view-matched.jpg", panorama[::-1])
+
+
+def isotropic_noise(size, sigma, seed):
+    rng = np.random.default_rng(seed)
+    noise = rng.normal(size=(size, size))
+    frequency = np.fft.fftfreq(size)
+    fx, fy = np.meshgrid(frequency, frequency)
+    filter_ = np.exp(-(fx * fx + fy * fy) / (2 * sigma * sigma))
+    result = np.fft.ifft2(np.fft.fft2(noise) * filter_).real
+    return (result - result.mean()) / result.std()
+
+
+def grade_hammered_glass():
+    size = 512
+    height = .72 * isotropic_noise(size, .030, 11) + .28 * isotropic_noise(size, .075, 12)
+    height = (height - height.min()) / (height.max() - height.min())
+    base = np.array((188, 204, 203), dtype=np.float32) / 255
+    colour = base * (.88 + .12 * height)[..., None]
+    save("primary-hammered-glass-matched.jpg", colour)
+    dy, dx = np.gradient(height)
+    normal = np.stack((-dx * 5.2, -dy * 5.2, np.ones_like(height)), axis=-1)
+    normal /= np.linalg.norm(normal, axis=-1, keepdims=True)
+    save("primary-hammered-glass-matched-normal.png", normal * .5 + .5)
+
+
+def grade_primary_knit():
+    # The actual bed sample contains oval stitch openings rather than a
+    # uniform synthetic grid. Fold shadows belong to the mesh, not the tile.
+    source = load("primary-knit-from-bed.jpg")[..., :3]
+    value = luminance(source)
+    median = np.median(value)
+    contrast = np.clip((value - median) / median, -.43, .16)
+    base = np.array((210, 190, 161), dtype=np.float32) / 255
+    colour = base*(1 + 1.64*contrast[..., None])
+    colour += (source - value[..., None] - (source - value[..., None]).mean(axis=(0, 1))) * .56
+    save("primary-knit-matched.jpg", colour)
+    height = np.clip((value - np.percentile(value, 7)) / (
+        np.percentile(value, 96) - np.percentile(value, 7)), 0, 1)
+    dy, dx = np.gradient(height)
+    normal = np.stack((-dx * 7.2, -dy * 7.2, np.ones_like(height)), axis=-1)
+    normal /= np.linalg.norm(normal, axis=-1, keepdims=True)
+    save("primary-knit-matched-normal.jpg", normal * .5 + .5)
+
+
 grade_joinery()
 grade_balcony_glass()
 grade_tv_stone()
 draw_notice()
+grade_primary_east_view()
+grade_hammered_glass()
+grade_primary_knit()
 print("Graded reference textures written to", MEDIA)
