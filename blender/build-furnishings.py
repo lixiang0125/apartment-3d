@@ -209,14 +209,14 @@ def rounded_block(parent, name, center, size, bevel, mat, segments=4):
     return item
 
 
-def upholstered_outline(parent, name, corners, profiles, mat):
+def upholstered_outline(parent, name, corners, profiles, mat, subdivisions=5, trim=None):
     edge = [Vector(point) for point in corners]
     center = sum(edge, Vector((0, 0))) / len(edge)
     outline = []
     for i, first in enumerate(edge):
         before, second, after = edge[i-1], edge[(i+1)%len(edge)], edge[(i+2)%len(edge)]
-        for j in range(5):
-            t = j / 5
+        for j in range(subdivisions):
+            t = j / subdivisions
             outline.append((2*first + (second-before)*t + (2*before-5*first+4*second-after)*t*t
                             + (-before+3*first-3*second+after)*t*t*t)/2)
     vertices, uv, faces = [], [], []
@@ -233,6 +233,10 @@ def upholstered_outline(parent, name, corners, profiles, mat):
             faces.append((first+col,first+following,first+count+following,first+count+col))
     faces.append(tuple(range(count-1,-1,-1)))
     faces.append(tuple(range((len(profiles)-1)*count,len(profiles)*count)))
+    if trim:
+        band, trim_mat = trim
+        ids = [int(row in band) for row in range(len(profiles)-1) for _ in range(count)]
+        return mesh(parent,name,vertices,faces,uv,[mat,trim_mat],[*ids,0,0])
     return mesh(parent,name,vertices,faces,uv,mat)
 
 
@@ -845,91 +849,130 @@ def build_tables():
             vertex.co.z=max(vertex.co.z,-.158)
 
 
+def dining_chair_back(parent, mat):
+    # Original video 00:24.5: the two back feet are part of the upholstered
+    # shell. The lower opening is round, not a flat rail above separate legs.
+    half=[(-.219,.772),(-.250,.763),(-.260,.737),(-.252,.695),(-.232,.650),
+          (-.209,.592),(-.198,.509),(-.199,.404),(-.203,.255),(-.205,.103),
+          (-.204,.026),(-.194,.009),(-.173,.005),(-.151,.008),(-.137,.019),
+          (-.132,.043),(-.133,.153),(-.135,.286),(-.133,.387),(-.124,.454),
+          (-.107,.498),(-.081,.526),(-.046,.543)]
+    contour=smooth_closed_path([(0,.777),(-.114,.775),*half,(0,.551),
+        *((-x,z) for x,z in reversed(half)),(.114,.775)],2)
+    segments=len(contour)
+    inset=[]
+    for i, point in enumerate(contour):
+        tangent=(contour[(i+1)%segments]-contour[i-1]).normalized()
+        # The padded rim has a near-constant bevel instead of shrinking the
+        # silhouette toward its centre, which displaces the bottom of the feet.
+        bevel=.010 if point.y < .39 else .014
+        inset.append(point+Vector((-tangent.y,tangent.x))*bevel)
+
+    vertices, uv, faces = [], [], []
+
+    def sample(x,z,side):
+        height=np.clip((z-.32)/.39,0,1)
+        tuck=height*height*(3-2*height)
+        wing=min(1,abs(x)/.255)**2.15
+        centre=.150+.097*tuck-(.022+.101*tuck)*wing
+        half_depth=.043+.006*(1-tuck)+.004*wing
+        vertices.append((x,centre+side*half_depth,z))
+        uv.append((.5+x/.55,z/.80))
+
+    num_rings=5
+    for angle in np.linspace(-pi/2,pi/2,num_rings):
+        for outline, inside in zip(contour,inset):
+            x,z=outline.lerp(inside,1-cos(angle))
+            sample(x,z,sin(angle))
+
+    # Keep the curvature on the broad faces, and avoid long triangle fans
+    # between the leg outlines and the centre of the backrest.
+    def is_interior(x,z):
+        crossings=0
+        for (ax,az),(bx,bz) in zip(inset,inset[1:]+inset[:1]):
+            dx,dz=bx-ax,bz-az
+            t=np.clip(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1)
+            if (x-ax-t*dx)**2+(z-az-t*dz)**2 < .008**2:
+                return False
+            if (az>z)!=(bz>z) and x < ax+(z-az)*dx/dz:
+                crossings+=1
+        return crossings%2==1
+
+    interior=[Vector((x,z)) for z in np.arange(.028,.76,.042)
+              for x in np.arange(-.235,.236,.038) if is_interior(x,z)]
+    points,_,triangles,origins,_,_=delaunay_2d_cdt([*inset,*interior],
+        [(i,(i+1)%segments) for i in range(segments)],[],1,1e-7)
+    for start,side in ((0,-1),((num_rings-1)*segments,1)):
+        indices=[]
+        for (x,z),source in zip(points,origins):
+            if source and source[0]<segments:
+                indices.append(start+source[0])
+            else:
+                indices.append(len(vertices))
+                sample(x,z,side)
+        for triangle in triangles:
+            face=tuple(indices[i] for i in triangle)
+            faces.append(face if side<0 else face[::-1])
+    for ring in range(num_rings-1):
+        start=ring*segments
+        for i in range(segments):
+            after=(i+1)%segments
+            faces.append((start+i,start+segments+i,start+segments+after,start+after))
+    return mesh(parent,"SM_圆弧马蹄背与贯通式软包后脚",vertices,faces,uv,mat)
+
+
 def build_dining():
     top=photo_surface("MAT_餐厅实拍米灰石纹桌面","dining-tabletop.jpg",.43,repeat=(2,1))
     base=photo_surface("MAT_餐厅实拍灰褐色板脚","dining-table-base.jpg",.69)
     fabric=photo_surface("MAT_餐椅实拍米灰布艺","dining-chair-cloth.jpg",.87,True,repeat=(2,1))
     seat=photo_surface("MAT_长凳实拍浅麦色坐面","dining-bench-seat.jpg",.81,True,repeat=(3,1))
     bench_cloth=photo_surface("MAT_长凳实拍米色靠背","dining-bench-back.jpg",.89,True,repeat=(2,1))
-    edge=material("MAT_长凳柔和包边","a99a81",.83)
+    edge=material("MAT_长凳包边浅米线","c8b797",.86)
+    next(node for node in fabric.node_tree.nodes if node.type=="NORMAL_MAP").inputs["Strength"].default_value=.24
 
     body=asset("Dining_Table")
     rim=[(.8035*copysign(abs(cos(angle))**.31,cos(angle)),
-          .4275*copysign(abs(sin(angle))**.31,sin(angle)))
+          .442*copysign(abs(sin(angle))**.31,sin(angle)))
          for angle in np.linspace(0,2*pi,64,endpoint=False)]
-    table_top(body,"实拍米灰石材圆角台面",1.607,.855,.756,top,top,thickness=.036,outline=rim)
+    table_top(body,"实拍米灰石材圆角台面",1.607,.884,.756,top,top,thickness=.036,outline=rim)
     for x in (-.438,.438):
         turn=copysign(1,x)
-        y_sections=(-.273,-.237,-.124,0,.124,.237,.273)
-        outline=[(side*.046-turn*.027*(1-(y/.273)**2),y)
+        y_sections=(-.251,-.221,-.117,0,.117,.221,.251)
+        outline=[(side*.041-turn*.027*(1-(y/.251)**2),y)
                  for side,sections in ((1,y_sections),(-1,reversed(y_sections))) for y in sections]
         foot=upholstered_outline(body,"SM_餐桌内收弧面板脚",outline,
-                                 [(.007,.92),(.022,1),(.709,1),(.733,.94)],base)
+                                 [(.003,.92),(.018,1),(.712,1),(.742,.94)],base)
         foot.location.x=x
+        # The curved supports sit farther under the bench side; keep the
+        # chair cushions out of their footprint when tucked under the table.
+        foot.location.y=-.084
         for vertex in foot.data.vertices:
             vertex.co.x+=turn*(vertex.co.z-.36)*.047
 
     body=asset("Dining_Horseshoe_Chair")
-    for x in (-.164,.164):
-        leg=rounded_block(body,"靠桌侧圆角扁布包前脚",(x,-.183,.22),(.067,.088,.438),.021,fabric)
-        leg.rotation_euler.y=x*.15
-    plush(body,"椅内有软包坐垫",(0,-.049,.449),(.478,.422,.105),fabric,.33,piping=True,segments=(14,24))
-    left_edge=[
-        (-.249,.803),(-.263,.762),(-.255,.708),(-.242,.646),(-.230,.573),(-.229,.482),
-        (-.228,.357),(-.229,.200),(-.225,.033),(-.215,.008),(-.185,.003),(-.158,.017),
-        (-.148,.047),(-.149,.210),(-.148,.350),(-.135,.436),(-.113,.482),(-.069,.513),
-    ]
-    outline=[(0,.815),(-.132,.822),(-.213,.824),*left_edge,(0,.521),
-             *((-x,z) for x,z in reversed(left_edge)),(.213,.824),(.132,.822)]
-    contour=smooth_closed_path(outline,2)
-    count=len(contour)
-    vertices,uv,faces=[],[],[]
-
-    def add_upholstery_vertex(x,z,depth,scale):
-        y=.225-.14*min(1,abs(x)/.265)**1.8
-        vertices.append((x*scale,y+depth,.417+(z-.417)*scale))
-        uv.append((.5+x/.54,z/.85))
-
-    for depth,scale in [(-.044,.967),(-.031,1),(.028,1),(.045,.967)]:
-        for x,z in contour:
-            add_upholstery_vertex(x,z,depth,scale)
-    # Support the bow of the upholstered back with vertices inside the silhouette.
-    interior=[(x,z) for x in (-.19,-.12,-.06,0,.06,.12,.19) for z in (.565,.64,.72,.78)]
-    interior.extend((x,z) for x in (-.190,.190) for z in (.05,.15,.25,.35,.445))
-    points,_,triangles,origins,_,_=delaunay_2d_cdt(
-        [Vector(p) for p in [*contour,*interior]],[(i,(i+1)%count) for i in range(count)],[],1,1e-7)
-    for start,depth in ((0,-.044),(3*count,.045)):
-        indices=[]
-        for (x,z),source in zip(points,origins):
-            if source and source[0]<count:
-                indices.append(start+source[0])
-            else:
-                indices.append(len(vertices))
-                add_upholstery_vertex(x,z,depth,.967)
-        for triangle in triangles:
-            ring=[indices[i] for i in triangle]
-            faces.append(tuple(reversed(ring)) if start else tuple(ring))
-    for ring in range(3):
-        start=ring*count
-        for index in range(count):
-            following=(index+1)%count
-            faces.append((start+index,start+count+index,start+count+following,start+following))
-    mesh(body,"SM_贯通椅背与一体后脚的马蹄形软包",vertices,faces,uv,fabric)
+    for side in (-1,1):
+        leg=rounded_block(body,"靠桌侧薄片状布包前脚",(side*.211,-.231,.221),(.047,.091,.436),.016,fabric,3)
+        leg.rotation_euler=(-.035, -side*.042, side*.085)
+    plush(body,"略向前收弧的独立软包坐垫",(0,-.058,.435),(.479,.445,.126),fabric,.46,
+          front_uv=False,segments=(14,24))
+    dining_chair_back(body,fabric)
 
     body=asset("Dining_Banquette")
     for x in (-.462,.462):
-        for y in (-.114,0,.114):
+        for y in (-.146,-.03,.086):
             leg=lathe(body,"长凳三脚一组圆柱脚",[(0,.05),(.018,.058),(.324,.055),(.377,.050)],
                       bench_cloth,1.04,sides=20)
             leg.location.xy=(x,y)
-    plush(body,"长凳米灰包布基座",(0,-.032,.398),(1.319,.465,.108),bench_cloth,.27,
-          segments=(14,28))
-    plush(body,"长凳浅麦色坐面",(0,-.042,.444),(1.318,.453,.087),seat,.255,
-          segments=(14,28))
+    cushion=[(.658*copysign(abs(cos(a))**.44,cos(a)),
+        -.065+.246*copysign(abs(sin(a))**.51,sin(a))) for a in np.linspace(0,2*pi,28,endpoint=False)]
+    upholstered_outline(body,"SM_长凳米灰包布基座",cushion,
+        [(.342,.89),(.356,.96),(.406,1),(.422,.995),(.427,.984),(.434,.94)],bench_cloth,
+        subdivisions=2,trim=({3},edge))
+    upholstered_outline(body,"SM_长凳前缘浅麦色坐面",cushion,
+        [(.426,.937),(.441,.989),(.446,.996),(.472,.965),(.481,.86)],seat,
+        subdivisions=2,trim=({1},edge))
     plush(body,"长凳暖灰弧角靠背",(0,.15,.651),(1.258,.107,.386),bench_cloth,.31,
-          tilts=(-.061,0,0),piping=True,segments=(14,28))
-    pipe(body,"长凳坐面明线包边",[(.651*copysign(abs(cos(a))**.30,cos(a)),
-        -.032+.225*copysign(abs(sin(a))**.35,sin(a)),.438) for a in np.linspace(0,2*pi,44,endpoint=False)],.0023,edge)
+          tilts=(-.061,0,0),segments=(14,24))
 
     body=asset("Dining_Pendant")
     canopy=material("MAT_圆形吸顶小盖","e1dbcd",.74)

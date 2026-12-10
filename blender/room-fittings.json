@@ -607,12 +607,12 @@
     ]}
   ]},
   {"name":"dining","layer":"moveable","children":[
-    {"position":[2.78,0,3.7],"rotation":[0,0.70711,0,0.70711],"children":[
+    {"position":[2.755,0,3.7],"rotation":[0,0.70711,0,0.70711],"children":[
       {"asset":"Dining_Table"},
       {"name":"实拍餐盘、桌牌、页册与插花","position":[0,0.773,0],"asset":"Dining_Tabletop_Display"}
     ]},
-    {"position":[2.255,0,3.40],"rotation":[0,0.690,0,0.724],"asset":"Dining_Horseshoe_Chair"},
-    {"position":[2.298,0,4.06],"rotation":[0,0.70711,0,0.70711],"asset":"Dining_Horseshoe_Chair"},
+    {"position":[2.211,0,3.38],"rotation":[0,0.690,0,0.724],"asset":"Dining_Horseshoe_Chair"},
+    {"position":[2.298,0,4.033],"rotation":[0,0.70711,0,0.70711],"asset":"Dining_Horseshoe_Chair"},
     {"position":[3.425,0,3.62],"rotation":[0,-0.70711,0,0.70711],"asset":"Dining_Banquette","name":"东墙弧背三脚组长凳"},
     {"position":[3.69,0,3.54],"rotation":[0,-0.70711,0,0.70711],"name":"橙暖色实拍挂画","children":[
       {"name":"浅木挂画框","position":[0,1.628,0],"shape":["box",1.079,0.767,0.032,0.006],"material":"oak"},
