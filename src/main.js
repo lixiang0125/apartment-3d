@@ -233,11 +233,20 @@ document.addEventListener('keydown',event=>{
   if(stage.classList.contains('is-expanded')) {stage.classList.remove('is-expanded');fullscreenLabel();}
   else if(state.measure) {clearMeasure();update();}
 });
-try { viewer=startViewer({element:scene,onPick:chooseRoom,onMeasure:measureStatus,onFrame:placeLabels}); }
-catch(error) {
-  console.error(error);
-  dom['viewer-fallback'].hidden=false;
-  document.querySelectorAll('[data-mode], [data-camera], .layers button').forEach(button=>button.disabled=true);
+function initViewer() {
+  try {
+    viewer=startViewer({element:scene,onPick:chooseRoom,onMeasure:measureStatus,onFrame:placeLabels});
+    if(state.measure) viewer.setMeasure(true);
+    viewer.update(state);
+  } catch(error) {
+    console.error(error);
+    scene.removeAttribute('aria-busy');
+    dom['viewer-fallback'].hidden=false;
+    document.querySelectorAll('[data-mode], [data-camera], .layers button').forEach(button=>button.disabled=true);
+  }
 }
 for(const {button} of markers) press(button,false);
 update();
+// Paint the shell and working room controls before starting WebGL.
+if(document.hidden) setTimeout(initViewer,0);
+else requestAnimationFrame(()=>setTimeout(initViewer,0));

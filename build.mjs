@@ -1,6 +1,7 @@
 import { build } from 'esbuild';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 const result = await build({
   entryPoints: ['src/main.js'],
@@ -22,7 +23,7 @@ const result = await build({
       });
     },
   }],
-  loader: { '.jpg': 'dataurl', '.glb': 'binary' },
+  loader: { '.jpg': 'dataurl' },
 });
 const iconDir = 'node_modules/@phosphor-icons/web/src/regular/';
 const iconCss = await readFile(iconDir + 'style.css', 'utf8');
@@ -34,8 +35,16 @@ const icons = '@font-face{font-family:Phosphor;src:url(data:font/woff2;base64,' 
 const style = icons + await readFile('src/style.css', 'utf8');
 const template = await readFile('src/page.html', 'utf8');
 const plan = await readFile('src/media/plan.jpg');
+const fittings = await readFile('src/media/apartment-fittings.glb');
+const probe = await readFile('src/media/room-environment.rgba16f.gz');
 const script = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
-await writeFile('户型导览.html', template
+const page = template
   .replace('__PLAN_IMAGE__', () => 'data:image/jpeg;base64,' + plan.toString('base64'))
   .replace('<!-- style -->', () => '<style>' + style + '</style>')
-  .replace('<!-- script -->', () => '<script>' + script + '</script>'));
+  .replace('<!-- script -->', () => '<script>' + script + '</script>');
+// Keep the model out of the JavaScript parser and let the UI start while the
+// browser reads the payload. The data block is not executable.
+await writeFile('户型导览.html', page.replace('</body>', () =>
+  '<script type="application/octet-stream" id="apartment-data">' + gzipSync(fittings,{level:6}).toString('base64') +
+  '</script>\n<script type="application/octet-stream" id="room-probe">' + probe.toString('base64') +
+  '</script>\n</body>'));

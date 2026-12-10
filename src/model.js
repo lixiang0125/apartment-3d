@@ -3,9 +3,8 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
-import fittingsBinary from './media/apartment-fittings.glb';
 import { height, outline, rooms, walls, structuralBays } from './plan.js';
-import { batchFittings, hiddenByWall } from './render-batches.js';
+import { batchFittings, fitStaticBounds, hiddenByWall } from './render-batches.js';
 
 // Skip PBR work whose contribution is identically zero. In particular, the
 // stock rectangle-light code samples the LTC tables before testing its plane.
@@ -269,7 +268,7 @@ function addMirror(mesh, drawWhileMoving) {
   return {mesh,reflector,shower,room:mesh.userData.mirrorRoom};
 }
 
-export function createApartment(scene) {
+export function createApartment(scene, loadModel) {
   const roomGroups=[];
   const culled=[];
   let movingCamera, cullingEnabled, renderStep=0;
@@ -397,7 +396,7 @@ export function createApartment(scene) {
     }
   }
 
-  const ready=new GLTFLoader().parseAsync(fittingsBinary.buffer,'').then(({scene:fittings})=>{
+  const ready=loadModel.then(buffer=>new GLTFLoader().parseAsync(buffer,'')).then(({scene:fittings})=>{
     const mirrorSurfaces=[];
     const lightMounts=[];
     const size=new T.Vector3();
@@ -509,6 +508,7 @@ export function createApartment(scene) {
         roomGroups.push({node,lights,bounds:new T.Box3().setFromObject(node)});
       }
     }
+    fitStaticBounds(fittings);
     syncFittings();
   });
 

@@ -1,7 +1,24 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Box3, BoxGeometry, Group, Mesh, MeshStandardMaterial, Object3D, SpotLight, Vector3 } from 'three';
-import { batchFittings, hiddenByWall } from '../src/render-batches.js';
+import { Box3, BoxGeometry, Frustum, Group, Mesh, MeshStandardMaterial, Object3D, OrthographicCamera, SpotLight, Vector3 } from 'three';
+import { batchFittings, fitStaticBounds, hiddenByWall } from '../src/render-batches.js';
+
+test('cull registered static boxes without rejecting geometry inside the frustum',()=>{
+  const shell=new Group();
+  const material=new MeshStandardMaterial();
+  const outside=new Mesh(new BoxGeometry(10,.2,.2),material);
+  const visible=new Mesh(new BoxGeometry(10,.2,.2),material);
+  outside.position.set(0,3,-5);
+  visible.position.set(0,.75,-5);
+  shell.add(outside,visible);
+  shell.updateMatrixWorld(true);
+  const camera=new OrthographicCamera(-1,1,1,-1,.1,10);
+  const frustum=new Frustum().setFromProjectionMatrix(camera.projectionMatrix);
+  assert.equal(frustum.intersectsObject(outside),true); // Oversized stock sphere.
+  fitStaticBounds(shell);
+  assert.equal(frustum.intersectsObject(outside),false);
+  assert.equal(frustum.intersectsObject(visible),true);
+});
 
 test('keep bounds visible through a doorway but cull bounds behind a solid wall', ()=>{
   const eye=new Vector3(6.9,1.55,4.99);

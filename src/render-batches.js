@@ -2,6 +2,29 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { height, walls } from './plan.js';
 
+const worldBounds=new WeakMap();
+const intersectsSphere=T.Frustum.prototype.intersectsObject;
+// Retain the stock sphere test, then reject sphere false positives against the
+// mesh's world-space box. Imported fittings never change their transforms.
+T.Frustum.prototype.intersectsObject=function(object) {
+  if(!intersectsSphere.call(this,object)) return false;
+  const bounds=worldBounds.get(object);
+  return !bounds||this.intersectsBox(bounds);
+};
+
+export function fitStaticBounds(root) {
+  root.updateMatrixWorld(true);
+  root.traverse(object=>{
+    if(!object.isMesh||object.isReflector||object.isSkinnedMesh||object.isInstancedMesh||
+      object.morphTargetInfluences||Array.isArray(object.material)||object.material.displacementMap) return;
+    const {geometry}=object;
+    if(!geometry.boundingBox) geometry.computeBoundingBox();
+    if(!geometry.boundingBox?.isEmpty()) {
+      worldBounds.set(object,geometry.boundingBox.clone().applyMatrix4(object.matrixWorld).expandByScalar(.003));
+    }
+  });
+}
+
 export function batchFittings(room) {
   const groups=new Map();
   const targets=new Set();

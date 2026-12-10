@@ -11,6 +11,8 @@ import { createShadowState } from './render-shadows.js';
 import { createApartment } from './model.js';
 import { balconySun, center, inside, livingWindowSun, outline, roomById, rooms, viewpoints } from './plan.js';
 import { walkStep } from './navigation.js';
+import { readEmbeddedArchive } from './embedded-model.js';
+import { createFrameBudget } from './frame-budget.js';
 
 const restingReflectionSize=640;
 const movingReflectionSize=160;
@@ -100,6 +102,7 @@ function createFloorReflection(floors,height) {
 
 export function startViewer({element, onPick, onMeasure, onFrame}) {
   const renderer = new T.WebGLRenderer({antialias:true,alpha:false});
+  element.setAttribute('aria-busy','true');
   const presetFrames=createPresetFrames(renderer);
   const parallelCompile=renderer.extensions.has('KHR_parallel_shader_compile');
   const preparingViews=new Map();
@@ -129,28 +132,40 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   const studioColor=new T.Color('#293831');
   const daylightColor=new T.Color('#c6d9dc');
   scene.background=studioColor;
-  const pmrem=new T.PMREMGenerator(renderer);
-  const environment=new RoomEnvironment();
-  const radiance=pmrem.fromScene(environment,.04);
-  scene.environment=radiance.texture;
-  scene.environmentIntensity=.49;
-  environment.dispose();
-  pmrem.dispose();
+  async function prepareEnvironment() {
+    try {
+      const pixels=new Uint16Array(await readEmbeddedArchive('room-probe'));
+      const width=768, height=1024;
+      if(pixels.length!==width*height*4) throw new Error('Invalid room light probe size');
+      // Original RoomEnvironment PMREM pixels, stored without quantization
+      // beyond Three's native half-float target.
+      scene.environment=new T.DataTexture(pixels,width,height,T.RGBAFormat,T.HalfFloatType,
+        T.CubeUVReflectionMapping,T.ClampToEdgeWrapping,T.ClampToEdgeWrapping,
+        T.LinearFilter,T.LinearFilter,1,T.LinearSRGBColorSpace);
+      scene.environment.needsUpdate=true;
+      return;
+    } catch {
+      // Keep the original generation path if the embedded probe is unreadable.
+    }
+    const pmrem=new T.PMREMGenerator(renderer);
+    const environment=new RoomEnvironment();
+    scene.environment=pmrem.fromScene(environment,.04).texture;
+    environment.dispose();
+    pmrem.dispose();
+  }
   const landscapeMat=new T.MeshBasicMaterial({side:T.BackSide,toneMapped:false,fog:false,color:'#edf1f0'});
   const panorama=new T.Mesh(new T.CylinderGeometry(15.8,15.8,13.4,64,1,true),landscapeMat);
   panorama.position.set(5.4,4.28,5.18);
   panorama.rotation.y=-.75;
   panorama.visible=false;
   scene.add(panorama);
-  new T.TextureLoader().load(landscape,map=>{
+  const landscapeReady=new T.TextureLoader().loadAsync(landscape).then(map=>{
     map.colorSpace=T.SRGBColorSpace;
     map.wrapS=T.RepeatWrapping;
     map.repeat.x=4;
     landscapeMat.map=map;
     landscapeMat.needsUpdate=true;
-    presetFrames.clear();
-    invalidate();
-  });
+  }).catch(error=>console.error(error));
   scene.fog=new T.Fog('#293831',23,64);
   const backdrop=new T.Mesh(new T.PlaneGeometry(155,155),new T.MeshLambertMaterial({color:'#293831'}));
   backdrop.rotation.x=-Math.PI/2;
@@ -182,8 +197,8 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   fill.position.set(8,6,-9);
   scene.add(fill);
 
-  const model=createApartment(scene);
-  model.ready.then(()=>{
+  const model=createApartment(scene,readEmbeddedArchive('apartment-data'));
+  Promise.all([model.ready,landscapeReady,prepareEnvironment()]).then(()=>{
     element.dataset.assets='ready';
     sceneChanged();
     presetFrames.clear();
@@ -191,6 +206,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   }).catch(error=>{
     element.dataset.assets='fallback';
     console.error(error);
+    invalidate();
   });
   const floorReflections={
     stone:createFloorReflection(['stone','deck'],.0098),
@@ -268,6 +284,8 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   let activeCamera=exterior;
   let dirty=true;
   let previous=0;
+  let paceUntil=0;
+  let lateFrames=0;
   let pointer;
   let moving=false;
   let movingFrames=0;
@@ -275,6 +293,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   const previousPosition=new T.Vector3();
   const previousRotation=new T.Quaternion();
   let previousFov;
+  let lookChanged=false;
   let preset;
   let presentUI=false;
   const keys=new Set();
@@ -287,9 +306,11 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   let previewTimer;
   let previewFence;
   let previewError=false;
+  let previewAfter=0;
   const previewed=new Set();
   const previewOrder=['entry','kitchen','dining','hall','living','primary','suite','bath','study','bed','balcony'];
   const gl=renderer.getContext();
+  const frameBudget=createFrameBudget(gl);
 
   function requestFrame() {
     if(frameRequested||inFrame) return;
@@ -318,6 +339,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     previewed.clear();
     previewFence=undefined;
     previewError=false;
+    frameBudget.reset();
     shadowState.reset();
     sceneChanged();
     invalidate();
@@ -458,6 +480,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     if (activeCamera===interior) {
       setInteriorPose(interior,state);
       angles.setFromQuaternion(interior.quaternion);
+      lookChanged=false;
       trackInteriorPose();
       controls.enabled=false;
     } else {
@@ -573,6 +596,8 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
           queuePreview(160);
           return;
         }
+        const quiet=previewAfter-performance.now();
+        if(quiet>0) { queuePreview(quiet); return; }
         if(previewFence) {
           const result=gl.clientWaitSync(previewFence,0,0);
           if(result===gl.TIMEOUT_EXPIRED) { queuePreview(100); return; }
@@ -657,7 +682,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   function changeLook(dx,dy) {
     angles.y-=dx;
     angles.x=T.MathUtils.clamp(angles.x-dy,-1.20,1.20);
-    interior.quaternion.setFromEuler(angles);
+    lookChanged=true;
     invalidate();
   }
 
@@ -737,11 +762,21 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     }
     onFrame(project,compassAngle);
     if(element.hasAttribute('aria-busy')) element.removeAttribute('aria-busy');
+    if(element.dataset.assets==='ready'&&!element.dataset.firstFrame) {
+      element.dataset.firstFrame='ready';
+      previewAfter=performance.now()+1800;
+      performance.mark('apartment:first-frame');
+    }
     dirty=false;
     if(!moving) queuePreview();
   }
   function frame(now) {
-    const dt=previous===0?1/60:Math.min(.050,(now-previous)/1000);
+    if(!element.dataset.assets) {
+      dirty=false;
+      return;
+    }
+    const elapsed=previous===0?1/60:(now-previous)/1000;
+    const dt=Math.min(.050,elapsed);
     previous=now;
     damping=controls.enabled&&controls.update();
     if(activeCamera===interior&&keys.size) {
@@ -757,6 +792,10 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       if(yaw||pitch) changeLook(yaw*1.45*dt,pitch*1.45*dt);
     }
     const indoors=activeCamera===interior;
+    if(indoors&&lookChanged) {
+      interior.quaternion.setFromEuler(angles);
+      lookChanged=false;
+    }
     if(indoors&&(!previousPosition.equals(interior.position)||
       !previousRotation.equals(interior.quaternion)||previousFov!==interior.fov)) {
       trackInteriorPose();
@@ -766,7 +805,11 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     const nextMoving=indoors&&now-lastMotion<settleDelay;
     if(moving!==nextMoving) {
       moving=nextMoving;
-      if(moving) movingFrames=0;
+      if(moving) {
+        movingFrames=0;
+        lateFrames=0;
+        paceUntil=0;
+      }
       for(const reflection of Object.values(floorReflections)) {
         reflection.material.uniforms.reuseReflection.value=Number(moving);
       }
@@ -775,6 +818,13 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       invalidate();
     }
     if(!dirty) return;
+    if(moving) {
+      previewAfter=now+1800;
+      // Normal refresh jitter must not throttle otherwise healthy rendering.
+      lateFrames=elapsed>.050?lateFrames+1:0;
+      if(lateFrames>=2) paceUntil=now+500;
+      if(now<paceUntil&&!frameBudget.ready()) return;
+    }
     const key=presetKey();
     if(presentUI) {
       presentUI=false;
@@ -801,7 +851,10 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       }
       if(key) presetFrames.save(key,renderSize.x,renderSize.y);
     }
-    if(moving) movingFrames++;
+    if(moving) {
+      movingFrames++;
+      if(now<paceUntil) frameBudget.submit();
+    }
     finishFrame();
   }
   requestFrame();
