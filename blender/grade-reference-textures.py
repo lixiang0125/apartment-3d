@@ -216,6 +216,25 @@ def grade_study_finishes():
     save("study-lampshade-glow.png", (band+grain)[..., None]*warm)
 
 
+def grade_ensuite_products():
+    source = load("frame-68.jpg")[::-1, :, :3]
+    u,v = np.meshgrid((np.arange(80)+.5)/80, (np.arange(168)+.5)/168)
+    for file,corners,base in [
+        ("bath-shelf-warm-bottle.jpg", ((288,338),(305,334),(307,393),(291,396)), (201,191,174)),
+        ("bath-shelf-cool-bottle.jpg", ((322,329),(344,324),(346,389),(325,394)), (205,209,207)),
+    ]:
+        tl,tr,br,bl = np.array(corners, dtype=np.float32)
+        xy = (1-v[..., None])*(tl + u[..., None]*(tr-tl)) + v[..., None]*(bl + u[..., None]*(br-bl))
+        crop = sample_bilinear(source, xy[...,0], xy[...,1])
+        value = luminance(crop)
+        # Keep the photographed print and frosted edges, not the adjacent mirror light.
+        padded = np.pad(value, 21, mode="reflect")
+        fx,fy = np.meshgrid(np.fft.fftfreq(padded.shape[1]), np.fft.fftfreq(padded.shape[0]))
+        blur = np.fft.ifft2(np.fft.fft2(padded)*np.exp(-2*np.pi**2*((7*fx)**2+(11*fy)**2))).real
+        detail = np.clip(value-blur[21:-21,21:-21], -.18, .039)
+        save(file, (np.array(base,dtype=np.float32)/255 + 1.55*detail[...,None])[::-1])
+
+
 def ceiling_window_light():
     # Footprint on the actual ceiling plane, triangulated from the window-facing
     # and reverse angles (alt-52, alt-59). One world-aligned bake, not a camera overlay.
@@ -251,5 +270,6 @@ grade_hammered_glass()
 grade_primary_knit()
 grade_secondary_daybed_throw()
 grade_study_finishes()
+grade_ensuite_products()
 ceiling_window_light()
 print("Graded reference textures written to", MEDIA)

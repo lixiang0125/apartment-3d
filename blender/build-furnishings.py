@@ -3552,7 +3552,121 @@ def build_entry_sculpture():
     volume.rotation_euler.y=.11
 
 
+def build_bath_vanity_details():
+    ivory_lid=material("MAT_主卫乳白护理瓶盖","dfddd3",.27)
+    amber=material("MAT_层架琥珀色厚底玻璃","756652",.26)
+    amber_shader=amber.node_tree.nodes.get("Principled BSDF")
+    amber_shader.inputs["Coat Weight"].default_value=.34
+    amber_shader.inputs["Coat Roughness"].default_value=.17
+    tan_lid=material("MAT_主卫护理瓶暖木色瓶盖","a18a71",.54)
+    warm=material("MAT_暖米色磨砂护理瓶","c9bfae",.38)
+    cool=material("MAT_冷灰白磨砂护理瓶","cdd1cf",.39)
+    paper=material("MAT_主卫小瓶暖白纸标","cabfaa",.76)
+    warm_front=photo_surface("MAT_主卫米瓶实拍瓶身","bath-shelf-warm-bottle.jpg",.38)
+    cool_front=photo_surface("MAT_主卫灰白瓶实拍瓶身","bath-shelf-cool-bottle.jpg",.39)
+    folded=material("MAT_镜柜浅奶色棉布","dbceb7",.86,True)
+
+    def bottle(parent, title, pos, width, depth, height, mat, front=None):
+        vertices,uv,faces,slots=[],[],[],[]
+        # Frosted rectangular bodies taper little until the rounded thick bottom.
+        ring=[(-.42,-.5),(.42,-.5),(.5,-.36),(.5,.36),(.42,.5),(-.42,.5),(-.5,.36),(-.5,-.36)]
+        for row,(z,xs,ys) in enumerate(((0,.83,.84),(.007,.94,.94),(.022,1.,1.),
+                                       (height-.009,1.,1.),(height,.96,.96))):
+            for i,(x,y) in enumerate(ring):
+                vertices.append((x*width*xs,y*depth*ys,z))
+                uv.append((np.clip(.5+x/.84,0,1),z/height))
+                if row:
+                    a=(row-1)*8
+                    j=(i+1)%8
+                    faces.append((a+i,a+j,a+j+8,a+i+8))
+                    slots.append(int(front is not None and i==0))
+        faces.extend([tuple(range(7,-1,-1)),tuple(range(len(vertices)-8,len(vertices)))])
+        obj=mesh(parent,"SM_"+title,vertices,faces,uv,[mat,front] if front else mat,slots+[0,0])
+        obj.location=pos
+        return obj
+
+    products=asset("Suite_Niche_Furnishings")
+    for x,y,w,d,h,cap,finish,front in [
+        (-.044,-.002,.055,.046,.141,.052,warm,warm_front),
+        (.037,-.004,.059,.049,.173,.055,cool,cool_front),
+    ]:
+        bottle(products,"实拍字样的磨砂瓶",(x,y,1.6495),w,d,h,finish,front)
+        rounded_block(products,"护理瓶的方盖",(x,y,1.6495+h+cap/2),
+                      (w+.001,d+.001,cap),.0023,ivory_lid,segments=1)
+    for x,y,w,d,h,cap in [(-.044,-.009,.049,.045,.083,.025),(.044,-.011,.053,.046,.128,.034)]:
+        bottle(products,"底层琥珀色护理瓶",(x,y,1.384),w,d,h,amber)
+        rounded_block(products,"琥珀瓶圆角暖木盖",(x,y,1.384+h+cap/2),
+                      (w+.001,d+.001,cap),.004,tan_lid,segments=1)
+        left,right=x-w*.33,x+w*.33
+        bottom,top=1.384+.445*h,1.384+.755*h
+        surface=y-d/2-.0003
+        mesh(products,"SM_贴合琥珀瓶前壁的浅纸标",
+             [(left,surface,bottom),(right,surface,bottom),(right,surface,top),(left,surface,top)],
+             [(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)],paper)
+    upper=lathe(products,"上层实拍短圆编织件",[(0,.023),(.004,.027),(.044,.029),(.052,.028)],
+                folded,sides=14)
+    upper.location=(.038,.003,1.9675)
+
+    common=asset("Bath_Niche_Furnishings")
+    for x,y,h,w,d,segments in [(0,-.005,1.394,.143,.073,1),(.008,-.009,1.413,.129,.063,2)]:
+        rounded_block(common,"护理格两叠奶白软毛巾",(x,y,h),(w,d,.020),.006,folded,segments=segments)
+    roll=lathe(common,"护理格毛巾上方短卷",[(0,.008),(.004,.014),(.067,.014),(.071,.011)],
+               folded,sides=12)
+    roll.location=(-.040,-.019,1.441)
+    roll.rotation_euler.y=pi/2
+    roll.rotation_euler.z=-.17
+    smoke=material("MAT_公卫层架深茶色瓶","544941",.42)
+    slate=material("MAT_公卫层架灰黑小罐","494b49",.55)
+    bottle(common,"中层深茶色窄护理瓶",(-.040,.006,1.6495),.040,.036,.108,smoke)
+    rounded_block(common,"窄瓶黑褐盖",(-.040,.006,1.7675),(.028,.026,.020),.002,slate,segments=1)
+    jar=lathe(common,"中层灰黑矮护理罐",[(0,.017),(.006,.020),(.056,.020),(.064,.019)],
+              slate,sides=12)
+    jar.location=(.032,.004,1.6495)
+    rounded_block(common,"矮罐的两行浅色纸标",(.032,-.0165,1.685),(.024,.0015,.009),
+                  .0005,paper,segments=1)
+
+    flowers=asset("Suite_Vanity_Dressing")
+    glaze=material("MAT_主卫洗手台暖白砂釉","d9cdba",.45)
+    lip=material("MAT_主卫洗手台浅陶托","c3ad8f",.58)
+    stem_mat=material("MAT_主卫花枝雾灰绿","858875",.81)
+    blossom=material("MAT_主卫插花暖白花瓣","e4dac4",.76)
+    vessel=lathe(flowers,"实拍矮体奶色花器",[(0,.025),(.008,.037),(.024,.047),
+        (.048,.045),(.066,.035),(.075,.037),(.077,.032),(.058,.029)],glaze,sides=12)
+    vessel.location=(-.006,.018,0)
+    dish=lathe(flowers,"花器前侧浅陶托碟",[(0,.030),(.005,.035),(.013,.038),
+        (.020,.037),(.018,.032),(.008,.028)],lip,sides=14)
+    dish.location=(.047,-.045,0)
+    rounded_block(flowers,"托内浅奶色小块",(.047,-.045,.018),(.045,.035,.025),
+                  .006,glaze,segments=1)
+    tips=[(-.057,-.006,.148),(-.045,.031,.193),(-.020,.010,.183),
+          (.009,-.027,.152),(.049,.036,.202),(.053,-.007,.165),(.022,.039,.227)]
+    vertices,faces,uv,slots=[],[],[],[]
+    for i,(x,y,z) in enumerate(tips):
+        tip=Vector((x,y,z))
+        branch=pipe(flowers,"短花枝",[(0,.015,.054),(x*.44,.024,z*.76),tip],
+                    .00125,stem_mat,False)
+        branch.data.bevel_resolution=0
+        leaf=i in (1,4,6)
+        normal=Vector((x*.4,-.76,.65)).normalized()
+        across=Vector((1,0,0))
+        up=normal.cross(across).normalized()
+        for j in range(5):
+            ang=pi*2*j/5+.77*i
+            side=cos(ang)*across+sin(ang)*up
+            tangent=-sin(ang)*across+cos(ang)*up
+            spread=(.013 if leaf else .021)+.005*sin(j*2.8+i)
+            start=len(vertices)
+            vertices.extend([tip,tip+side*spread*.63-tangent*spread*.48,
+                             tip+side*spread+normal*.004,
+                             tip+side*spread*.63+tangent*spread*.48])
+            faces.append((start,start+1,start+2,start+3))
+            uv.extend([(.5,0),(0,.6),(.5,1),(1,.6)])
+            slots.append(int(leaf))
+    mesh(flowers,"SM_花束可见的浅瓣与灰绿叶",vertices,faces,uv,[blossom,stem_mat],slots)
+
+
 def build_wet_room_details():
+    build_bath_vanity_details()
     porcelain=material("MAT_坐便器暖白釉面","eae5db",.24)
     seam_grey=material("MAT_缓降座盖暗缝","858078",.55)
     rim=material("MAT_坐便侧边冲洗旋钮","99978a",.28)
@@ -3598,16 +3712,16 @@ def build_wet_room_details():
     seal_faces=[(i,i+2,i+3,i+1) for i in range(0,len(strip)-2,2)]
     mesh(toilet,"SM_横过坐盖及垂下两端的展示封签",strip,seal_faces,
          [(index//2/6,index%2) for index in range(len(strip))],seal_foil)
-    rounded_block(toilet,"封签中央小扣",(0,-.237,.451),(.020,.015,.003),.001,rim)
+    rounded_block(toilet,"封签中央小扣",(0,-.237,.451),(.020,.015,.003),.001,rim,segments=1)
 
     blind=asset("Bathroom_Window_Blind")
     aluminum=material("MAT_卫浴百叶暖灰铝","9f9d93",.44)
     aluminum.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.32
     dark=material("MAT_卫浴窗把手及中梃","393737",.39)
     blind_cord=material("MAT_卫浴百叶织绳","c4bcb0",.79)
-    rounded_block(blind,"灰色金属百叶上梁",(0,0,1.265),(.632,.043,.032),.002,aluminum)
-    rounded_block(blind,"窗扇中横梃",(0,.016,.370),(.645,.029,.032),.002,dark)
-    rounded_block(blind,"底部夹片",(0,-.015,.035),(.621,.021,.016),.002,aluminum)
+    rounded_block(blind,"灰色金属百叶上梁",(0,0,1.265),(.632,.043,.032),.002,aluminum,segments=1)
+    rounded_block(blind,"窗扇中横梃",(0,.016,.370),(.645,.029,.032),.002,dark,segments=1)
+    rounded_block(blind,"底部夹片",(0,-.015,.035),(.621,.021,.016),.002,aluminum,segments=1)
     for index in range(29):
         blade=rounded_block(blind,"透光薄铝片",(0,0,.064 + index*.0418),
                             (.621,.029,.003),0,aluminum)
@@ -3620,9 +3734,26 @@ def build_wet_room_details():
     weave=photo_surface("MAT_地垫实拍编织内场","bath-mat-weave-from-video.jpg",.88,True,repeat=(3,2))
     sandal_weave=photo_surface("MAT_交叉鞋带亚麻织面","bath-mat-weave-from-video.jpg",.88,True)
     cork=material("MAT_拖鞋麻布与浅棕软底","ad9273",.84,True)
-    rounded_block(mat,"浅色棉绒宽边浴垫",(0,0,.008),(.678,.391,.015),.006,cotton)
-    mesh(mat,"SM_实拍编织浴垫内场",[(-.279,-.135,.016),(.279,-.135,.016),(.279,.135,.016),(-.279,.135,.016)],
-         [(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)],weave)
+    outline=[(-.337,-.182),(-.331,-.194),(-.319,-.198),(-.196,-.194),(-.087,-.197),
+             (.018,-.194),(.132,-.195),(.238,-.192),(.326,-.195),(.339,-.181),
+             (.336,-.087),(.341,.014),(.336,.107),(.339,.181),(.330,.195),
+             (.232,.194),(.117,.197),(.008,.193),(-.116,.195),(-.244,.192),
+             (-.327,.195),(-.338,.182),(-.335,.092),(-.340,-.025),(-.336,-.118)]
+    points,uv,faces,slots=[],[],[],[]
+    count=len(outline)
+    for row,(wx,dy,height) in enumerate(((.988,.982,0), (1.,1.,.0145),(.826,.696,.016))):
+        for i,(x,y) in enumerate(outline):
+            x,y=x*wx,y*dy
+            h=height+(0 if row==0 else .0011*sin(i*2.09))
+            points.append((x,y,h))
+            uv.append((.5+x/.558,.5+y/.270))
+            if row:
+                j=(i+1)%count
+                a=(row-1)*count
+                faces.append((a+i,a+j,a+j+count,a+i+count))
+                slots.append(0)
+    faces.extend([tuple(range(count-1,-1,-1)),tuple(range(count*2,count*3))])
+    mesh(mat,"SM_柔软不齐的棉边与实拍编织内场",points,faces,uv,[cotton,weave],slots+[0,1])
 
     def make_sole(shoe,side,finish,sides):
         vertices,uv,faces=[],[],[]
@@ -4151,6 +4282,8 @@ for name, xy in {
     "Primary_Window_Bedside_Objects":(10.98,-4.24), "Primary_Bedside_Open_Book":(10.98,-4.56),
     "Bathroom_Toilet":(6.3,2.7), "Kitchen_Lidded_Pot":(7.3,2.7),
     "Bathroom_Window_Blind":(4.2,3.15), "Bathroom_Woven_Mat":(4.9,3.15),
+    "Bath_Niche_Furnishings":(5.25,4.00), "Suite_Niche_Furnishings":(5.61,4.00),
+    "Suite_Vanity_Dressing":(6.07,3.45),
     "Bathroom_Cross_Sandals":(5.30,3.15), "Bathroom_Punched_Slippers":(5.64,3.15),
     "Entry_Reading_Figure":(5.57,3.61),
     "Kitchen_Gas_Hob":(8,2.9), "Kitchen_Mixer_Tap":(8.9,2.9),

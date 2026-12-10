@@ -119,6 +119,7 @@ export const viewpoints = {
   suite:[
     {id:'doorway',label:'从主卧看主卫',video:65,eye:[9.451,5.203],eyeHeight:1.665,look:[11.21,4.413],lookHeight:1.253,roll:1.68,sourceFov:98.69},
     {id:'vanity',label:'镜柜与护理收纳',video:68,eye:[10.92,4.70],eyeHeight:1.692,look:[11.597,4.35],lookHeight:1.663,fov:67,roll:2.16,sourceFov:100.42},
+    {id:'countertop',label:'悬空台盆与陈设',reference:false,eye:[10.18,4.73],eyeHeight:1.48,look:[11.18,5.02],lookHeight:.91,fov:64},
   ],
   living:[
     {id:'forward',label:'看向阳台',photo:'living',eye:[1.783,4.036],eyeHeight:1.622,look:[3.199,8.821],lookHeight:1.306,fov:85.07},
