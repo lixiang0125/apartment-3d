@@ -2133,22 +2133,6 @@ def build_small_bedrooms():
 
     build_study_stool()
 
-    display=asset("Study_Desk_Display")
-    trim=material("MAT_桌面陈设深褐底座","544740",.58)
-    glare=material("MAT_桌面小镜面","879298",.2)
-    glare.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.81
-    oval=plush(display,"实拍浅色人头形案上摆件",(-.07,.06,.236),(.108,.098,.151),off_white,.57,
-               2.4,tilts=(.16,.02,0),segments=(13,18))
-    lathe(display,"摆件深色底部立柱",[(0,.058),(.023,.056),(.062,.029),(.127,.025),(.16,.039)],trim,.89,sides=24).location.xy=oval.location.xy
-    carved=rounded_block(display,"倾斜化妆镜底架",(.108,.065,.069),(.104,.035,.139),.009,wood)
-    carved.rotation_euler.x=-.23
-    mirror=rounded_block(display,"化妆镜玻璃",(.108,.039,.075),(.081,.006,.102),.003,glare)
-    mirror.rotation_euler.x=-.23
-    for x,y,height,radius,mat in [(-.171,-.039,.071,.016,ceramic),(.026,-.095,.075,.012,wood),(.167,.02,.063,.017,off_white)]:
-        lathe(display,"定妆瓶和刷筒",[(.002,radius),(.012,radius),(height,radius*.81),(height+.005,radius*.71)],mat,sides=16).location.xy=(x,y)
-    rounded_block(display,"长条首饰盘",(.209,-.086,.012),(.153,.101,.021),.014,ceramic)
-    rounded_block(display,"盘内分格",(.201,-.087,.023),(.008,.09,.01),.002,wood_rim)
-
 
 def study_runner_surface():
     runner=photo_surface("MAT_多功能房麻棉搭毯的双细纹和织理",
@@ -2376,51 +2360,55 @@ def build_study_joinery():
 
 def build_study_stool():
     stool=asset("Study_Swivel_Stool")
-    lining=photo_surface("MAT_旋转凳暖米包覆","study-bed-fabric-from-video.jpg",.87,True)
-    shell=material("MAT_旋转凳深米灰哑面筒身","a29784",.72)
+    lining=material("MAT_旋转凳米白软面","d7c9b0",.79,True)
+    lining.node_tree.nodes.get("Normal Map").inputs["Strength"].default_value=.17
+    rim=material("MAT_旋转凳外沿暖米灰包覆","bcad94",.75)
+    shell=material("MAT_旋转凳深米灰哑面筒身","ab9e86",.74)
     seam_dark=material("MAT_内凹纵向暗槽","322923",.83)
-    profile=[(.009,.132),(.013,.142),(.027,.148),(.049,.150),(.251,.163),
-             (.273,.165),(.297,.165),(.321,.162),(.334,.144)]
-    sides=44
+    profile=[(.004,.141),(.011,.156),(.024,.164),(.051,.168),(.181,.181),
+             (.252,.179),(.281,.173),(.319,.168),(.341,.152)]
+    sides=36
     theta=[-pi/2+2*pi*i/sides for i in range(sides) if i]
     front=-pi/2
-    theta=[front+d for d in [-.046,-.031,-.017,.017,.031,.046]]+theta
+    theta=[front+d for d in [-.041,-.025,-.018,.018,.025,.041]]+theta
     vertices,uv,faces,slots=[],[],[],[]
     count=len(theta)
     for height,radius in profile:
         for angle in theta:
-            depth=.012 if .014<height<.274 and abs(angle-front)<.020 else 0
+            depth=.009 if .006<height<.189 and abs(angle-front)<.020 else 0
             r=radius-depth
-            vertices.append((r*cos(angle),r*.95*sin(angle),height))
+            vertices.append((r*cos(angle),r*.96*sin(angle),height))
             uv.append(((angle-front)/(2*pi),height/.334))
     for row in range(len(profile)-1):
         for i in range(count):
             a=row*count
             j=(i+1)%count
             faces.append((a+i,a+j,a+j+count,a+i+count))
-            slots.append(int(i==2 and 1<=row<=4))
+            slots.append(int(i==2 and 1<=row<=3))
     faces.extend([tuple(range(count-1,-1,-1)),tuple(range(len(vertices)-count,len(vertices)))])
     slots.extend([0,0])
     mesh(stool,"SM_内缩底缘和内凹纵槽圆筒",vertices,faces,uv,[shell,seam_dark],slots)
 
-    outline=smooth_closed_path([(-.202,.102),(-.207,.085),(-.200,.009),(-.183,-.068),
-        (-.130,-.130),(0,-.169),(.130,-.130),(.183,-.068),(.200,.009),
-        (.207,.085),(.202,.102),(.11,.101),(0,.095),(-.11,.101)],4)
-    points,uv,faces=[],[],[]
+    outline=smooth_closed_path([(-.215,.114),(-.221,.097),(-.215,.019),(-.191,-.067),
+        (-.139,-.139),(0,-.179),(.139,-.139),(.191,-.067),(.215,.019),
+        (.221,.097),(.215,.114),(.113,.112),(0,.108),(-.113,.112)],3)
+    points,uv,faces,slots=[],[],[],[]
     count=len(outline)
-    for level,scale,lip in [(.316,.76,.0),(.330,.93,.04),(.362,.998,.22),
-                (.403,1,.92),(.416,.985,1),(.420,.948,.76),(.409,.876,.24),(.403,.58,0)]:
+    rings=[(.305,.77,0),(.326,.92,.09),(.362,.99,.26),
+           (.412,1.,.85),(.425,.984,1),(.430,.953,.83),(.419,.89,.32),(.415,.52,0)]
+    for level,scale,lip in rings:
         for x,y in outline:
-            raised=.025*min(1,abs(x)/.207)**2*(.51+.49*max(-.5,y/.102))
-            points.append((x*scale,y*scale,level+raised*lip))
-            uv.append((x*scale/.423+.5,y*scale/.288+.59))
-    for row in range(7):
+            raised=.022*min(1,abs(x)/.221)**2*(.54+.46*max(-.6,y/.114))
+            points.append((x*scale,y*scale-.009,level+raised*lip))
+            uv.append((x*scale/.443+.5,y*scale/.312+.58))
+    for row in range(len(rings)-1):
         for i in range(count):
             a=row*count
             j=(i+1)%count
             faces.append((a+i,a+j,a+j+count,a+i+count))
-    faces.extend([tuple(range(count-1,-1,-1)),tuple(range(7*count,8*count))])
-    mesh(stool,"SM_平后沿与两端上翻的半圆坐面",points,faces,uv,lining)
+            slots.append(int(row<4))
+    faces.extend([tuple(range(count-1,-1,-1)),tuple(range(len(points)-count,len(points)))])
+    mesh(stool,"SM_平后沿和厚包边的半圆坐面",points,faces,uv,[lining,rim],slots+[1,0])
 
 
 def build_study_jacket():
@@ -2539,24 +2527,140 @@ def build_study_jacket():
     mesh(jacket,"SM_外套背幅及连贯侧缝",vertices,faces,uv,linen)
 
 
+def build_study_desk_display():
+    display=asset("Study_Desk_Display")
+    pad=material("MAT_书桌奶杏薄桌垫","dacbb6",.71,True)
+    pad.node_tree.nodes.get("Normal Map").inputs["Strength"].default_value=.10
+    case=material("MAT_书桌陈列架灰米板材","c7b79c",.78)
+    inlay=material("MAT_陈列卡哑银灰文字纹理","929088",.85)
+    dark=material("MAT_陈设深褐缎面与展架","41342b",.56)
+    ivory_top=material("MAT_浅色磨砂头形摆件","e0d1b7",.72)
+    rounded_block(display,"办公桌垫薄边与圆角",(-.099,-.144,.0026),(1.247,.608,.0052),
+                  .0016,pad,segments=1)
+
+    # The pale oval sits on a bent dark neck, not on a straight turned pedestal.
+    x,y=-.031,.088
+    vertices,faces,uv=[],[],[]
+    pedestal=[(.005,.056,-.006),(.016,.057,-.006),(.044,.044,-.008),
+              (.096,.035,-.003),(.135,.032,.023),(.174,.028,.021),(.203,.031,.008)]
+    sides=18
+    for row,(z,r,slide) in enumerate(pedestal):
+        for i in range(sides):
+            theta=2*pi*i/sides
+            vertices.append((x+slide+r*cos(theta),y+.81*r*sin(theta),z))
+            uv.append((i/sides,row/(len(pedestal)-1)))
+            if row:
+                a=(row-1)*sides
+                j=(i+1)%sides
+                faces.append((a+i,a+j,a+sides+j,a+sides+i))
+    faces.extend([tuple(range(sides-1,-1,-1)),tuple(range(len(vertices)-sides,len(vertices)))])
+    mesh(display,"SM_头形陈设的弯颈与宽脚",vertices,faces,uv,dark)
+    plush(display,"哑光奶白头形陈设",(x+.009,y+.004,.274),(.129,.112,.173),
+          ivory_top,.58,1.3,tilts=(.16,.05,-.08),segments=(10,16))
+
+    # Two separate tabletop displays: the pale open card on a low dark stand,
+    # and the smaller upright wedge to the right of the oval.
+    for offset in (-.410,-.173):
+        leg=rounded_block(display,"陈列卡前端浅木脚",(offset,.018,.034),
+                          (.018,.083,.021),.003,wood,segments=1)
+        leg.rotation_euler.x=.49
+    for h in (.051,.082):
+        rounded_block(display,"深色展架贯通横梁",(-.292,.062,h),(.274,.022,.014),.0018,dark,segments=1)
+    for sign in (-1,1):
+        card=rounded_block(display,"架上并排打开的双页卡",(-.294+sign*.081,.090,.119),
+                           (.164,.018,.101),.003,case,segments=1)
+        card.rotation_euler=(.24,sign*.018,-sign*.075)
+        vertices,uv,faces=[],[],[]
+        for line in range(5):
+            z=.026-line*.011
+            right=.054-(.019 if line in (0,4) else 0)
+            first=len(vertices)
+            vertices.extend([(-.061,-.0093,z),(right,-.0093,z),
+                             (right,-.0093,z+.001),(-.061,-.0093,z+.001)])
+            uv.extend([(0,0),(1,0),(1,1),(0,1)])
+            faces.append((first,first+1,first+2,first+3))
+        mesh(card,"SM_灰褐短行印纹",vertices,faces,uv,inlay)
+
+    wing=asset("书桌右侧倾斜小展架")
+    wing.parent=display
+    wing.location=(.223,.103,.0052)
+    wing.rotation_euler.z=-.17
+    verts=[(dx,yy,z) for dx in (-.085,.085) for yy,z in [(-.049,.004),(.066,.004),(.025,.198)]]
+    mesh(wing,"SM_倾斜展架的三角侧面",verts,[(2,1,0),(3,4,5),(0,1,4,3),(1,2,5,4),(2,0,3,5)],
+         [(0,0),(1,0),(.5,1)]*2,dark)
+    panel=rounded_block(wing,"斜架前侧暖米绒面板",(0,-.018,.104),
+                        (.155,.009,.193),.003,case,segments=1)
+    panel.rotation_euler.x=-.35
+    for dx in (-.038,.039):
+        for j in range(3):
+            rounded_block(panel,"小展架上的窄卡扣",(dx,-.005,.049-.040*j),
+                          (.035,.004,.004),.001,inlay,segments=1)
+
+    for x,y,r,h,mat in [(-.097,-.137,.014,.063,case),(.012,-.175,.012,.077,wood),
+                       (.082,-.021,.026,.052,ivory_top)]:
+        jar=lathe(display,"案上短瓶及罐口",[(.0052,r*.92),(.012,r),(h-.011,r),(h-.008,r*.72),(h,r*.70)],mat,sides=14)
+        jar.location.xy=(x,y)
+    rounded_block(display,"浅色罐的深色铭条",(.082,-.047,.036),
+                  (.020,.002,.014),.0008,dark,segments=1)
+    tray=asset("桌前暖白双格浅盘")
+    tray.parent=display
+    tray.location=(.249,-.208,.0052)
+    tray.rotation_euler.z=-.105
+    points,faces,uv=[],[],[]
+    outline=smooth_closed_path([(-.132,-.077),(.132,-.077),(.145,-.064),(.145,.064),
+                                (.132,.077),(-.132,.077),(-.145,.064),(-.145,-.064)],3)
+    count=len(outline)
+    for s,z in ((.91,0),(1,.008),(1,.022),(.91,.024),(.84,.012)):
+        for xx,yy in outline:
+            points.append((xx*s,yy*s,z))
+            uv.append((xx/.29+.5,yy/.154+.5))
+    for row in range(4):
+        for i in range(count):
+            a=row*count
+            j=(i+1)%count
+            faces.append((a+i,a+j,a+j+count,a+i+count))
+    faces.extend([tuple(range(count-1,-1,-1)),tuple(range(4*count,5*count))])
+    mesh(tray,"SM_浅盘的空心底与翻边",points,faces,uv,ivory_top)
+    rounded_block(tray,"两格之间的浅色分隔",(0,0,.016),(.010,.127,.012),.002,case,segments=1)
+    bead_path=[(.067+.039*cos(i*pi/10),.043*sin(i*pi/10),.016+.004*sin(i*.9)**2)
+               for i in range(20)]
+    pipe(tray,"浅盘内松弛盘着的深色细绳",bead_path,.0025,dark).data.bevel_resolution=0
+    note=rounded_block(tray,"盘内叠放的浅色小卡",(-.060,.013,.015),(.077,.072,.006),
+                       .002,pad,segments=1)
+    note.rotation_euler.z=.21
+
+    pottery=asset("Study_Cup_Set")
+    brown=material("MAT_圆托下层焦糖棕木","9b7d62",.72)
+    plate=material("MAT_圆托托面浅胡桃","ac8b68",.60)
+    glaze=material("MAT_矮盏砂灰半釉","b7a88e",.44)
+    lathe(pottery,"两层暖棕色圆托下层",[(0,.126),(.003,.143),(.012,.148),(.019,.137)],brown,sides=36)
+    lathe(pottery,"略浅的内层圆托",[(.019,.106),(.026,.116),(.034,.117),(.043,.111)],plate,sides=32)
+    lathe(pottery,"矮陶盏外壁和内凹釉口",[(.043,.039),(.047,.045),(.055,.048),
+        (.069,.059),(.088,.067),(.099,.064),(.098,.057),(.085,.049),(.061,.033),(.058,.012)],glaze,sides=28)
+
+
 def build_study_tabletop():
+    build_study_desk_display()
     bouquet=asset("Study_Window_Bouquet")
     vessel=material("MAT_多功能房砂釉花器","a69883",.58)
     leaf=material("MAT_窗边花叶深绿","5e6e40",.60)
     streak=material("MAT_窗边花叶浅绿纹","939864",.62)
     petal=material("MAT_窗边花瓣暖白","e4e3c8",.58)
-    lathe(bouquet,"高脚渐缩米色花瓶",[(.001,.044),(.014,.054),(.096,.051),(.17,.038),(.205,.035),(.207,.030),(.191,.028)],vessel,sides=28)
-    anchors=[(-.167,-.034,.352),(-.123,.083,.460),(-.061,-.021,.538),
-             (.047,.075,.511),(.134,-.018,.429),(.192,.067,.404),(.124,-.088,.326)]
+    lathe(bouquet,"高脚渐缩米色花瓶",[(0,.055),(.016,.066),(.119,.060),(.203,.050),
+         (.260,.048),(.264,.042),(.244,.041)],vessel,sides=26)
+    anchors=[(-.195,-.050,.456),(-.156,.088,.580),(-.082,-.031,.634),
+             (.048,.101,.619),(.157,-.026,.558),(.228,.066,.514),(.166,-.101,.449)]
     for i,(x,y,z) in enumerate(anchors):
-        pipe(bouquet,"弯向窗边的细花枝",[(0,0,.149),(x*.22,y*.32,.257),(x*.64,y*.75,z-.048),(x,y,z)],.0035,leaf,False)
-        side=Vector((cos(i*1.9),sin(i*1.9),-.1))*.045
-        stem=Vector((x,y,z-.09))
+        twig=pipe(bouquet,"弯向窗边的细花枝",[(0,0,.226),(x*.22,y*.32,.315),
+             (x*.66,y*.76,z-.069),(x,y,z)],.0032,leaf,False)
+        twig.data.bevel_resolution=0
+        side=Vector((cos(i*1.9),sin(i*1.9),-.1))*.049
+        stem=Vector((x*.67,y*.81,z-.122))
         for j,weight in enumerate((.67,.86)):
             top=Vector((x*(1.1+.08*j),y+.038*(-1)**j,z+.017))
             vertices,faces=[],[]
-            for row in range(7):
-                t=row/6
+            for row in range(6):
+                t=row/5
                 core=stem.lerp(top,t)
                 core.z+=.025*sin(pi*t)*weight
                 for col in range(3):
@@ -2567,7 +2671,12 @@ def build_study_tabletop():
                     if row and col:
                         k=row*3+col
                         faces.append((k-4,k-3,k,k-1))
-            mesh(bouquet,"SM_翻折带浅脉的叶片",vertices,faces,[(0,0)]*len(vertices),[leaf,streak],[int((n+i+j)%3==0) for n in range(len(faces))])
+            midrib=[vertices[row*3+1] for row in range(6)]
+            mesh(bouquet,"SM_尖端垂伸的宽叶",vertices,faces,[(0,0)]*len(vertices),leaf)
+            if i in (0,2,4,5):
+                vein=pipe(bouquet,"宽叶的细淡中脉",[(x,y,z+.001) for x,y,z in midrib],
+                          .0009,streak,False)
+                vein.data.bevel_resolution=0
         if i in (1,2,4,6):
             front=Vector((x,y,z))
             vertices=[]
@@ -2581,9 +2690,9 @@ def build_study_tabletop():
             mesh(bouquet,"SM_奶白色杯形苞片",vertices,faces,[(0,0)]*len(vertices),petal)
 
     magazine=asset("Study_Open_Book")
-    pages=material("MAT_书桌画册纸张","d6d1c7",.90)
+    pages=material("MAT_书桌画册纸张","e0d7c7",.90)
     printed=material("MAT_画册上的灰褐图版","878175",.86)
-    rounded_block(magazine,"打开的浅色画册封底",(0,0,.008),(.305,.195,.013),.006,pages)
+    rounded_block(magazine,"打开的浅色画册封底",(0,0,.0065),(.308,.195,.013),.004,pages,segments=2)
     for sign in (-1,1):
         points=[]
         for i in range(8):
@@ -4028,6 +4137,7 @@ for name, xy in {
     "Secondary_Daybed_Runner_Narrow":(7.4,-1), "Secondary_Daybed_Runner_Wide":(7.4,.44),
     "Study_Beaded_Lamp":(8.5,-.8), "Secondary_Daybed_Pillows":(6.9,-1.8),
     "Study_Swivel_Stool":(8.6,-1.75), "Study_Window_Desk":(12.2,-4.45), "Study_Desk_Display":(9.25,-2.55),
+    "Study_Cup_Set":(9.35,-2.02),
     "Study_Linen_Jacket":(9.7,-1.2), "Study_Window_Bouquet":(10.2,-2.5), "Study_Open_Book":(10.4,-1.62),
     "Study_Wardrobe_Hanging_Throw":(6.0,1.3), "Study_Wardrobe_Folded_Throw":(6.4,1.3),
     "Secondary_Ukulele":(7.6,1.3), "Secondary_Floor_Books":(8.1,1.3),

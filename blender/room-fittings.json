@@ -878,18 +878,11 @@
       {"name":"窗下实拍暖木书桌","position":[7.09,0,2.293],"asset":"Study_Window_Desk"}
     ]},
     {"name":"南墙床头至北面飘窗的榻榻米床铺","position":[8.846,0,3.205],"asset":"Study_Tatami_Bedding"},
-    {"name":"书桌前半圆软面旋转凳","position":[7.30,0,2.85],"rotation":[0,-0.05234,0,0.99863],"asset":"Study_Swivel_Stool"},
-    {"name":"人头形摆件、小镜和器皿","position":[7.48,0.778,2.177],"asset":"Study_Desk_Display"},
-    {"position":[7.28,0.797,2.104],"shape":["box",0.186,0.04,0.133,0.008],"material":"clay"},
-    {"position":[7.28,0.799,2.104],"shape":["box",0.181,0.023,0.129,0.006],"material":"ivory"},
+    {"name":"书桌前半圆软面旋转凳","position":[7.25,0,2.85],"rotation":[0,-0.05234,0,0.99863],"asset":"Study_Swivel_Stool"},
+    {"name":"窗下桌垫、头形陈设与双格浅盘","position":[7.48,0.776,2.177],"asset":"Study_Desk_Display"},
     {"name":"书桌左侧高脚陶瓶和奶白绿叶","position":[6.56,0.776,2.111],"asset":"Study_Window_Bouquet"},
-    {"name":"书桌上的摊开画册","position":[6.756,0.774,2.384],"rotation":[0,0.02999,0,0.99955],"asset":"Study_Open_Book"},
-    {"name":"圆木碟里的白陶小盏","position":[7.163,0.777,2.321],"children":[
-      {"position":[0,0.012,0],"shape":["cylinder",0.122,0.119,0.020],"material":"studyJoinery"},
-      {"position":[0,0.026,0],"shape":["cylinder",0.083,0.082,0.012],"material":"studyPlatform"},
-      {"position":[0,0.061,0],"shape":["cylinder",0.050,0.022,0.048],"material":"ivory"},
-      {"position":[0,0.085,0],"shape":["cylinder",0.039,0.039,0.002],"material":"studyDeskBacking"}
-    ]},
+    {"name":"书桌上的摊开画册","position":[6.79,0.7812,2.422],"rotation":[0,0.02999,0,0.99955],"asset":"Study_Open_Book"},
+    {"name":"砂灰陶盏和双层暖棕圆托","position":[7.163,0.7812,2.325],"asset":"Study_Cup_Set"},
     {"name":"西墙通长开放衣柜","position":[6.06,0,3.207],"rotation":[0,0.70711,0,0.70711],"layer":"fixed","children":[
       {"position":[0,1.294,-0.228],"shape":["box",1.62,2.53,0.029,0.011],"material":"studyClosetLinen"},
       {"name":"低柜抽屉后的中心柜体","position":[-0.08,0.307,-0.018],"shape":["box",0.904,0.446,0.446,0.009],"material":"studyDeskBacking"},
