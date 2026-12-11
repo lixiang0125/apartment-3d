@@ -1,4 +1,4 @@
-"""Unify the lighting only; preserve finishes, geometry, UVs and the source photos."""
+"""Apply the cool-white baseline and the reference-specific dining lights."""
 import hashlib
 import json
 from pathlib import Path
@@ -16,11 +16,17 @@ SURFACES = {
     "entryNicheLED", "kitchenRecessedLED", "glow", "bathMirrorLED", "bathMirrorTouchWhite",
     "tvLowerStrip", "tvRecessedLight", "livingCoveLed", "primaryUnderBenchLed",
     "studyLampEdge", "hallLightFace", "MAT_次卧壁灯乳白透光罩", "MAT_书柜层板暖白灯条",
-    "MAT_床头吊灯琥珀暖白玻璃", "MAT_实拍奶白双层吊灯乳白罩", "MAT_壁灯半透暖米色光罩",
+    "MAT_床头吊灯琥珀暖白玻璃", "MAT_壁灯半透暖米色光罩",
     "MAT_实拍落地灯亚麻灯罩", "MAT_象牙色玻璃灯罩", "MAT_主卧台灯乳白磨砂罩",
     "MAT_多功能房灯罩米白柔光顶片", "MAT_多功能房灯罩透光亚麻",
 }
 WASHES = {"tvNicheWash", "studyWindowWash", "secondaryCoveFade", "primaryCoveFade"}
+# Both existing wash meshes describe the same physical ceiling. V still maps
+# wash falloff across the cove; U now locates the dining-to-living transition.
+DINING_COVES = {"Cove wash living", "Cove wash media wall"}
+COVE_Z = (2.835, 8.799)
+DINING_FADE_Z = (4.36, 5.65)
+DINING_WHITE = "#ffdbad"
 BOUNCE = {
     "ceiling", "livingCeilingPlaster", "livingCeilingWarm", "livingCoveLip",
     "balconyCeiling", "studyCeiling", "hallPlaster", "secondaryCeiling",
@@ -43,26 +49,52 @@ def apply_light_palette():
     fixture, daylight, bounce = (linear_rgb(COLORS[key]) for key in ("fixture", "sun", "ceilingBounce"))
     tinted_images = {}
 
-    def tinted_image(image, white):
-        key = (image.name, tuple(white))
+    def tinted_image(image, white, dining_cove=False):
+        key = (image.name, tuple(white), dining_cove)
         if key in tinted_images:
             return tinted_images[key]
         w, h = image.size
         pixels = np.empty(w * h * 4, dtype=np.float32)
         image.pixels.foreach_get(pixels)
-        rgba = pixels.reshape(-1, 4)
-        rgba[:, :3] = (rgba[:, :3] @ LUMA)[:, None] * (white / (white @ LUMA))
+        rgba = pixels.reshape(h, w, 4)
+        if dining_cove:
+            # Bake a smooth temperature change along the ceiling run, keeping
+            # the vertical falloff, luminance and opacity of the original wash.
+            u = np.linspace(0, 1, 96, dtype=np.float32)
+            rgba = rgba[:, np.rint(u * (w - 1)).astype(int), :].copy()
+            z = COVE_Z[0] + u * (COVE_Z[1] - COVE_Z[0])
+            t = np.clip((z - DINING_FADE_Z[0]) / (DINING_FADE_Z[1] - DINING_FADE_Z[0]), 0, 1)
+            t = (t*t*(3 - 2*t))[:, None]
+            warm = linear_rgb(DINING_WHITE)
+            tint = warm * (1 - t) + white * t
+            gain = tint / (tint @ LUMA)[:, None]
+            suffix = " · 餐厅端暖白过渡"
+        else:
+            gain = white / (white @ LUMA)
+            suffix = " · 冷白光"
+        rgba[..., :3] = (rgba[..., :3] @ LUMA)[..., None] * gain
         np.clip(rgba, 0, 1, out=rgba)
-        result = bpy.data.images.new(image.name + " · 冷白光", w, h, alpha=True)
+        result = bpy.data.images.new(image.name + suffix, rgba.shape[1], h, alpha=True)
         result.colorspace_settings.name = "Linear Rec.709"
-        result.pixels.foreach_set(pixels)
+        result.pixels.foreach_set(rgba.ravel())
         result.pack()
         tinted_images[key] = result
         return result
 
+    def map_dining_cove(material):
+        for obj in bpy.context.scene.objects:
+            if obj.type != "MESH" or material.name not in obj.data.materials:
+                continue
+            mesh = obj.data
+            coords = mesh.uv_layers.active.data
+            z0, z1 = COVE_Z
+            for loop in mesh.loops:
+                z = -(obj.matrix_world @ mesh.vertices[loop.vertex_index].co).y
+                coords[loop.index].uv.x = (z - z0) / (z1 - z0)
+
     power_ratios = {}
     for light in bpy.data.lights:
-        if light.get("apartmentLightPalette") == VERSION:
+        if light.get("keepColor") or light.get("apartmentLightPalette") == VERSION:
             continue
         # Blender stores lamp colors in linear RGB. Preserve luminance, direction and size.
         white = daylight if light.type == "SUN" else fixture
@@ -98,9 +130,11 @@ def apply_light_palette():
         world["apartmentLightPalette"] = VERSION
 
     for material in bpy.data.materials:
-        if not material.use_nodes or material.get("apartmentLightPalette") == VERSION:
-            continue
         name = material.name.removeprefix("材质 · ")
+        dining_cove = name in DINING_COVES
+        version = VERSION + "-dining" if dining_cove else VERSION
+        if not material.use_nodes or material.get("apartmentLightPalette") == version:
+            continue
         wash = name in WASHES or name.startswith("Cove wash")
         if not (wash or name in SURFACES or name in BOUNCE):
             continue
@@ -115,7 +149,10 @@ def apply_light_palette():
                 if wash:
                     # Generated wash textures contain the lighting gradient and
                     # opacity, rather than a finish. The same alpha stays in use.
-                    source.image = tinted_image(source.image, white)
+                    source.image = tinted_image(source.image, white, dining_cove)
+                    if dining_cove:
+                        source.extension = "EXTEND"
+                        map_dining_cove(material)
                 else:
                     copy = tree.nodes.new("ShaderNodeTexImage")
                     copy.image = tinted_image(source.image, white)
@@ -138,7 +175,7 @@ def apply_light_palette():
             if name == "livingCeilingWarm" and not base.is_linked:
                 base.default_value = (*cool_rgb(tuple(base.default_value)[:3], bounce), base.default_value[3])
                 material.diffuse_color = base.default_value
-        material["apartmentLightPalette"] = VERSION
+        material["apartmentLightPalette"] = version
 
 
 if __name__ == "__main__":

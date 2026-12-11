@@ -606,8 +606,10 @@ def insert_fitting(spec, room, layer, parent=None):
             obj["nativeOnly"] = True
     elif "light" in spec:
         lamp_spec = spec["light"]
-        light = bpy.data.lights.new("筒灯和灯带", "POINT")
+        light = bpy.data.lights.new(name if lamp_spec.get("keepColor") else "筒灯和灯带", "POINT")
         light.color = color(lamp_spec["color"])
+        if lamp_spec.get("keepColor"):
+            light["keepColor"] = True
         light.energy = lamp_spec["power"] * 2
         light.shadow_soft_size = .14
         light.use_shadow = False

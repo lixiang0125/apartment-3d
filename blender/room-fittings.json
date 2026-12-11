@@ -630,8 +630,8 @@
     {"position":[2.6,0,3.46],"rotation":[0,0.70711,0,0.70711],"name":"两盏独立吊线奶白双层餐吊灯","layer":"interior","children":[
       {"position":[-0.38,2.027,0],"asset":"Dining_Pendant"},
       {"position":[0.18,2.027,0],"asset":"Dining_Pendant"},
-      {"position":[-0.38,1.907,0],"light":{"color":"#ffe1aa","power":0.87,"range":1.94}},
-      {"position":[0.18,1.907,0],"light":{"color":"#ffe1aa","power":0.87,"range":1.94}}
+      {"name":"LGT_餐厅吊灯暖白下照_1","position":[-0.38,1.907,0],"light":{"color":"#ffdfac","power":1.13,"range":1.94,"keepColor":true}},
+      {"name":"LGT_餐厅吊灯暖白下照_2","position":[0.18,1.907,0],"light":{"color":"#ffdfac","power":1.13,"range":1.94,"keepColor":true}}
     ]},
     {"name":"客厅侧透入餐厅的柔和日光","layer":"interior","position":[2.14,2.04,5.71],"areaLight":{
       "size":[2.71,1.38],"color":"#d0e9fa","aim":[2.62,0.64,3.23],"watts":118,"intensity":1.23,"webShadow":[7.1,52,5.3]
