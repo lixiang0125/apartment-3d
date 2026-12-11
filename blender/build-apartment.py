@@ -144,8 +144,10 @@ def make_material(name, recipe):
 
 materials = {name: make_material(name, recipe) for name, recipe in SURVEY["materials"].items()}
 materials["mirrorSurface"] = make_material("镜面", {"color": "#e5ded4", "roughness": .08, "metalness": 1})
-materials["floorStone"] = make_material("客餐厅与阳台实拍灰褐石材", {
-    "color": "#fff0dc", "image": "public-stone-floor.jpg", "tint": True,
+# Cancel the warm cast of the captured atlas. Window-side blue and warm
+# reflections in the references are lighting, not part of the stone albedo.
+materials["floorStone"] = make_material("公共区实拍冷灰石材", {
+    "color": "#e8f2ff", "image": "public-stone-floor.jpg", "tint": True,
     "roughness": .29, "roughnessMap": "public-stone-roughness.jpg",
     "normal": "public-stone-normal.png", "normalStrength": .21, "coat": .12,
 })
