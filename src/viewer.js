@@ -109,6 +109,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   const presetFrames=createPresetFrames(renderer);
   const parallelCompile=renderer.extensions.has('KHR_parallel_shader_compile');
   const preparingViews=new Map();
+  const turnWarmups=new Map();
   let compileGeneration=0;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.7));
   renderer.shadowMap.enabled=true;
@@ -250,6 +251,8 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   const compileFrustum=new T.Frustum();
   const compileProjection=new T.Matrix4();
   const compileCamera=new T.PerspectiveCamera();
+  const drawableSize=new T.Vector2();
+  const nearbyBounds=new T.Sphere();
   const controls=new OrbitControls(exterior,element);
   controls.enableDamping=true;
   controls.dampingFactor=.16;
@@ -331,6 +334,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   renderer.domElement.addEventListener('webglcontextrestored',()=>{
     presetFrames.clear();
     preparingViews.clear();
+    turnWarmups.clear();
     compileGeneration++;
     prefetchFailed=false;
     uploads.reset();
@@ -385,7 +389,10 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     const canvasHeight=referenceAspect?Math.min(h,Math.round(w/referenceAspect)):h;
     const pixelRatio=Math.min(window.devicePixelRatio,1.7);
     if(renderer.getPixelRatio()!==pixelRatio) renderer.setPixelRatio(pixelRatio);
-    renderer.setSize(canvasWidth,canvasHeight,false);
+    renderer.getSize(drawableSize);
+    if(drawableSize.x!==canvasWidth||drawableSize.y!==canvasHeight) {
+      renderer.setSize(canvasWidth,canvasHeight,false);
+    }
     sizeInteriorTargets();
     renderer.domElement.style.width=canvasWidth+'px';
     renderer.domElement.style.height=canvasHeight+'px';
@@ -428,42 +435,59 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     return frameKey(state,activeCamera);
   }
 
+  function overviewProgramKey() {
+    const {showFurniture,showCabinetry,showStructure}=state;
+    return JSON.stringify(['orbit',showFurniture,showCabinetry,showStructure]);
+  }
   function preparingPreset(key,camera=interior,background=false) {
-    if(!parallelCompile||!supportsContactShadows) return false;
+    const overview=camera===exterior;
+    if(!parallelCompile||(!overview&&!supportsContactShadows)) return false;
     if(preparingViews.has(key)) return preparingViews.get(key);
     preparingViews.set(key,true);
     syncSceneTransforms();
     camera.updateMatrixWorld();
     // Include the near edge of a first pan, without changing the displayed
     // camera. That gives nearby materials the same asynchronous preparation.
-    compileCamera.copy(camera,false);
-    compileCamera.fov=Math.min(125,camera.fov+38);
-    compileCamera.updateProjectionMatrix();
-    compileProjection.multiplyMatrices(compileCamera.projectionMatrix,camera.matrixWorldInverse);
-    compileFrustum.setFromProjectionMatrix(compileProjection);
-    const visible=new T.Group();
-    const variants=new Set();
+    if(!overview) {
+      compileCamera.copy(camera,false);
+      compileCamera.fov=Math.min(125,camera.fov+38);
+      compileCamera.updateProjectionMatrix();
+      compileProjection.multiplyMatrices(compileCamera.projectionMatrix,camera.matrixWorldInverse);
+      compileFrustum.setFromProjectionMatrix(compileProjection);
+    }
+    const visible=new T.Group(), nearby=new T.Group();
+    const variants=new Set(), nearbyVariants=new Set();
     const textures=new Set();
-    scene.traverseVisible(object=>{
-      if(object.isMesh&&(!object.frustumCulled||compileFrustum.intersectsObject(object))) {
+    function collect(object) {
+      if(!object.isMesh) return;
+      const outside=!overview&&object.frustumCulled&&!compileFrustum.intersectsObject(object);
+      const {geometry,material}=object;
+      if(outside) {
+        if(!supportsContactShadows||!element.dataset.firstFrame||!window.requestIdleCallback) return;
+        if(!geometry.boundingSphere) geometry.computeBoundingSphere();
+        nearbyBounds.copy(geometry.boundingSphere).applyMatrix4(object.matrixWorld);
+        if(nearbyBounds.center.distanceToSquared(camera.position)>(nearbyBounds.radius+2.5)**2) return;
+      } else {
         texturesOf(object,textures);
-        const {geometry,material}=object;
-        if(!Array.isArray(material)&&!Object.keys(geometry.morphAttributes).length) {
-          const {normal,tangent,color}=geometry.attributes;
-          const key=[material.id,Boolean(normal),Boolean(tangent),color?.itemSize??0,object.receiveShadow].join('/');
-          if(variants.has(key)) return;
-          variants.add(key);
-        }
-        const mesh=new T.Mesh(geometry,material);
-        mesh.receiveShadow=object.receiveShadow;
-        visible.add(mesh);
       }
-    });
-    uploads.prioritize(textures);
+      const candidates=outside?nearbyVariants:variants;
+      if(!Array.isArray(material)&&!Object.keys(geometry.morphAttributes).length) {
+        const {normal,tangent,color}=geometry.attributes;
+        const signature=[material.id,Boolean(normal),Boolean(tangent),color?.itemSize??0,object.receiveShadow].join('/');
+        if(candidates.has(signature)) return;
+        candidates.add(signature);
+      }
+      const mesh=new T.Mesh(geometry,material);
+      mesh.receiveShadow=object.receiveShadow;
+      (outside?nearby:visible).add(mesh);
+    }
+    scene.traverseVisible(collect);
+    if(overview) collect(model.overviewSelection);
+    if(!overview) uploads.prioritize(textures);
     // Thumbnail rendering is left to the real navigation frame. Uploading
     // assets while compilation is outstanding never submits a full scene.
     queuePreview(0);
-    renderer.setRenderTarget(sceneColor);
+    renderer.setRenderTarget(overview?null:sceneColor);
     let materials;
     try {
       materials=renderer.compile(visible,camera,scene);
@@ -480,6 +504,10 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       for(const program of programs) if(program.isReady()) programs.delete(program);
       return programs.size>0;
     }
+    if(nearby.children.length) {
+      if(turnWarmups.size>=16) turnWarmups.delete(turnWarmups.keys().next().value);
+      turnWarmups.set(key,nearby);
+    }
     if(!waiting()) {
       preparingViews.set(key,false);
       return false;
@@ -492,11 +520,44 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
         return;
       }
       preparingViews.set(key,false);
-      if(!background||presetKey()===key) invalidate();
+      if(!overview&&(!background||presetKey()===key)) invalidate();
       queuePreview();
     }
     setTimeout(check,10);
     return true;
+  }
+
+  function queueTurnWarmup() {
+    if(!turnWarmups.size||state.mode!=='interior') return;
+    const key=frameKey(state,interior);
+    const nearby=turnWarmups.get(key);
+    if(!nearby) return;
+    turnWarmups.delete(key);
+    const generation=compileGeneration;
+    const batch=new T.Group();
+    // Prepare nearby materials after the selected view is visible. This also
+    // works when the first view was compiled in advance on hover.
+    function prepareTurn(idle) {
+      if(generation!==compileGeneration) return;
+      if(state.mode!=='interior'||frameKey(state,interior)!==key) {
+        if(turnWarmups.size<16&&!turnWarmups.has(key)) turnWarmups.set(key,nearby);
+        return;
+      }
+      if(!lookPending&&!element.hasAttribute('aria-busy')&&idle.timeRemaining()>=8&&
+        !navigator.scheduling?.isInputPending?.()) {
+        batch.add(...nearby.children.slice(0,8));
+        const target=renderer.getRenderTarget();
+        renderer.setRenderTarget(restTargets.color);
+        try {
+          renderer.compile(batch,interior,scene);
+        } finally {
+          renderer.setRenderTarget(target);
+          batch.clear();
+        }
+      }
+      if(nearby.children.length) setTimeout(()=>window.requestIdleCallback(prepareTurn),16);
+    }
+    window.requestIdleCallback(prepareTurn);
   }
 
   function setInteriorPose(camera,view) {
@@ -652,6 +713,12 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     queuePreview(0);
   }
 
+  function prefetchOverview() {
+    if(!state||state.mode!=='interior'||state.measure||state.compareAspect) return;
+    prefetchIntent={...state,mode:'orbit',room:null,shot:null};
+    queuePreview(0);
+  }
+
   function pendingView() {
     if(!state||state.mode!=='interior'||state.measure||state.compareAspect||
       element.dataset.assets!=='ready'||!parallelCompile||!supportsContactShadows||prefetchFailed) return;
@@ -661,6 +728,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     // other room. Compilation never renders a hidden full-sized frame.
     views.push(...uploadOrder.map(room=>({...state,room,shot:null})));
     return views.find(view=>{
+      if(view.mode==='orbit') return !preparingViews.has(overviewProgramKey());
       const key=frameKey(view,interior);
       return !preparingViews.has(key)&&!presetFrames.has(key);
     });
@@ -682,13 +750,16 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
         const next=now>=prefetchAt&&idle.timeRemaining()>=12&&![...preparingViews.values()].some(Boolean)
           ? pendingView():undefined;
         if(next&&(prefetchIntent===next||!uploads.pending)) {
-          previewCamera.aspect=interior.aspect;
-          setInteriorPose(previewCamera,next);
-          const key=frameKey(next,previewCamera);
+          const camera=next.mode==='orbit'?exterior:previewCamera;
+          if(camera===previewCamera) {
+            previewCamera.aspect=interior.aspect;
+            setInteriorPose(previewCamera,next);
+          }
+          const key=camera===exterior?overviewProgramKey():frameKey(next,previewCamera);
           prefetchAt=now+240;
           try {
             applySceneLook(next);
-            preparingPreset(key,previewCamera,true);
+            preparingPreset(key,camera,true);
           } catch(error) {
             // A speculative preparation must not prevent a real room switch.
             preparingViews.delete(key);
@@ -833,7 +904,10 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       performance.mark('apartment:first-frame');
     }
     dirty=false;
-    if(!moving) queuePreview();
+    if(!moving) {
+      queueTurnWarmup();
+      queuePreview();
+    }
   }
   function frame(now) {
     if(!element.dataset.assets) {
@@ -915,5 +989,5 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     finishFrame();
   }
   requestFrame();
-  return {update,zoom,setMeasure,prefetch};
+  return {update,zoom,setMeasure,prefetch,prefetchOverview};
 }

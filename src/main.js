@@ -218,9 +218,10 @@ const actions={
 for(const tab of ['plan','video','extra']) actions[tab+'-tab']=()=>showSource(tab);
 for(const [id,key] of Object.entries(layers)) actions[id]=()=>{state[key]=!state[key];update();};
 function prefetchButton(event) {
-  const button=event.target.closest?.('#room-list [data-room], #room-shots [data-shot]');
+  const button=event.target.closest?.('#room-list [data-room], #room-shots [data-shot], #overview, [data-mode=orbit]');
   if(!button||button.contains(event.relatedTarget)) return;
-  if(button.dataset.room) viewer?.prefetch(button.dataset.room);
+  if(button===dom.overview||button.dataset.mode==='orbit') viewer?.prefetchOverview();
+  else if(button.dataset.room) viewer?.prefetch(button.dataset.room);
   else viewer?.prefetch(state.room,button.dataset.shot);
 }
 document.addEventListener('pointerover',prefetchButton,{passive:true});

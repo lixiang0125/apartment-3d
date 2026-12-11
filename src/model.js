@@ -507,5 +507,6 @@ export function createApartment(scene, loadModel, reflectionReuse) {
     if(roomGroups.length) textureSets.set(room,textures);
     return textures;
   }
-  return {surfaces,configure,setCameraView,setCeilingGlow,setReflectionVisibility,roomTextures,ready};
+  return {surfaces,overviewSelection:selections[0],configure,setCameraView,setCeilingGlow,
+    setReflectionVisibility,roomTextures,ready};
 }
