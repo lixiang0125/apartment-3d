@@ -12,8 +12,22 @@ const areaCall='RE_Direct_RectArea( rectAreaLight, geometryPosition, geometryNor
 // Keep them outside the loop so the driver does not have to compile (or run)
 // the same lookup and matrix construction for every rectangle.
 const areaFunction=`
+// The diffuse LTC transform is orthonormal. Its handedness flips each cross
+// product; only the projected z and length of the final vector are used.
+float apartmentDiffuseLtc(const in vec3 P, const in vec3 N, const in vec3 corners[4]) {
+  vec3 a = normalize(corners[0] - P);
+  vec3 b = normalize(corners[1] - P);
+  vec3 c = normalize(corners[2] - P);
+  vec3 d = normalize(corners[3] - P);
+  vec3 f = LTC_EdgeVectorFormFactor(a, b);
+  f += LTC_EdgeVectorFormFactor(b, c);
+  f += LTC_EdgeVectorFormFactor(c, d);
+  f += LTC_EdgeVectorFormFactor(d, a);
+  float l = length(f);
+  return max((l * l - dot(N, f)) / (l + 1.0), 0.0);
+}
+
 struct ApartmentLtc {
-  mat3 diffuseBasis;
   mat3 specularBasis;
   vec3 fresnel;
   #ifdef USE_CLEARCOAT
@@ -33,8 +47,8 @@ ApartmentLtc apartmentPrepareLtc(const in vec3 N, const in vec3 V, const in vec3
   vec2 uv = LTC_Uv(N, V, material.roughness);
   vec4 t1 = texture2D(ltc_1, uv);
   vec4 t2 = texture2D(ltc_2, uv);
-  ltc.diffuseBasis = apartmentBasis(N, V);
-  ltc.specularBasis = mat3(vec3(t1.x, 0, t1.y), vec3(0, 1, 0), vec3(t1.z, 0, t1.w)) * ltc.diffuseBasis;
+  mat3 basis = apartmentBasis(N, V);
+  ltc.specularBasis = mat3(vec3(t1.x, 0, t1.y), vec3(0, 1, 0), vec3(t1.z, 0, t1.w)) * basis;
   ltc.fresnel = material.specularColorBlended * t2.x + (material.specularF90 - material.specularColorBlended) * t2.y;
   #ifdef USE_CLEARCOAT
     vec2 uvClearcoat = LTC_Uv(Ncc, V, material.clearcoatRoughness);
@@ -62,7 +76,7 @@ void apartmentRectArea(const in RectAreaLight rectAreaLight, const in vec3 posit
     position - rectCoords[0]) < 0.0) return;
 
   reflectedLight.directSpecular += lightColor * ltc.fresnel * LTC_Evaluate(position, ltc.specularBasis, rectCoords);
-  vec3 formFactor = LTC_Evaluate(position, ltc.diffuseBasis, rectCoords);
+  vec3 formFactor = vec3(apartmentDiffuseLtc(position, normal, rectCoords));
   ${diffuse}
   #ifdef USE_CLEARCOAT
     clearcoatSpecularDirect += lightColor * ltc.coatFresnel * LTC_Evaluate(position, ltc.coatBasis, rectCoords);
