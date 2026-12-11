@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Box3, BoxGeometry, Frustum, Group, Mesh, MeshStandardMaterial, Object3D, OrthographicCamera, SpotLight, Vector3 } from 'three';
-import { batchFittings, fitStaticBounds, hiddenByWall } from '../src/render-batches.js';
+import { batchFittings, fitStaticBounds, hiddenByWall, wallOcclusionTest, withStaticOcclusion } from '../src/render-batches.js';
 
 test('cull registered static boxes without rejecting geometry inside the frustum',()=>{
   const shell=new Group();
@@ -90,4 +90,40 @@ test('prune empty static nodes without deleting a light target or shot gate', ()
   batchFittings(room);
   assert.deepEqual(room.children,[mount,gate]);
   assert.equal(light.target.parent,mount);
+});
+
+test('apply solid-wall rejection only to the live main camera pass',()=>{
+  const group=new Group();
+  const mesh=new Mesh(new BoxGeometry(.6,.8,.4),new MeshStandardMaterial());
+  mesh.position.set(6.3,.9,7.2);
+  group.add(mesh);
+  fitStaticBounds(group);
+  const camera=new OrthographicCamera(-12,12,12,-12,.1,40);
+  camera.position.z=14;
+  camera.updateMatrixWorld();
+  const view=new Frustum().setFromProjectionMatrix(camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse));
+  const eye=new Vector3(2.6,1.55,7.2);
+  assert.equal(view.intersectsObject(mesh),true);
+  withStaticOcclusion(eye,()=>{
+    assert.equal(view.intersectsObject(mesh),false);
+  });
+  assert.equal(view.intersectsObject(mesh),true);
+  withStaticOcclusion(new Vector3(6.1,1.55,7.2),()=>assert.equal(view.intersectsObject(mesh),true));
+});
+
+test('a cached eye cell culls only when every edge is also behind the wall',()=>{
+  const bounds=new Box3(new Vector3(6,.3,7),new Vector3(6.6,1.8,7.5));
+  const testCell=wallOcclusionTest(bounds);
+  const span=.08;
+  let culled=0;
+  for(let x=.88;x<7;x+=.32) {
+    for(let z=2.72;z<9;z+=.32) {
+      if(!testCell(new Vector3(x,1.55,z),span)) continue;
+      culled++;
+      for(const dx of [0,span]) for(const dz of [0,span]) {
+        assert.equal(hiddenByWall(bounds,new Vector3(x+dx,1.55,z+dz)),true);
+      }
+    }
+  }
+  assert.ok(culled>0);
 });

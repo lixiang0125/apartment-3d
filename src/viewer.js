@@ -16,6 +16,7 @@ import { createFrameBudget } from './frame-budget.js';
 import coolLight from './light-palette.json';
 import { createReflectionReuse } from './reflection-reuse.js';
 import { createTextureWarmup, texturesOf } from './gpu-warmup.js';
+import { withStaticOcclusion } from './render-batches.js';
 
 const restingReflectionSize=640;
 const settleDelay=140;
@@ -633,7 +634,9 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     if(!preview) model.setReflectionVisibility(frozen?id=>reflections.has(key,id):undefined);
     reflections.withFrame({camera,key,frozen},()=>{
       renderer.setRenderTarget(supportsContactShadows?sceneColor:null);
-      renderer.render(scene,camera);
+      if(frozen&&!renderer.shadowMap.needsUpdate) {
+        withStaticOcclusion(camera.position,()=>renderer.render(scene,camera));
+      } else renderer.render(scene,camera);
       if(!supportsContactShadows) return;
       contactShadows.camera=camera;
       contactShadows.render(renderer);

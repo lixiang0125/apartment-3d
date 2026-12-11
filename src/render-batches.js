@@ -3,13 +3,36 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { height, walls } from './plan.js';
 
 const worldBounds=new WeakMap();
+let motionEye=false;
+const viewCell=.08;
+const cellOrigin=new T.Vector3(NaN,NaN,NaN);
+let eyeRevision=0;
+
+export function withStaticOcclusion(eye,draw) {
+  // Bounds are tested against the entire cell, so tiny WASD steps and pans
+  // can both reuse the answer without hiding anything visible at its edge.
+  const x=Math.floor(eye.x/viewCell)*viewCell, z=Math.floor(eye.z/viewCell)*viewCell;
+  if(x!==cellOrigin.x||z!==cellOrigin.z) {
+    cellOrigin.set(x,0,z);
+    eyeRevision++;
+  }
+  motionEye=true;
+  try { return draw(); }
+  finally { motionEye=false; }
+}
 const intersectsSphere=T.Frustum.prototype.intersectsObject;
 // Retain the stock sphere test, then reject sphere false positives against the
 // mesh's world-space box. Imported fittings never change their transforms.
 T.Frustum.prototype.intersectsObject=function(object) {
-  if(!intersectsSphere.call(this,object)) return false;
-  const bounds=worldBounds.get(object);
-  return !bounds||this.intersectsBox(bounds);
+  const item=worldBounds.get(object);
+  if(!item) return intersectsSphere.call(this,object);
+  if(!this.intersectsSphere(item.sphere)||!this.intersectsBox(item.bounds)) return false;
+  if(!motionEye||!item.test) return true;
+  if(item.revision!==eyeRevision) {
+    item.occluded=item.test(cellOrigin,viewCell);
+    item.revision=eyeRevision;
+  }
+  return !item.occluded;
 };
 
 export function fitStaticBounds(root) {
@@ -20,7 +43,10 @@ export function fitStaticBounds(root) {
     const {geometry}=object;
     if(!geometry.boundingBox) geometry.computeBoundingBox();
     if(!geometry.boundingBox?.isEmpty()) {
-      worldBounds.set(object,geometry.boundingBox.clone().applyMatrix4(object.matrixWorld).expandByScalar(.003));
+      if(!geometry.boundingSphere) geometry.computeBoundingSphere();
+      const bounds=geometry.boundingBox.clone().applyMatrix4(object.matrixWorld).expandByScalar(.003);
+      const sphere=geometry.boundingSphere.clone().applyMatrix4(object.matrixWorld);
+      worldBounds.set(object,{bounds,sphere,test:wallOcclusionTest(bounds,true),revision:-1,occluded:false});
     }
   });
 }
@@ -87,26 +113,37 @@ const solidWalls=walls.filter(wall=>wall.kind==='wall'||wall.kind==='structure')
   x1===x2?{axis:'x',along:'z',plane:x1,start:Math.min(z1,z2),end:Math.max(z1,z2)}:
     {axis:'z',along:'x',plane:z1,start:Math.min(x1,x2),end:Math.max(x1,x2)});
 
-export function wallOcclusionTest(bounds) {
-  if(bounds.min.y<-.025||bounds.max.y>height+.025) return ()=>false;
+export function wallOcclusionTest(bounds,optional=false) {
+  if(bounds.min.y<-.025||bounds.max.y>height+.025) return optional?null:()=>false;
   // An apartment fitting never moves: reject walls intersecting its bounds
   // once, not on every walking frame.
-  const candidates=solidWalls.filter(({axis,plane})=>
-    bounds.min[axis]>plane+.03||bounds.max[axis]<plane-.03);
-  // Cull only when every corner of the footprint is behind the same solid wall.
-  return eye=>candidates.some(({axis,along,plane,start,end})=>{
-    const origin=eye[axis];
-    if((origin>=plane-.06||bounds.min[axis]<=plane+.03)&&
-      (origin<=plane+.06||bounds.max[axis]>=plane-.03)) return false;
-    const distance=plane-origin;
-    const entry=eye[along];
-    const across=(depth,edge)=>entry+(edge-entry)*distance/(depth-origin);
-    const a=across(bounds.min[axis],bounds.min[along]);
-    const b=across(bounds.max[axis],bounds.min[along]);
-    const c=across(bounds.min[axis],bounds.max[along]);
-    const d=across(bounds.max[axis],bounds.max[along]);
-    return Math.min(a,b,c,d)>start+.03&&Math.max(a,b,c,d)<end-.03;
-  });
+  const candidates=[];
+  for(const {axis,along,plane,start,end} of solidWalls) {
+    const near=bounds.min[axis],far=bounds.max[axis];
+    if(!(near>plane+.03||far<plane-.03)) continue;
+    candidates.push({axis,along,plane,start:start+.03,end:end-.03,near,far,
+      low:bounds.min[along],high:bounds.max[along]});
+  }
+  if(!candidates.length) return optional?null:()=>false;
+  // Along a ray segment, the intersection is a convex interpolation.
+  // Bound its interpolation weight for all eye/mesh endpoints on the wall
+  // normal, then bound the intersections along the wall using that interval.
+  return (eye,span=0)=>{
+    for(const {axis,along,plane,start,end,near,far,low,high} of candidates) {
+      const origin=eye[axis], last=origin+span;
+      const opposite=near>plane+.03?last<plane-.06:origin>plane+.06;
+      if(!opposite) continue;
+      const distance=plane-origin, lastDistance=plane-last;
+      const a=distance/(near-origin), b=distance/(far-origin);
+      const c=lastDistance/(near-last), d=lastDistance/(far-last);
+      const t0=Math.min(a,b,c,d), t1=Math.max(a,b,c,d);
+      const e=eye[along], f=e+span;
+      const min=e+(low-e)*(low<e?t1:t0);
+      const max=f+(high-f)*(high>f?t1:t0);
+      if(min>start&&max<end) return true;
+    }
+    return false;
+  };
 }
 
 export function hiddenByWall(bounds,eye) {
