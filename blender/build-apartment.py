@@ -578,6 +578,8 @@ def insert_fitting(spec, room, layer, parent=None):
         lamp_spec = spec["areaLight"]
         obj = add_object(collection, name, parent=mount)
         obj["areaColor"] = lamp_spec["color"]
+        if lamp_spec.get("referenceColor"):
+            obj["referenceColor"] = lamp_spec["referenceColor"]
         obj["areaIntensity"] = lamp_spec["intensity"]
         obj["areaSize"] = lamp_spec["size"]
         obj["lightingRoom"] = room
@@ -593,6 +595,8 @@ def insert_fitting(spec, room, layer, parent=None):
         lamp_spec = spec["spotLight"]
         light = bpy.data.lights.new(name, "SPOT")
         light.color = color(lamp_spec["color"])
+        if lamp_spec.get("referenceColor"):
+            light["referenceColor"] = lamp_spec["referenceColor"]
         light.energy = lamp_spec["watts"]
         light.spot_size = lamp_spec["angle"] * pi / 90
         light.spot_blend = lamp_spec["blend"]
@@ -606,10 +610,13 @@ def insert_fitting(spec, room, layer, parent=None):
             obj["nativeOnly"] = True
     elif "light" in spec:
         lamp_spec = spec["light"]
-        light = bpy.data.lights.new(name if lamp_spec.get("keepColor") else "筒灯和灯带", "POINT")
+        named = lamp_spec.get("keepColor") or lamp_spec.get("referenceColor")
+        light = bpy.data.lights.new(name if named else "筒灯和灯带", "POINT")
         light.color = color(lamp_spec["color"])
         if lamp_spec.get("keepColor"):
             light["keepColor"] = True
+        if lamp_spec.get("referenceColor"):
+            light["referenceColor"] = lamp_spec["referenceColor"]
         light.energy = lamp_spec["power"] * 2
         light.shadow_soft_size = .14
         light.use_shadow = False
@@ -800,6 +807,8 @@ for mount, spec in area_specs:
     data.size, data.size_y = spec["size"]
     data.energy = spec["watts"]
     data.color = color(spec["color"])
+    if spec.get("referenceColor"):
+        data["referenceColor"] = spec["referenceColor"]
     data.specular_factor = spec.get("specular", 1)
     add_object(lights, mount.name + " · Blender 面光源", data, mount)
     area_render_lights.append((mount, spec, data))

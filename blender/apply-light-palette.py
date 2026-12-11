@@ -1,4 +1,4 @@
-"""Apply the cool-white baseline and the reference-specific dining lights."""
+"""Keep the daylight baseline and calibrate the visible fixtures to the reference."""
 import hashlib
 import json
 from pathlib import Path
@@ -14,7 +14,7 @@ LUMA = np.array([.2126, .7152, .0722], dtype=np.float32)
 # These are light-emitting surfaces, not wood, carpet, decorative finishes or screens.
 SURFACES = {
     "entryNicheLED", "kitchenRecessedLED", "glow", "bathMirrorLED", "bathMirrorTouchWhite",
-    "tvLowerStrip", "tvRecessedLight", "livingCoveLed", "primaryUnderBenchLed",
+    "tvUpperStrip", "tvLowerStrip", "tvRecessedLight", "livingCoveLed", "primaryUnderBenchLed",
     "studyLampEdge", "hallLightFace", "MAT_次卧壁灯乳白透光罩", "MAT_书柜层板暖白灯条",
     "MAT_床头吊灯琥珀暖白玻璃", "MAT_壁灯半透暖米色光罩",
     "MAT_实拍落地灯亚麻灯罩", "MAT_象牙色玻璃灯罩", "MAT_主卧台灯乳白磨砂罩",
@@ -23,7 +23,21 @@ SURFACES = {
 WASHES = {"tvNicheWash", "studyWindowWash", "secondaryCoveFade", "primaryCoveFade"}
 # Both existing wash meshes describe the same physical ceiling. V still maps
 # wash falloff across the cove; U now locates the dining-to-living transition.
-DINING_COVES = {"Cove wash living", "Cove wash media wall"}
+SHARED_COVE = {"Cove wash living", "Cove wash media wall"}
+LIVING_WARM_WHITE = {
+    **dict.fromkeys(SHARED_COVE, "#ffe4c9"),
+    # Neutral reflected fill on the shared plaster, without changing its base finish.
+    "livingCeilingPlaster": "#f8f1e9",
+    "livingCeilingWarm": "#f8f1e9",
+    "livingCoveLip": "#f8f0e6",
+    "MAT_壁灯半透暖米色光罩": "#ffe2af",
+    "MAT_实拍落地灯亚麻灯罩": "#ffdda9",
+    "MAT_象牙色玻璃灯罩": "#ffdda9",
+    "MAT_书柜层板暖白灯条": "#ffe1b7",
+    "tvNicheWash": "#ffdfb7",
+    "tvUpperStrip": "#ffe1b9",
+    "tvLowerStrip": "#ffe8c8",
+}
 COVE_Z = (2.835, 8.799)
 DINING_FADE_Z = (4.36, 5.65)
 DINING_WHITE = "#ffdbad"
@@ -40,8 +54,8 @@ def linear_rgb(hex_color):
     return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 
 
-def cool_rgb(rgb, white):
-    """Match the original linear luminance without changing its cool chromaticity."""
+def relight_rgb(rgb, white):
+    """Preserve linear luminance while using the selected light chromaticity."""
     return white * (float(np.dot(rgb, LUMA)) / float(np.dot(white, LUMA)))
 
 
@@ -49,15 +63,15 @@ def apply_light_palette():
     fixture, daylight, bounce = (linear_rgb(COLORS[key]) for key in ("fixture", "sun", "ceilingBounce"))
     tinted_images = {}
 
-    def tinted_image(image, white, dining_cove=False):
-        key = (image.name, tuple(white), dining_cove)
+    def tinted_image(image, white, shared_cove=False):
+        key = (image.name, tuple(white), shared_cove)
         if key in tinted_images:
             return tinted_images[key]
         w, h = image.size
         pixels = np.empty(w * h * 4, dtype=np.float32)
         image.pixels.foreach_get(pixels)
         rgba = pixels.reshape(h, w, 4)
-        if dining_cove:
+        if shared_cove:
             # Bake a smooth temperature change along the ceiling run, keeping
             # the vertical falloff, luminance and opacity of the original wash.
             u = np.linspace(0, 1, 96, dtype=np.float32)
@@ -68,10 +82,10 @@ def apply_light_palette():
             warm = linear_rgb(DINING_WHITE)
             tint = warm * (1 - t) + white * t
             gain = tint / (tint @ LUMA)[:, None]
-            suffix = " · 餐厅端暖白过渡"
+            suffix = " · 客餐厅暖白过渡"
         else:
             gain = white / (white @ LUMA)
-            suffix = " · 冷白光"
+            suffix = " · 冷白光" if np.array_equal(white, fixture) or np.array_equal(white, bounce) else " · 校准灯色"
         rgba[..., :3] = (rgba[..., :3] @ LUMA)[..., None] * gain
         np.clip(rgba, 0, 1, out=rgba)
         result = bpy.data.images.new(image.name + suffix, rgba.shape[1], h, alpha=True)
@@ -81,7 +95,7 @@ def apply_light_palette():
         tinted_images[key] = result
         return result
 
-    def map_dining_cove(material):
+    def map_shared_cove(material):
         for obj in bpy.context.scene.objects:
             if obj.type != "MESH" or material.name not in obj.data.materials:
                 continue
@@ -97,7 +111,8 @@ def apply_light_palette():
         if light.get("keepColor") or light.get("apartmentLightPalette") == VERSION:
             continue
         # Blender stores lamp colors in linear RGB. Preserve luminance, direction and size.
-        white = daylight if light.type == "SUN" else fixture
+        reference = light.get("referenceColor")
+        white = linear_rgb(reference) if reference else daylight if light.type == "SUN" else fixture
         ratio = float(np.dot(tuple(light.color), LUMA) / (white @ LUMA))
         power_ratios[light] = ratio
         light.energy *= ratio
@@ -105,9 +120,9 @@ def apply_light_palette():
         light["apartmentLightPalette"] = VERSION
     for obj in bpy.context.scene.objects:
         if "areaColor" in obj and obj.get("apartmentLightPalette") != VERSION:
-            white = COLORS["fixture"]
+            white = obj.get("referenceColor", COLORS["fixture"])
             old = linear_rgb(obj["areaColor"])
-            ratio = float((old @ LUMA) / (fixture @ LUMA))
+            ratio = float((old @ LUMA) / (linear_rgb(white) @ LUMA))
             obj["areaColor"] = white
             obj["areaIntensity"] *= ratio
             if "windowShadow" in obj:
@@ -126,20 +141,21 @@ def apply_light_palette():
             if node.type == "BACKGROUND":
                 socket = node.inputs["Color"]
                 if not socket.is_linked:
-                    socket.default_value = (*cool_rgb(tuple(socket.default_value)[:3], daylight), 1)
+                    socket.default_value = (*relight_rgb(tuple(socket.default_value)[:3], daylight), 1)
         world["apartmentLightPalette"] = VERSION
 
     for material in bpy.data.materials:
         name = material.name.removeprefix("材质 · ")
-        dining_cove = name in DINING_COVES
-        version = VERSION + "-dining" if dining_cove else VERSION
+        shared_cove = name in SHARED_COVE
+        warm = LIVING_WARM_WHITE.get(name)
+        version = VERSION + "-living" if warm else VERSION
         if not material.use_nodes or material.get("apartmentLightPalette") == version:
             continue
         wash = name in WASHES or name.startswith("Cove wash")
         if not (wash or name in SURFACES or name in BOUNCE):
             continue
         tree = material.node_tree
-        white = bounce if name in BOUNCE else fixture
+        white = linear_rgb(warm) if warm else bounce if name in BOUNCE else fixture
         for surface in [node for node in tree.nodes if node.type == "BSDF_PRINCIPLED"]:
             emission, base = surface.inputs["Emission Color"], surface.inputs["Base Color"]
             if emission.is_linked:
@@ -149,10 +165,10 @@ def apply_light_palette():
                 if wash:
                     # Generated wash textures contain the lighting gradient and
                     # opacity, rather than a finish. The same alpha stays in use.
-                    source.image = tinted_image(source.image, white, dining_cove)
-                    if dining_cove:
+                    source.image = tinted_image(source.image, white, shared_cove)
+                    if shared_cove:
                         source.extension = "EXTEND"
-                        map_dining_cove(material)
+                        map_shared_cove(material)
                 else:
                     copy = tree.nodes.new("ShaderNodeTexImage")
                     copy.image = tinted_image(source.image, white)
@@ -169,11 +185,11 @@ def apply_light_palette():
                 emission.default_value = (*white, 1)
             if name in SURFACES and not base.is_linked:
                 r, g, b, alpha = base.default_value
-                tinted = (*cool_rgb((r, g, b), fixture), alpha)
+                tinted = (*relight_rgb((r, g, b), white), alpha)
                 base.default_value = tinted
                 material.diffuse_color = tinted
             if name == "livingCeilingWarm" and not base.is_linked:
-                base.default_value = (*cool_rgb(tuple(base.default_value)[:3], bounce), base.default_value[3])
+                base.default_value = (*relight_rgb(tuple(base.default_value)[:3], bounce), base.default_value[3])
                 material.diffuse_color = base.default_value
         material["apartmentLightPalette"] = version
 

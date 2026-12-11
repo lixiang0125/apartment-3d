@@ -374,6 +374,7 @@
   "livingCoveLip":{"color":"#d7d3ca","roughness":0.78,"emission":0.075,"twoSided":true},
   "livingCoveLed":{"color":"#ffe9d4","roughness":0.65,"emission":1.85},
   "tvRecessedLight":{"color":"#f6eee1","roughness":0.38,"emission":4.3},
+  "tvUpperStrip":{"color":"#ffe9d4","roughness":0.65,"emission":1.85},
   "tvLowerStrip": {"color":"#fff2dc","roughness":0.86,"emission":7.5},
   "ceiling": {
     "color": "#e6e3dc",
@@ -552,7 +553,7 @@
       {"name":"沙发墙实拍立体干花画框","position":[4.787,1.609,6.655],"rotation":[0,-0.70711,0,0.70711],"scale":[1.10,1.06,1],"asset":"Living_Botanical_Frame"},
       {"name":"窗侧实拍亚麻落地灯","position":[4.574,0,8.702],"children":[
         {"asset":"Living_Sofa_Floor_Lamp"},
-        {"position":[-0.135,1.253,-0.114],"light":{"color":"#ffd3a0","power":1.04,"range":1.93}}
+        {"name":"LGT_客厅亚麻落地灯","position":[-0.135,1.253,-0.114],"light":{"color":"#ffd3a0","referenceColor":"#ffdda9","power":1.04,"range":1.93}}
       ]},
       {"name":"书柜左前方的白色柱状空气设备","position":[4.285,0,9.179],"rotation":[0,-0.70711,0,0.70711],"asset":"Living_Floor_Tower"}
     ]}
@@ -1644,25 +1645,25 @@
       "size":[3.31,1.38],"color":"#d7e8ed","aim":[3.09,0.83,6.02],"watts":147,"intensity":1.48,"webShadow":[10.0,52,7.5]
     }},
     {"name":"LGT_聚光_主茶几的窗侧三孔灯","room":"living","position":[2.077,2.697,7.191],"spotLight":{
-      "aim":[2.34,0.25,7.52],"color":"#ffae6c","watts":445,"intensity":21,"angle":37,"blend":0.68,"range":5.2,"radius":0.044,"webShadow":true
+      "aim":[2.34,0.25,7.52],"color":"#ffae6c","referenceColor":"#ffe8d6","watts":445,"intensity":21,"angle":37,"blend":0.68,"range":5.2,"radius":0.044,"webShadow":true
     }},
     {"name":"LGT_聚光_主茶几的餐厅侧三孔灯","room":"living","position":[2.077,2.697,6.954],"spotLight":{
-      "aim":[1.91,0.20,6.56],"color":"#ffb275","watts":315,"intensity":15.5,"angle":33,"blend":0.71,"range":4.8,"radius":0.044,"webShadow":true
+      "aim":[1.91,0.20,6.56],"color":"#ffb275","referenceColor":"#ffe6cf","watts":315,"intensity":15.5,"angle":33,"blend":0.71,"range":4.8,"radius":0.044,"webShadow":true
     }},
     {"name":"LGT_填光_沙发前磁吸轨暖光","room":"living","position":[2.99,2.713,6.143],"spotLight":{
-      "aim":[3.43,0.65,7.30],"color":"#ffca98","watts":175,"intensity":8.8,"angle":36,"blend":0.72,"range":4.9,"radius":0.061
+      "aim":[3.43,0.65,7.30],"color":"#ffca98","referenceColor":"#ffeada","watts":175,"intensity":8.8,"angle":36,"blend":0.72,"range":4.9,"radius":0.061
     }},
     {"name":"LGT_反射_客厅浅色墙面的单椅补光","room":"living","position":[2.53,1.03,8.19],"areaLight":{
       "size":[1.18,0.68],"color":"#ffe3c6","aim":[2.35,0.56,9.26],"watts":7.5,"intensity":0.95,"specular":0.32
     }},
     {"name":"沙发墙侧灯槽抬头暖光","room":"living","position":[3.407,2.655,6.92],"areaLight":{
-      "size":[3.81,0.13],"color":"#ffc390","aim":[3.01,2.745,6.92],"watts":30,"intensity":2.8
+      "size":[3.81,0.13],"color":"#ffc390","referenceColor":"#ffe4c9","aim":[3.01,2.745,6.92],"watts":30,"intensity":2.8
     }},
     {"name":"窗前吊顶的短边暖光","room":"living","position":[1.95,2.655,8.77],"areaLight":{
-      "size":[2.62,0.14],"color":"#ffc295","aim":[1.95,2.745,8.37],"watts":14,"intensity":1.65
+      "size":[2.62,0.14],"color":"#ffc295","referenceColor":"#ffe4c9","aim":[1.95,2.745,8.37],"watts":14,"intensity":1.65
     }},
     {"name":"沙发墙柔和暖色洗墙光","room":"living","position":[4.45,2.50,7.13],"areaLight":{
-      "size":[0.21,2.9],"color":"#ffce9e","aim":[4.823,0.95,7.11],"watts":31,"intensity":2.2
+      "size":[0.21,2.9],"color":"#ffce9e","referenceColor":"#ffe6ce","aim":[4.823,0.95,7.11],"watts":31,"intensity":2.2
     }},
     {"name":"次卧窗侧暖白灯槽漫反射","room":"bed","position":[6.34,2.668,8.57],"areaLight":{"size":[2.03,0.11],"color":"#ffe1be","aim":[6.34,2.737,8.24],"watts":10,"intensity":1.20}},
     {"name":"次卧书架上方暖白灯槽漫反射","room":"bed","position":[5.35,2.67,7.09],"areaLight":{"size":[2.62,0.09],"color":"#ffddbc","aim":[5.69,2.736,7.09],"watts":9,"intensity":1.20}},
@@ -1718,26 +1719,26 @@
       {"name":"阳台侧圆形检修盖暗边","position":[-0.071,0,2.7655],"rotation":[-0.286,-0.286,0.647,0.647],"shape":["cylinder",0.038,0.038,0.004],"material":"track"},
       {"name":"与吊顶齐色的阳台端检修盖","position":[-0.073,0,2.7635],"rotation":[-0.286,-0.286,0.647,0.647],"shape":["cylinder",0.034,0.034,0.004],"material":"livingCoveLip"}
     ]},
-    {"name":"电视墙灯槽上反射面光源","room":"living","position":[0.578,2.663,5.814],"areaLight":{"size":[0.15,5.02],"color":"#ffe6ce","aim":[0.92,2.744,5.814],"watts":41,"intensity":3.1}},
-    {"name":"竖壁灯暖色洗石纹","room":"living","layer":"interior-fixed","position":[0.279,1.484,5.075],"areaLight":{"size":[0.069,0.554],"color":"#ffe8bd","aim":[0.168,1.503,5.061],"watts":4.1,"intensity":1.85}},
-    {"name":"矮柜内藏灯带连续照亮书槽和三段书格","room":"living","layer":"interior-fixed","position":[0.352,0.331,6.325],"areaLight":{"size":[0.046,2.83],"color":"#ffe1b6","aim":[0.135,0.16,6.325],"watts":17,"intensity":4.4}},
-    {"name":"矮柜细灯带在石材地面上的暖白漫射","room":"living","layer":"interior-fixed","position":[0.444,0.101,6.74],"areaLight":{"size":[0.016,2.10],"color":"#fff1e1","aim":[0.81,0.008,6.74],"watts":4.6,"intensity":1.8,"specular":0.36}},
+    {"name":"电视墙灯槽上反射面光源","room":"living","position":[0.578,2.663,5.814],"areaLight":{"size":[0.15,5.02],"color":"#ffe6ce","referenceColor":"#ffe4c9","aim":[0.92,2.744,5.814],"watts":41,"intensity":3.1}},
+    {"name":"竖壁灯暖色洗石纹","room":"living","layer":"interior-fixed","position":[0.279,1.484,5.075],"areaLight":{"size":[0.069,0.554],"color":"#ffe8bd","referenceColor":"#ffe1b5","aim":[0.168,1.503,5.061],"watts":4.1,"intensity":1.85}},
+    {"name":"矮柜内藏灯带连续照亮书槽和三段书格","room":"living","layer":"interior-fixed","position":[0.352,0.331,6.325],"areaLight":{"size":[0.046,2.83],"color":"#ffe1b6","referenceColor":"#ffdfb7","aim":[0.135,0.16,6.325],"watts":17,"intensity":4.4}},
+    {"name":"矮柜细灯带在石材地面上的暖白漫射","room":"living","layer":"interior-fixed","position":[0.444,0.101,6.74],"areaLight":{"size":[0.016,2.10],"color":"#fff1e1","referenceColor":"#fff0de","aim":[0.81,0.008,6.74],"watts":4.6,"intensity":1.8,"specular":0.36}},
     {"name":"避开阳台包柱透向电视柜前石材的冷日光","room":"living","position":[1.66,1.45,9.06],"areaLight":{"size":[1.56,1.08],"color":"#d9eaff","aim":[0.86,0.015,6.98],"watts":31,"intensity":1.2,"specular":0.38}},
     {"name":"石墙上方嵌入式防眩灯 1","position":[0.298,2.551,7.855],"children":[
       {"name":"哑白圆形灯圈","position":[0,0,0],"shape":["cylinder",0.041,0.039,0.009],"material":"livingCoveLip"},
       {"name":"内缩圆形灯片","position":[0,-0.004,0],"shape":["cylinder",0.027,0.022,0.006],"material":"tvRecessedLight"}
     ]},
-    {"name":"石墙上方筒灯洗墙 1","room":"living","position":[0.36,2.524,7.855],"areaLight":{"size":[0.12,0.09],"disk":true,"color":"#fff2df","aim":[0.184,1.59,7.855],"watts":2.1,"intensity":1.4}},
+    {"name":"石墙上方筒灯洗墙 1","room":"living","position":[0.36,2.524,7.855],"areaLight":{"size":[0.12,0.09],"disk":true,"color":"#fff2df","referenceColor":"#fff1e1","aim":[0.184,1.59,7.855],"watts":2.1,"intensity":1.4}},
     {"name":"石墙上方嵌入式防眩灯 2","position":[0.298,2.551,6.19],"children":[
       {"name":"哑白圆形灯圈","position":[0,0,0],"shape":["cylinder",0.041,0.039,0.009],"material":"livingCoveLip"},
       {"name":"内缩圆形灯片","position":[0,-0.004,0],"shape":["cylinder",0.027,0.022,0.006],"material":"tvRecessedLight"}
     ]},
-    {"name":"石墙上方筒灯洗墙 2","room":"living","position":[0.36,2.524,6.19],"areaLight":{"size":[0.12,0.09],"disk":true,"color":"#fff2df","aim":[0.184,1.59,6.19],"watts":2.1,"intensity":1.4}},
+    {"name":"石墙上方筒灯洗墙 2","room":"living","position":[0.36,2.524,6.19],"areaLight":{"size":[0.12,0.09],"disk":true,"color":"#fff2df","referenceColor":"#fff1e1","aim":[0.184,1.59,6.19],"watts":2.1,"intensity":1.4}},
     {"name":"石墙上方嵌入式防眩灯 3","position":[0.298,2.551,5.074],"children":[
       {"name":"哑白圆形灯圈","position":[0,0,0],"shape":["cylinder",0.041,0.039,0.009],"material":"livingCoveLip"},
       {"name":"内缩圆形灯片","position":[0,-0.004,0],"shape":["cylinder",0.027,0.022,0.006],"material":"tvRecessedLight"}
     ]},
-    {"name":"石墙上方筒灯洗墙 3","room":"living","position":[0.36,2.524,5.074],"areaLight":{"size":[0.12,0.09],"disk":true,"color":"#fff2df","aim":[0.184,1.59,5.074],"watts":2.1,"intensity":1.4}},
+    {"name":"石墙上方筒灯洗墙 3","room":"living","position":[0.36,2.524,5.074],"areaLight":{"size":[0.12,0.09],"disk":true,"color":"#fff2df","referenceColor":"#fff1e1","aim":[0.184,1.59,5.074],"watts":2.1,"intensity":1.4}},
     {"name":"背景墙前的长线性磁吸轨道","position":[1.045,2.736,5.789],"rotation":[0,0.70711,0,0.70711],"children":[
       {"name":"嵌入式细黑轨道","position":[0,0,0],"shape":["box",5.05,0.014,0.016,0.001],"material":"track"},
       {"name":"轨道微型灯珠","position":[-1.69,-0.008,0],"shape":["box",0.012,0.004,0.01,0.001],"material":"tvRecessedLight"},
@@ -2091,7 +2092,7 @@
       {"position":[-0.226,0.086,0.286],"shape":["box",2.13,0.0065,0.007,0.002],"material":"tvBookRail","name":"细古铜书挡与两处撑脚"},
       {"position":[-0.543,0.078,0.286],"shape":["box",0.0065,0.015,0.007,0.0015],"material":"tvBookRail"},
       {"position":[0.311,0.078,0.286],"shape":["box",0.0065,0.015,0.007,0.0015],"material":"tvBookRail"},
-      {"position":[0.125,0.3419,0.198],"shape":["box",2.827,0.008,0.019,0.002],"material":"livingCoveLed","name":"矮柜上缘的连续隐藏灯带"},
+      {"position":[0.125,0.3419,0.198],"shape":["box",2.827,0.008,0.019,0.002],"material":"tvUpperStrip","name":"矮柜上缘的连续隐藏灯带"},
       {"name":"电视矮柜书槽前沿下照灯带","position":[-0.29,0.102,0.315],"rotation":[0.70711,0,0,0.70711],"shape":["plane",2.1,0.006],"material":"tvLowerStrip","noShadow":true},
       {"name":"矮柜前沿浅灰条纹金属压边","position":[0,0.351,0.354],"shape":["box",4.22,0.008,0.019,0.002],"material":"tvConsoleFront"},
       {"name":"缩回书槽内部的灯带遮光细边","position":[-0.29,0.105,0.315],"shape":["box",2.1,0.004,0.012,0.0018],"material":"tvConsoleFront"},
