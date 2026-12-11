@@ -15,6 +15,7 @@ import { readEmbeddedArchive } from './embedded-model.js';
 import { createFrameBudget } from './frame-budget.js';
 import coolLight from './light-palette.json';
 import { createReflectionReuse } from './reflection-reuse.js';
+import { createTextureWarmup, texturesOf } from './gpu-warmup.js';
 
 const restingReflectionSize=640;
 const settleDelay=140;
@@ -107,6 +108,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   const presetFrames=createPresetFrames(renderer);
   const parallelCompile=renderer.extensions.has('KHR_parallel_shader_compile');
   const preparingViews=new Map();
+  let compileGeneration=0;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.7));
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFShadowMap;
@@ -214,7 +216,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     stone:createFloorReflection(['stone','deck'],.0098),
     tile:createFloorReflection(['tile'],.0162),
   };
-  let previewFloors, activeFloor, stillView;
+  let activeFloor, stillView;
   function attachFloors(floors) {
     for(const [id,reflection] of Object.entries(floors)) {
       scene.add(reflections.attach(reflection,'floor:'+id));
@@ -222,12 +224,6 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     return floors;
   }
   attachFloors(floorReflections);
-  function offscreenFloors() {
-    return previewFloors??=attachFloors({
-      stone:createFloorReflection(['stone','deck'],.0098),
-      tile:createFloorReflection(['tile'],.0162),
-    });
-  }
   const exterior=new T.OrthographicCamera(-8,8,8,-8,.03,105);
   const interior=new T.PerspectiveCamera(65,1,.035,55);
   const previewCamera=new T.PerspectiveCamera(65,1,.035,55);
@@ -297,13 +293,18 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   let inFrame=false;
   let damping=false;
   let previewTimer;
-  let previewFence;
-  let previewError=false;
   let previewAfter=0;
-  const previewed=new Set();
-  const previewOrder=['entry','kitchen','dining','hall','living','primary','suite','bath','study','bed','balcony'];
+  let prefetchIntent;
+  let prefetchAt=0;
+  let prefetchFailed=false;
+  const uploadOrder=['primary','suite','hall','study','bed','living','balcony','dining','kitchen','entry','bath'];
+
   const gl=renderer.getContext();
   const frameBudget=createFrameBudget(gl);
+  const uploads=createTextureWarmup(renderer);
+  function queueRoomTextures() {
+    for(const room of uploadOrder) uploads.add(model.roomTextures(room));
+  }
 
   function requestFrame() {
     if(frameRequested||inFrame) return;
@@ -329,9 +330,10 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   renderer.domElement.addEventListener('webglcontextrestored',()=>{
     presetFrames.clear();
     preparingViews.clear();
-    previewed.clear();
-    previewFence=undefined;
-    previewError=false;
+    compileGeneration++;
+    prefetchFailed=false;
+    uploads.reset();
+    queueRoomTextures();
     frameBudget.reset();
     reflections.clear();
     stillView=undefined;
@@ -414,7 +416,8 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   function frameKey(view,camera) {
     const {mode,room,shot,compareAspect,showFurniture,showCabinetry,showStructure}=view;
     const aspect=camera.isPerspectiveCamera?camera.aspect:camera.right/camera.top;
-    return JSON.stringify([mode,room,shot,compareAspect,showFurniture,showCabinetry,showStructure,
+    const viewShot=mode==='interior'&&room==='primary'&&!shot?'bay':shot;
+    return JSON.stringify([mode,room,viewShot,compareAspect,showFurniture,showCabinetry,showStructure,
       renderSize.x,renderSize.y,aspect]);
   }
   function presetKey() {
@@ -432,18 +435,17 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     camera.updateMatrixWorld();
     // Include the near edge of a first pan, without changing the displayed
     // camera. That gives nearby materials the same asynchronous preparation.
-    if(!background) {
-      compileCamera.copy(camera,false);
-      compileCamera.fov=Math.min(125,camera.fov+38);
-      compileCamera.updateProjectionMatrix();
-    }
-    compileProjection.multiplyMatrices(background?camera.projectionMatrix:compileCamera.projectionMatrix,
-      camera.matrixWorldInverse);
+    compileCamera.copy(camera,false);
+    compileCamera.fov=Math.min(125,camera.fov+38);
+    compileCamera.updateProjectionMatrix();
+    compileProjection.multiplyMatrices(compileCamera.projectionMatrix,camera.matrixWorldInverse);
     compileFrustum.setFromProjectionMatrix(compileProjection);
     const visible=new T.Group();
     const variants=new Set();
+    const textures=new Set();
     scene.traverseVisible(object=>{
       if(object.isMesh&&(!object.frustumCulled||compileFrustum.intersectsObject(object))) {
+        texturesOf(object,textures);
         const {geometry,material}=object;
         if(!Array.isArray(material)&&!Object.keys(geometry.morphAttributes).length) {
           const {normal,tangent,color}=geometry.attributes;
@@ -456,14 +458,43 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
         visible.add(mesh);
       }
     });
+    uploads.prioritize(textures);
+    // Thumbnail rendering is left to the real navigation frame. Uploading
+    // assets while compilation is outstanding never submits a full scene.
+    queuePreview(0);
     renderer.setRenderTarget(sceneColor);
-    const prepared=renderer.compileAsync(visible,camera,scene);
-    renderer.setRenderTarget(null);
-    function finishPreparation() {
+    let materials;
+    try {
+      materials=renderer.compile(visible,camera,scene);
+    } finally {
+      renderer.setRenderTarget(null);
+    }
+    // Snapshot program handles, not the mutable material.currentProgram that a
+    // hover or room switch can overwrite while the driver compiles.
+    const programs=new Set([...materials].flatMap(material=>{
+      const properties=renderer.properties.get(material);
+      return [...(properties.programs?.values()??[])];
+    }));
+    function waiting() {
+      for(const program of programs) if(program.isReady()) programs.delete(program);
+      return programs.size>0;
+    }
+    if(!waiting()) {
+      preparingViews.set(key,false);
+      return false;
+    }
+    const generation=compileGeneration;
+    function check() {
+      if(generation!==compileGeneration) return;
+      if(waiting()) {
+        setTimeout(check,10);
+        return;
+      }
       preparingViews.set(key,false);
       if(!background||presetKey()===key) invalidate();
+      queuePreview();
     }
-    prepared.then(finishPreparation,finishPreparation);
+    setTimeout(check,10);
     return true;
   }
 
@@ -534,11 +565,14 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       element.setAttribute('aria-busy','true');
     }
     state={...next};
+    if(modeChange||changedRoom||changedFraming||changedLayers) prefetchIntent=undefined;
     if(changedFraming) size();
     if(modeChange||changedRoom||changedFraming||reframe) pose();
     if(modeChange||changedRoom||changedFraming||changedLayers) lookPending=true;
     const key=presetKey();
-    if(presentUI&&key&&presetFrames.show(key)) {
+    if(presentUI&&key&&presetFrames.has(key)) {
+      presetFrames.show(key);
+      stillView={view:key,key};
       // Submit the existing full-resolution frame as part of this click.
       // Relighting and configuring the live scene can wait for motion.
       activeCamera.updateMatrixWorld();
@@ -548,7 +582,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     invalidate();
   }
 
-  function applySceneLook(next,preview=false) {
+  function applySceneLook(next) {
     const {mode,room,shot}=next, indoors=mode==='interior';
     const balcony=indoors&&room==='balcony', secondary=indoors&&room==='bed';
     const livingForward=indoors&&room==='living'&&(!shot||shot==='forward');
@@ -562,10 +596,10 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     grid.visible=backdrop.visible=!indoors;
     panorama.visible=indoors&&room!=='primary'&&!balcony;
     panorama.position.y=room==='primary'||secondary?3.12:4.28;
-    const floor=roomById[room]?.floor, reflectors=preview?offscreenFloors():floorReflections;
-    const active=indoors&&(floor==='tile'?reflectors.tile:floor==='stone'||floor==='deck'?reflectors.stone:null);
+    const floor=roomById[room]?.floor;
+    const active=indoors&&(floor==='tile'?floorReflections.tile:floor==='stone'||floor==='deck'?floorReflections.stone:null);
     activeFloor=active;
-    for(const reflection of [...Object.values(floorReflections),...Object.values(previewFloors??{})])
+    for(const reflection of Object.values(floorReflections))
       reflection.visible=reflection===active;
     if(active) active.material.uniforms.polish.value=mediaWall?1.18:polish[room]??1;
     const [exposure,hemi,key,fillPower,environmentPower]=looks[look]??looks.interior;
@@ -597,7 +631,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       activeFloor.material.uniforms.reuseReflection.value=Number(frozen);
     }
     if(!preview) model.setReflectionVisibility(frozen?id=>reflections.has(key,id):undefined);
-    reflections.withFrame({camera,key,frozen,background:preview},()=>{
+    reflections.withFrame({camera,key,frozen},()=>{
       renderer.setRenderTarget(supportsContactShadows?sceneColor:null);
       renderer.render(scene,camera);
       if(!supportsContactShadows) return;
@@ -608,62 +642,62 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     });
   }
 
-  function queuePreview(delay=420) {
-    if(previewTimer||previewError||!parallelCompile||!supportsContactShadows||
-      typeof window.requestIdleCallback!=='function') return;
+  function prefetch(room,shot=null) {
+    if(!state||state.mode!=='interior'||state.compareAspect||state.measure||!roomById[room]) return;
+    prefetchIntent={...state,room,shot};
+    uploads.prioritize(model.roomTextures(room));
+    queuePreview(0);
+  }
+
+  function pendingView() {
+    if(!state||state.mode!=='interior'||state.measure||state.compareAspect||
+      element.dataset.assets!=='ready'||!parallelCompile||!supportsContactShadows||prefetchFailed) return;
+    const views=[];
+    if(prefetchIntent) views.push(prefetchIntent);
+    // Prioritize the trouble spot, then prime the default camera of every
+    // other room. Compilation never renders a hidden full-sized frame.
+    views.push(...uploadOrder.map(room=>({...state,room,shot:null})));
+    return views.find(view=>{
+      const key=frameKey(view,interior);
+      return !preparingViews.has(key)&&!presetFrames.has(key);
+    });
+  }
+
+  function queuePreview(delay=16) {
+    if(previewTimer||typeof window.requestIdleCallback!=='function'||
+      (!uploads.pending&&!pendingView())) return;
     previewTimer=window.setTimeout(()=>{
       window.requestIdleCallback(idle=>{
         previewTimer=undefined;
-        if(!state||state.mode!=='interior'||state.measure||state.compareAspect||
-          element.dataset.assets!=='ready'||document.hidden||
-          !presetFrames.canPrewarm(renderSize.x,renderSize.y)) return;
-        if(dirty||frameRequested||pointer||moving||keys.size||idle.timeRemaining()<9||
-          navigator.scheduling?.isInputPending?.()) {
-          queuePreview(160);
+        if(document.hidden) return;
+        const now=performance.now(), quiet=previewAfter-now;
+        if(dirty||frameRequested||pointer||moving||keys.size||quiet>0||
+          idle.timeRemaining()<3||navigator.scheduling?.isInputPending?.()) {
+          queuePreview(quiet>0?Math.min(quiet,160):50);
           return;
         }
-        const quiet=previewAfter-performance.now();
-        if(quiet>0) { queuePreview(quiet); return; }
-        if(previewFence) {
-          const result=gl.clientWaitSync(previewFence,0,0);
-          if(result===gl.TIMEOUT_EXPIRED) { queuePreview(100); return; }
-          gl.deleteSync(previewFence);
-          previewFence=undefined;
-          if(result===gl.WAIT_FAILED) return;
-        }
-        const candidate=previewOrder.map(room=>({
-          ...state,room,shot:null,compareAspect:undefined,
-        })).find(view=>{
-          const key=frameKey(view,interior);
-          return view.room!==state.room&&!previewed.has(key)&&!presetFrames.has(key);
-        });
-        if(!candidate) return;
-        previewCamera.aspect=interior.aspect;
-        setInteriorPose(previewCamera,candidate);
-        const key=frameKey(candidate,previewCamera);
-        try {
-          applySceneLook(candidate,true);
-          syncSceneTransforms();
-          model.withPreviewMirrors(()=>{
-            if(preparingPreset(key,previewCamera,true)) return;
-            shadowState.update(previewCamera);
-            model.setCameraView(undefined,false);
-            presetFrames.prewarm(key,renderSize.x,renderSize.y,target=>drawInterior(previewCamera,target,key));
-            shadowState.retain(true);
-            previewed.add(key);
-            previewFence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
-            gl.flush();
-          });
-        } catch(error) {
-          // An optional idle task must not interrupt normal room rendering.
-          previewError=true;
-          console.warn('Unable to prewarm the room view',error);
-        } finally {
-          renderer.setRenderTarget(null);
-          applySceneLook(state);
-          lookPending=false;
-        }
-        queuePreview(previewed.has(key)?320:90);
+        const next=now>=prefetchAt&&idle.timeRemaining()>=12&&![...preparingViews.values()].some(Boolean)
+          ? pendingView():undefined;
+        if(next&&(prefetchIntent===next||!uploads.pending)) {
+          previewCamera.aspect=interior.aspect;
+          setInteriorPose(previewCamera,next);
+          const key=frameKey(next,previewCamera);
+          prefetchAt=now+240;
+          try {
+            applySceneLook(next);
+            preparingPreset(key,previewCamera,true);
+          } catch(error) {
+            // A speculative preparation must not prevent a real room switch.
+            preparingViews.delete(key);
+            prefetchFailed=true;
+            console.warn('Unable to prepare the room shaders in the background',error);
+          } finally {
+            applySceneLook(state);
+            lookPending=false;
+          }
+          if(prefetchIntent===next) prefetchIntent=undefined;
+        } else if(uploads.pending) uploads.step();
+        queuePreview(uploads.pending?16:140);
       });
     },delay);
   }
@@ -791,7 +825,8 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     if(element.hasAttribute('aria-busy')) element.removeAttribute('aria-busy');
     if(element.dataset.assets==='ready'&&!element.dataset.firstFrame) {
       element.dataset.firstFrame='ready';
-      previewAfter=performance.now()+1800;
+      queueRoomTextures();
+      previewAfter=performance.now()+90;
       performance.mark('apartment:first-frame');
     }
     dirty=false;
@@ -843,18 +878,15 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     }
     if(!dirty) return;
     if(moving) {
-      previewAfter=now+1800;
+      previewAfter=now+140;
       // Normal refresh jitter must not throttle otherwise healthy rendering.
       lateFrames=elapsed>.050?lateFrames+1:0;
       if(lateFrames>=2) paceUntil=now+500;
       if(now<paceUntil&&!frameBudget.ready()) return;
     }
     const key=presetKey();
-    if(presentUI) {
-      presentUI=false;
-      if(!key||!presetFrames.has(key)) return;
-    }
     if(key&&presetFrames.show(key)) {
+      stillView={view:key,key};
       activeCamera.updateMatrixWorld();
     } else {
       if(lookPending) {
@@ -868,17 +900,17 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
         dirty=false;
         return;
       }
-      if(indoors) {
-        drawInterior(interior);
-      } else {
-        renderer.render(scene,activeCamera);
-      }
+      const cached=indoors&&key&&supportsContactShadows&&
+        presetFrames.capture(key,renderSize.x,renderSize.y,target=>drawInterior(interior,target));
+      if(cached) presetFrames.show(key);
+      else if(indoors) drawInterior(interior);
+      else renderer.render(scene,activeCamera);
       shadowState.retain();
-      if(key) presetFrames.save(key,renderSize.x,renderSize.y);
+      if(key&&!cached) presetFrames.save(key,renderSize.x,renderSize.y);
     }
     if(moving&&now<paceUntil) frameBudget.submit();
     finishFrame();
   }
   requestFrame();
-  return {update,zoom,setMeasure};
+  return {update,zoom,setMeasure,prefetch};
 }

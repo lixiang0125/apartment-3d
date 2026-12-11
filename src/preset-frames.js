@@ -40,9 +40,6 @@ export function createPresetFrames(renderer) {
     has(key) {
       return frames.has(key);
     },
-    canPrewarm(width,height) {
-      return width>0&&height>0&&bytes+width*height*4<=byteBudget;
-    },
     show(key) {
       const frame=frames.get(key);
       if(!frame) return false;
@@ -60,7 +57,7 @@ export function createPresetFrames(renderer) {
         return {texture,dispose:()=>texture.dispose()};
       });
     },
-    prewarm(key, width, height, draw) {
+    capture(key, width, height, draw) {
       return store(key,width,height,()=>{
         const target=new WebGLRenderTarget(width,height,{
           depthBuffer:false,minFilter:NearestFilter,magFilter:NearestFilter,

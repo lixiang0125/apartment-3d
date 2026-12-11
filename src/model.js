@@ -8,6 +8,7 @@ import { batchFittings, fitStaticBounds, wallOcclusionTest } from './render-batc
 
 import { addAreaLightSheen, installLighting } from './lighting.js';
 import coolLight from './light-palette.json';
+import { texturesOf } from './gpu-warmup.js';
 
 installLighting();
 
@@ -496,24 +497,15 @@ export function createApartment(scene, loadModel, reflectionReuse) {
       mesh.visible=shower||!reflector.visible;
     }
   }
-  function withPreviewMirrors(draw) {
-    const active=mirrors.filter(mirror=>mirror.reflector.visible);
-    for(const mirror of active) {
-      // Preview reflection targets cannot replace the frames that a live
-      // drag reuses. The off-screen camera gets independent targets.
-      mirror.preview??=addMirror(mirror.mesh,reflectionReuse).reflector;
-      mirror.reflector.visible=false;
-      mirror.preview.visible=true;
-      mirror.preview.updateMatrixWorld(true);
+  const textureSets=new Map();
+  function roomTextures(room) {
+    if(textureSets.has(room)) return textureSets.get(room);
+    const textures=new Set();
+    for(const {node} of roomGroups) {
+      if(node.userData.room===room) node.traverse(object=>texturesOf(object,textures));
     }
-    try {
-      return draw();
-    } finally {
-      for(const mirror of active) {
-        mirror.preview.visible=false;
-        mirror.reflector.visible=true;
-      }
-    }
+    if(roomGroups.length) textureSets.set(room,textures);
+    return textures;
   }
-  return {surfaces,configure,setCameraView,setCeilingGlow,setReflectionVisibility,withPreviewMirrors,ready};
+  return {surfaces,configure,setCameraView,setCeilingGlow,setReflectionVisibility,roomTextures,ready};
 }
