@@ -943,12 +943,114 @@ def dining_stone_roughness(mat):
     tree.links.new(channels.outputs["Green"],shader.inputs["Roughness"])
 
 
+def dining_table_bounce(material_):
+    # A broad, low-frequency reflection from the existing balcony-side light.
+    # Bake it in the stone UVs so it stays put during orbiting and walking.
+    u,v=np.meshgrid(np.linspace(0,1,128,dtype=np.float32),np.linspace(0,1,64,dtype=np.float32))
+    window=np.exp(-.5*(((u-.30)/.21)**2+((v-.42-.24*(u-.30))/.26)**2))
+    room=np.exp(-.5*(((u-.60)/.32)**2+((v-.53)/.40)**2))
+    falloff=np.clip(9*np.minimum.reduce((u,1-u,v,1-v)),0,1)
+    light=falloff*(.87*window+.13*room)
+    # Encode the neutral mask in sRGB. The Principled strength restores the
+    # low-energy reflected contribution, leaving grain and real gloss intact.
+    encoded=np.where(light<=.0031308,12.92*light,1.055*light**(1/2.4)-.055)
+    tree=material_.node_tree
+    surface=tree.nodes.get("Principled BSDF")
+    tree.links.new(packed_image_texture(tree,"餐桌 · 窗侧低频反光",encoded,"sRGB"),
+                   surface.inputs["Emission Color"])
+    surface.inputs["Emission Strength"].default_value=.26
+
+
+def dining_chair_occlusion(chair, cloth):
+    """Bake local cloth form and close occlusion into glTF vertex color."""
+    bpy.context.view_layer.update()
+    surfaces=list(chair.children)
+    verts,faces=[],[]
+    for part in surfaces:
+        transform=part.matrix_local
+        start=len(verts)
+        verts.extend(transform @ v.co for v in part.data.vertices)
+        faces.extend(tuple(start+i for i in f.vertices) for f in part.data.polygons)
+    tree=BVHTree.FromPolygons(verts,faces)
+    attr_name="Dining_Cloth_Shading"
+    axis=Vector((-.64,-.15,.60)).normalized()
+    up=Vector((0,0,1))
+    angles=2*pi*np.arange(24)*.61803398875
+    radii=np.sqrt((np.arange(24)+.5)/24)
+    samples=list(zip(radii*np.cos(angles),radii*np.sin(angles),np.sqrt(1-radii**2)))
+    for part in surfaces:
+        transform=part.matrix_local
+        normal_matrix=transform.to_3x3().inverted().transposed()
+        attr=part.data.color_attributes.new(name=attr_name,type="BYTE_COLOR",domain="POINT")
+        for vertex in part.data.vertices:
+            p=transform @ vertex.co
+            n=(normal_matrix @ vertex.normal).normalized()
+            t=n.cross(up).normalized() if abs(n.z)<.95 else n.cross(Vector((1,0,0))).normalized()
+            b=n.cross(t)
+            origin=p+.003*n
+            occluded=0
+            for x,y,z in samples:
+                _,_,_,hit=tree.ray_cast(origin,t*x+b*y+n*z,.19)
+                if hit is not None:
+                    occluded+=(1-hit/.19)**1.4
+            # Broad form tint, underside falloff and a tight darker toe. No
+            # color cast: the upholstery still takes on the same cool light.
+            shading=.15*(1-n.dot(axis))*.5+.23*max(0,-n.z)**.68
+            shading+=.42*occluded/len(samples)+.28*exp(-max(0,p.z-.009)/.046)
+            shade=max(.50,1-shading)
+            attr.data[vertex.index].color=(shade,shade,shade,1)
+    shader=cloth.node_tree
+    nodes,links=shader.nodes,shader.links
+    base=nodes.get("Principled BSDF").inputs["Base Color"]
+    texture=base.links[0].from_socket
+    vertex=nodes.new("ShaderNodeVertexColor")
+    vertex.layer_name=attr_name
+    multiply=nodes.new("ShaderNodeMix")
+    multiply.data_type="RGBA"
+    multiply.blend_type="MULTIPLY"
+    socket=lambda key: next(s for s in multiply.inputs if s.identifier==key)
+    socket("Factor_Float").default_value=1
+    links.new(texture,socket("A_Color"))
+    links.new(vertex.outputs["Color"],socket("B_Color"))
+    links.new(next(s for s in multiply.outputs if s.identifier=="Result_Color"),base)
+
+
+def dining_chair_contact(chair):
+    # One lightweight baked contact texture per chair instance, not another
+    # shadow/light pass. The feet are at these positions in the chair model.
+    xmin,xmax,ymin,ymax=-.35,.35,-.40,.32
+    x,y=np.meshgrid(np.linspace(xmin,xmax,128),np.linspace(ymin,ymax,128))
+    umbra=np.zeros_like(x)
+    for cx,cy in ((-.183,.135),(.183,.135),(-.205,-.225),(.205,-.225)):
+        radius=((x-cx)/.031)**2+((y-cy)/.043)**2
+        umbra=np.maximum(umbra,.46*np.exp(-.5*radius))
+    penumbra=.115*np.exp(-.5*((x/.21)**2+((y+.035)/.22)**2))
+    border=np.clip(np.minimum.reduce((x-xmin,xmax-x,y-ymin,ymax-y))/.056,0,1)
+    rgba=np.zeros((*x.shape,4),dtype=np.float32)
+    rgba[:,:,3]=border*(1-(1-umbra)*(1-penumbra))
+    shadow=material("MAT_餐椅脚接地烘焙影","252425",1)
+    shadow.surface_render_method="BLENDED"
+    nodes,links=shadow.node_tree.nodes,shadow.node_tree.links
+    texture=nodes.new("ShaderNodeTexImage")
+    texture.image=bpy.data.images.new("餐椅 · 接触阴影",width=128,height=128,alpha=True)
+    texture.image.pixels.foreach_set(rgba.ravel())
+    texture.image.pack()
+    texture.extension="EXTEND"
+    links.new(texture.outputs["Alpha"],nodes.get("Principled BSDF").inputs["Alpha"])
+    z=.009 # 2 mm above the modeled finished floor.
+    patch=mesh(chair,"SM_餐椅四脚静态接触阴影",[(xmin,ymin,z),(xmax,ymin,z),(xmax,ymax,z),(xmin,ymax,z)],
+               [(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)],shadow)
+    patch["noShadow"]=True
+    patch.visible_shadow=False
+
+
 def build_dining():
     top=photo_surface("MAT_餐厅实拍米灰石纹桌面","dining-tabletop.jpg",.295,repeat=(2,1))
     top_finish=top.node_tree.nodes.get("Principled BSDF")
     top_finish.inputs["Coat Weight"].default_value=.49
     top_finish.inputs["Coat Roughness"].default_value=.215
     dining_stone_roughness(top)
+    dining_table_bounce(top)
     base=photo_surface("MAT_餐厅实拍灰褐色板脚","dining-table-base.jpg",.49)
     base_finish=base.node_tree.nodes.get("Principled BSDF")
     base_finish.inputs["Coat Weight"].default_value=.18
@@ -991,8 +1093,10 @@ def build_dining():
     plush(body,"略向前收弧的独立软包坐垫",(0,-.058,.435),(.479,.445,.126),fabric,.46,
           front_uv=False,segments=(14,24))
     dining_chair_back(body,fabric)
+    dining_chair_occlusion(body,fabric)
     for surface in body.children:
         surface["areaSheen"]=True
+    dining_chair_contact(body)
 
     body=asset("Dining_Banquette")
     for x in (-.462,.462):
