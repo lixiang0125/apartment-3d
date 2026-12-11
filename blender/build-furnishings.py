@@ -921,14 +921,49 @@ def dining_chair_back(parent, mat):
     return mesh(parent,"SM_圆弧马蹄背与贯通式软包后脚",vertices,faces,uv,mat)
 
 
+def dining_stone_roughness(mat):
+    """A small, packed roughness map derived from the sampled stone, not painted highlights."""
+    tree=mat.node_tree
+    shader=tree.nodes.get("Principled BSDF")
+    source=shader.inputs["Base Color"].links[0].from_node
+    w,h=source.image.size
+    pixels=np.empty(w*h*4,dtype=np.float32)
+    source.image.pixels.foreach_get(pixels)
+    v=np.linspace(0,h-1,128,dtype=int)
+    u=np.linspace(0,w-1,128,dtype=int)
+    luma=pixels.reshape(h,w,4)[v[:,None],u,:3] @ np.array((.2126,.7152,.0722),dtype=np.float32)
+    # Small luma-correlated variation avoids a perfectly uniform clear finish.
+    scalar=np.clip(.295+(luma-np.median(luma))*.54,.263,.326)
+    roughness=packed_image_texture(tree,"餐桌实拍石材 · 粗糙度",scalar,"Non-Color")
+    roughness.node.extension=source.extension
+    if source.inputs["Vector"].is_linked:
+        tree.links.new(source.inputs["Vector"].links[0].from_socket,roughness.node.inputs["Vector"])
+    channels=tree.nodes.new("ShaderNodeSeparateColor")
+    tree.links.new(roughness,channels.inputs[0])
+    tree.links.new(channels.outputs["Green"],shader.inputs["Roughness"])
+
+
 def build_dining():
-    top=photo_surface("MAT_餐厅实拍米灰石纹桌面","dining-tabletop.jpg",.43,repeat=(2,1))
-    base=photo_surface("MAT_餐厅实拍灰褐色板脚","dining-table-base.jpg",.69)
-    fabric=photo_surface("MAT_餐椅实拍米灰布艺","dining-chair-cloth.jpg",.87,True,repeat=(2,1))
-    seat=photo_surface("MAT_长凳实拍浅麦色坐面","dining-bench-seat.jpg",.81,True,repeat=(3,1))
-    bench_cloth=photo_surface("MAT_长凳实拍米色靠背","dining-bench-back.jpg",.89,True,repeat=(2,1))
+    top=photo_surface("MAT_餐厅实拍米灰石纹桌面","dining-tabletop.jpg",.295,repeat=(2,1))
+    top_finish=top.node_tree.nodes.get("Principled BSDF")
+    top_finish.inputs["Coat Weight"].default_value=.49
+    top_finish.inputs["Coat Roughness"].default_value=.215
+    dining_stone_roughness(top)
+    base=photo_surface("MAT_餐厅实拍灰褐色板脚","dining-table-base.jpg",.49)
+    base_finish=base.node_tree.nodes.get("Principled BSDF")
+    base_finish.inputs["Coat Weight"].default_value=.18
+    base_finish.inputs["Coat Roughness"].default_value=.35
+    fabric=photo_surface("MAT_餐椅实拍米灰布艺","dining-chair-cloth.jpg",.775,True,repeat=(2,1))
+    seat=photo_surface("MAT_长凳实拍浅麦色坐面","dining-bench-seat.jpg",.78,True,repeat=(3,1))
+    bench_cloth=photo_surface("MAT_长凳实拍米色靠背","dining-bench-back.jpg",.82,True,repeat=(2,1))
     edge=material("MAT_长凳包边浅米线","c8b797",.86)
-    next(node for node in fabric.node_tree.nodes if node.type=="NORMAL_MAP").inputs["Strength"].default_value=.24
+    for cloth,weight,rough,normal in ((fabric,.59,.50,.30),(seat,.48,.57,.36),(bench_cloth,.45,.61,.34)):
+        shader=cloth.node_tree.nodes.get("Principled BSDF")
+        shader.inputs["Sheen Weight"].default_value=1
+        # glTF records sheen intensity in its color factor, not a separate weight.
+        shader.inputs["Sheen Tint"].default_value=(weight,weight,weight,1)
+        shader.inputs["Sheen Roughness"].default_value=rough
+        next(node for node in cloth.node_tree.nodes if node.type=="NORMAL_MAP").inputs["Strength"].default_value=normal
 
     body=asset("Dining_Table")
     rim=[(.8035*copysign(abs(cos(angle))**.31,cos(angle)),
@@ -956,6 +991,8 @@ def build_dining():
     plush(body,"略向前收弧的独立软包坐垫",(0,-.058,.435),(.479,.445,.126),fabric,.46,
           front_uv=False,segments=(14,24))
     dining_chair_back(body,fabric)
+    for surface in body.children:
+        surface["areaSheen"]=True
 
     body=asset("Dining_Banquette")
     for x in (-.462,.462):
@@ -973,6 +1010,8 @@ def build_dining():
         subdivisions=2,trim=({1},edge))
     plush(body,"长凳暖灰弧角靠背",(0,.15,.651),(1.258,.107,.386),bench_cloth,.31,
           tilts=(-.061,0,0),segments=(14,24))
+    for surface in body.children:
+        surface["areaSheen"]=True
 
     body=asset("Dining_Pendant")
     canopy=material("MAT_圆形吸顶小盖","e1dbcd",.74)

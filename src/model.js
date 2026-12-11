@@ -385,7 +385,7 @@ export function createApartment(scene, loadModel, reflectionReuse) {
           }
           if(material.transparent) material.depthWrite=false;
           if(material.map) material.map.anisotropy=8;
-          if(node.userData.pileSurface) {
+          if(node.userData.pileSurface||node.userData.areaSheen) {
             if(material.sheen>0) material.onBeforeCompile=addAreaLightSheen;
             for(const map of [material.normalMap,material.roughnessMap,material.sheenColorMap,material.anisotropyMap]) {
               if(map) map.anisotropy=8;
