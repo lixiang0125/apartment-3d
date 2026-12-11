@@ -1,0 +1,9 @@
+{
+  "sky": "#eef5ff",
+  "ground": "#828c99",
+  "sun": "#e6f0ff",
+  "fill": "#edf4ff",
+  "fixture": "#edf5ff",
+  "ceiling": "#e5e7e9",
+  "ceilingBounce": "#d5e0ef"
+}

@@ -1,5 +1,6 @@
 """Export the furnished web layers from the currently open Blender scene."""
 from pathlib import Path
+import runpy
 
 import bpy
 
@@ -8,6 +9,7 @@ LAYER_IDS = {"moveable", "fixed", "interior", "interior-fixed", "floor"}
 
 
 def export_apartment():
+    runpy.run_path(str(ROOT / "blender" / "apply-light-palette.py"))["apply_light_palette"]()
     roots = [obj for obj in bpy.context.scene.objects if obj.get("layer") in LAYER_IDS]
     present = {obj["layer"] for obj in roots}
     if present != LAYER_IDS:

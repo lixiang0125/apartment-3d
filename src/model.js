@@ -7,6 +7,7 @@ import { height, outline, rooms, walls, structuralBays } from './plan.js';
 import { batchFittings, fitStaticBounds, wallOcclusionTest } from './render-batches.js';
 
 import { addAreaLightSheen, installLighting } from './lighting.js';
+import coolLight from './light-palette.json';
 
 installLighting();
 
@@ -25,7 +26,7 @@ const P = {
   trim:standard('#c9c1b5'), walnut:standard('#77604f'), metal:standard('#a29478',{metalness:.55}),
   entryDoor:standard('#574337',{roughness:.63}), foyerJoinery:standard('#a89e90',{roughness:.58}),
   primaryEntry:standard('#aea18f',{roughness:.73}),
-  ceiling:standard('#e6e3dc',{side:T.DoubleSide,emissive:'#d9d5ca',emissiveIntensity:.29}),
+  ceiling:standard(coolLight.ceiling,{side:T.DoubleSide,emissive:coolLight.ceilingBounce,emissiveIntensity:.29}),
   planDoor:new T.MeshBasicMaterial({color:'#5d554a',depthTest:false}),
   planDoorArc:new T.LineBasicMaterial({color:'#4a443b',depthTest:false,transparent:true,opacity:.9}),
 };
@@ -486,9 +487,7 @@ export function createApartment(scene, loadModel, reflectionReuse) {
       header.position.y=sill+openingHeight;
     }
   }
-  function setCeilingLook(color, emissive, intensity) {
-    ceiling.material.color.set(color);
-    ceiling.material.emissive.set(emissive);
+  function setCeilingGlow(intensity) {
     ceiling.material.emissiveIntensity=intensity;
   }
   function setReflectionVisibility(available) {
@@ -516,5 +515,5 @@ export function createApartment(scene, loadModel, reflectionReuse) {
       }
     }
   }
-  return {surfaces,configure,setCameraView,setCeilingLook,setReflectionVisibility,withPreviewMirrors,ready};
+  return {surfaces,configure,setCameraView,setCeilingGlow,setReflectionVisibility,withPreviewMirrors,ready};
 }

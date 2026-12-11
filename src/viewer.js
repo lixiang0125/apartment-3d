@@ -13,6 +13,7 @@ import { balconySun, center, inside, livingWindowSun, outline, roomById, rooms, 
 import { walkStep } from './navigation.js';
 import { readEmbeddedArchive } from './embedded-model.js';
 import { createFrameBudget } from './frame-budget.js';
+import coolLight from './light-palette.json';
 import { createReflectionReuse } from './reflection-reuse.js';
 
 const restingReflectionSize=640;
@@ -20,30 +21,31 @@ const settleDelay=140;
 // Keep motion above CSS resolution on high-density displays without paying the resting cost.
 const movingPixelRatio=1.35;
 
-// Exposure · hemisphere (sky, ground, intensity) · sun · fill · environment.
+// Exposure · hemisphere intensity · sun · fill · environment.
+// A shared cool-white palette applies to every space and camera preset.
 const looks={
-  studio:[1.05,'#f5f3ed','#8a8073',1.35,2.1,.61,.49],
-  interior:[1.05,'#f5f3ed','#8a8073',1.24,1.22,.61,.46],
-  entry:[.81,'#f2d9be','#8a8073',.72,.51,.28,.33],
-  kitchen:[.80,'#eee3d1','#8a8073',.69,.54,.29,.31],
-  sink:[.84,'#eef1e9','#8a8073',.78,.54,.29,.31],
-  peninsula:[.88,'#eee3d1','#8a8073',.69,.54,.29,.31],
-  dining:[.73,'#ecede8','#8a8073',.71,.69,.35,.29],
-  table:[.84,'#e3edf0','#8a8073',.83,.69,.35,.29],
-  chairs:[.93,'#e3edf0','#8a8073',.83,.69,.35,.29],
-  hall:[.93,'#f1ede7','#8a8073',1.03,.86,.61,.39],
-  living:[.74,'#ffbf8f','#dca57c',.70,1.22,.12,.14],
-  mediaWall:[.87,'#e7eef0','#91959d',.89,.78,.37,.32],
-  bookcase:[.77,'#eee6d9','#8a8073',.73,.70,.26,.29],
-  reverse:[.81,'#e5e9e5','#8a8073',.80,.78,.34,.34],
-  balcony:[.79,'#e4ded0','#8a8073',.53,1.22,.21,.29],
-  study:[.72,'#f2ecd8','#8a8073',.52,.45,.25,.23],
-  bed:[.75,'#eaddd0','#998a79',.61,.17,.24,.25],
-  openBed:[.82,'#e5edf0','#a9a8a4',.71,.67,.24,.25],
-  primary:[.76,'#e7dccb','#8e7e6b',.48,1.03,.24,.27],
-  closet:[.70,'#e7dccb','#8e7e6b',.48,.90,.24,.27],
-  bath:[.86,'#ffd0aa','#bf9176',.69,.43,.30,.34],
-  suite:[.83,'#eeede6','#a2978a',.71,.43,.30,.39],
+  studio:[1.05,1.35,2.1,.61,.49],
+  interior:[1.05,1.24,1.22,.61,.46],
+  entry:[.81,.72,.51,.28,.33],
+  kitchen:[.80,.69,.54,.29,.31],
+  sink:[.84,.78,.54,.29,.31],
+  peninsula:[.88,.69,.54,.29,.31],
+  dining:[.73,.71,.69,.35,.29],
+  table:[.84,.83,.69,.35,.29],
+  chairs:[.93,.83,.69,.35,.29],
+  hall:[.93,1.03,.86,.61,.39],
+  living:[.74,.70,1.22,.12,.14],
+  mediaWall:[.87,.89,.78,.37,.32],
+  bookcase:[.77,.73,.70,.26,.29],
+  reverse:[.81,.80,.78,.34,.34],
+  balcony:[.79,.53,1.22,.21,.29],
+  study:[.72,.52,.45,.25,.23],
+  bed:[.75,.61,.17,.24,.25],
+  openBed:[.82,.71,.67,.24,.25],
+  primary:[.76,.48,1.03,.24,.27],
+  closet:[.70,.48,.90,.24,.27],
+  bath:[.86,.69,.43,.30,.34],
+  suite:[.83,.71,.43,.30,.39],
 };
 const shotLooks={
   kitchen:{'sink-front':'sink',peninsula:'peninsula'},
@@ -52,8 +54,8 @@ const shotLooks={
   bed:{'window-open':'openBed'}, primary:{closet:'closet'},
 };
 const polish={hall:1.35,kitchen:1.18,bath:1.32,suite:1.2,living:2,balcony:1.8};
-const defaultSun={position:[1,10,17],target:[5,0,4],color:'#fff2dc'};
-const secondarySun={position:[6.2,8,16],target:[6.4,.10,7.40],color:'#dceef9'};
+const defaultSun={position:[1,10,17],target:[5,0,4]};
+const secondarySun={position:[6.2,8,16],target:[6.4,.10,7.40]};
 const primarySun={position:[17.1,10.8,19.1],target:[9.32,.24,7.17]};
 
 function createFloorReflection(floors,height) {
@@ -176,9 +178,9 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   grid.material.opacity=.26;
   grid.material.transparent=true;
   scene.add(grid);
-  const ambient=new T.HemisphereLight('#f5f3ed','#8a8073',1.35);
+  const ambient=new T.HemisphereLight(coolLight.sky,coolLight.ground,1.35);
   scene.add(ambient);
-  const sun=new T.DirectionalLight('#fff2dc',2.1);
+  const sun=new T.DirectionalLight(coolLight.sun,2.1);
   sun.position.set(1,10,17);
   sun.target.position.set(5,0,4);
   sun.castShadow=true;
@@ -192,7 +194,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   sun.shadow.radius=3;
   sun.shadow.bias=-.00015;
   scene.add(sun,sun.target);
-  const fill=new T.DirectionalLight('#d4e5e7',.61);
+  const fill=new T.DirectionalLight(coolLight.fill,.61);
   fill.position.set(8,6,-9);
   scene.add(fill);
 
@@ -549,11 +551,11 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   function applySceneLook(next,preview=false) {
     const {mode,room,shot}=next, indoors=mode==='interior';
     const balcony=indoors&&room==='balcony', secondary=indoors&&room==='bed';
-    const warmLiving=indoors&&room==='living'&&(!shot||shot==='forward');
+    const livingForward=indoors&&room==='living'&&(!shot||shot==='forward');
     const mediaWall=indoors&&shotLooks.living[shot]==='mediaWall'&&room==='living';
-    const look=!indoors?'studio':room==='living'&&!warmLiving
+    const look=!indoors?'studio':room==='living'&&!livingForward
       ? shotLooks.living[shot]??'interior' : shotLooks[room]?.[shot]??room;
-    model.configure(next,balcony||warmLiving||secondary);
+    model.configure(next,balcony||livingForward||secondary);
     model.setCameraView(undefined,false);
     scene.background=indoors?daylightColor:studioColor;
     scene.fog.color.copy(scene.background);
@@ -566,20 +568,16 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     for(const reflection of [...Object.values(floorReflections),...Object.values(previewFloors??{})])
       reflection.visible=reflection===active;
     if(active) active.material.uniforms.polish.value=mediaWall?1.18:polish[room]??1;
-    const [exposure,sky,ground,hemi,key,fillPower,environmentPower]=looks[look]??looks.interior;
+    const [exposure,hemi,key,fillPower,environmentPower]=looks[look]??looks.interior;
     renderer.toneMappingExposure=exposure;
-    ambient.color.set(sky);
-    ambient.groundColor.set(ground);
     ambient.intensity=hemi;
     fill.intensity=fillPower;
     scene.environmentIntensity=environmentPower;
-    if(warmLiving) model.setCeilingLook('#ead9c8','#f0b98c',.42);
-    else model.setCeilingLook('#e6e3dc','#d9d5ca',.29);
-    const windowSun=balcony?balconySun:warmLiving?livingWindowSun:null;
+    model.setCeilingGlow(livingForward?.42:.29);
+    const windowSun=balcony?balconySun:livingForward?livingWindowSun:null;
     const sunPose=windowSun??(secondary?secondarySun:indoors&&room==='primary'?primarySun:defaultSun);
     sun.position.set(...sunPose.position);
     sun.target.position.set(...sunPose.target);
-    sun.color.set(mediaWall?'#e4edf7':sunPose.color??defaultSun.color);
     sun.intensity=windowSun?.intensity??key;
     sun.shadow.normalBias=windowSun?.012:.025;
     sceneChanged();
