@@ -4,86 +4,129 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>2 栋 03 户型 · 3D 户型导览</title>
+<title>空间图鉴 · 3D 户型导览</title>
 <!-- style -->
 </head>
 <body>
 <header class="topbar">
   <div class="topbar-inner">
-    <div class="brand"><i class="ph ph-cube" aria-hidden="true"></i><span>中海云颂玖章</span></div>
-    <button class="reference-button" id="reference"><i class="ph ph-images" aria-hidden="true"></i> 户型图与视频参考 <i class="ph ph-arrow-up-right" aria-hidden="true"></i></button>
+    <div class="brand">
+      <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
+        <path d="M2.8 9.8 20 2.5l17.2 7.3v20.3L20 37.5 2.8 30.1Z"/>
+        <path d="M20 2.5V23l17.2 7.1V9.8Z" fill="currentColor"/>
+        <path d="M2.8 30.1 20 23M20 37.5v-5l8.5-3.6"/>
+        <path d="m26 18.5 5 2v-6.1l-5-2Z" stroke="none" fill="var(--paper)"/>
+        <path d="M9 21v-8l3-1.3" stroke-linecap="round"/>
+      </svg>
+      <strong>空间图鉴</strong><span id="project"></span>
+    </div>
+    <nav aria-label="资料与帮助">
+      <button class="reference-button" id="reference"><i class="ph ph-book-open" aria-hidden="true"></i>参考资料</button>
+      <button class="icon-only" id="help" aria-label="使用帮助" title="使用帮助"><i class="ph ph-question" aria-hidden="true"></i></button>
+    </nav>
   </div>
 </header>
 <main>
   <section class="intro" aria-labelledby="title">
-    <div>
-      <h1 id="title">2 栋 03 户型</h1>
-      <p>建筑面积约 107 m² <span aria-hidden="true">·</span> 3 房 2 厅 2 卫</p>
+    <div class="layout-picker">
+      <h1><button id="layout-trigger" aria-expanded="false" aria-controls="layout-options" title="切换户型"><span id="title"></span><i class="ph ph-caret-down" aria-hidden="true"></i></button></h1>
+      <p id="layout-meta"></p>
+      <div id="layout-options" hidden aria-label="选择户型" role="group"></div>
     </div>
-    <span class="intro-view"><i class="ph ph-cube" aria-hidden="true"></i> 样板间 3D 导览</span>
+    <div class="style-picker">
+      <h2 id="styles-title">装修风格</h2>
+      <div id="style-list" role="group" aria-labelledby="styles-title"></div>
+    </div>
   </section>
   <div class="workspace">
-    <section id="viewer" class="viewer" aria-label="3D 户型模型">
-      <div id="scene" class="scene" tabindex="0" aria-label="模型操作区" aria-describedby="viewer-help"></div>
-      <div class="view-loading" role="status">正在载入视角</div>
-      <div class="viewer-toolbar">
-        <div class="view-tabs" role="group" aria-label="视角">
-          <button data-mode="interior" aria-pressed="true"><i class="ph ph-eye" aria-hidden="true"></i>室内</button>
-          <button data-mode="orbit" aria-pressed="false"><i class="ph ph-cube" aria-hidden="true"></i>轴测</button>
-          <button data-mode="plan" aria-pressed="false"><i class="ph ph-squares-four" aria-hidden="true"></i>俯视</button>
+    <div class="canvas-column">
+      <section id="viewer" class="viewer" aria-label="3D 户型模型">
+        <div id="scene" class="scene" tabindex="0" aria-label="模型操作区" aria-describedby="viewer-help"></div>
+        <div class="view-loading" role="status">正在载入视角</div>
+        <div class="viewer-toolbar">
+          <div class="view-tabs" role="group" aria-label="视角">
+            <button data-mode="interior" aria-pressed="true"><i class="ph ph-eye" aria-hidden="true"></i>室内</button>
+            <button data-mode="orbit" aria-pressed="false"><i class="ph ph-cube" aria-hidden="true"></i>轴测</button>
+            <button data-mode="plan" aria-pressed="false"><i class="ph ph-squares-four" aria-hidden="true"></i>俯视</button>
+          </div>
+          <div class="viewer-actions">
+            <button class="viewer-button comparison-toggle" id="compare-button" aria-pressed="false"><i class="ph ph-camera" aria-hidden="true"></i>镜头对照</button>
+            <button class="viewer-button icon-only" id="fullscreen" aria-label="全屏查看" title="全屏查看"><i class="ph ph-corners-out" aria-hidden="true"></i></button>
+          </div>
         </div>
-        <div class="viewer-actions">
-          <button class="viewer-button comparison-toggle" id="compare-button" aria-pressed="false"><i class="ph ph-columns" aria-hidden="true"></i>镜头对照</button>
-          <button class="viewer-button icon-only" id="fullscreen" aria-label="全屏查看" title="全屏查看"><i class="ph ph-corners-out" aria-hidden="true"></i></button>
+        <div class="labels" id="labels"></div>
+        <figure class="comparison" id="compare" hidden>
+          <img id="compare-image" alt="">
+          <figcaption><span id="compare-caption">样板间视频</span><time id="compare-time"></time></figcaption>
+        </figure>
+        <div class="compass" aria-hidden="true"><span>N</span><span class="compass-dial"><span id="compass-needle"></span></span></div>
+        <div class="measure-readout" id="measure-readout" role="status" hidden></div>
+        <div class="camera-buttons" role="group" aria-label="镜头控制">
+          <button class="viewer-button icon-only" data-camera="in" aria-label="放大" title="放大"><i class="ph ph-plus" aria-hidden="true"></i></button>
+          <button class="viewer-button icon-only" data-camera="out" aria-label="缩小" title="缩小"><i class="ph ph-minus" aria-hidden="true"></i></button>
+          <button class="viewer-button icon-only" data-camera="reset" aria-label="重置当前视角" title="重置当前视角"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i></button>
+        </div>
+        <div class="viewer-help" id="viewer-help">
+          <span class="scene-caption"><span id="scene-title"></span> <span id="scene-type"></span></span>
+          <span class="scene-instructions"><i class="ph ph-mouse" aria-hidden="true"></i><span id="help-text"></span></span>
+        </div>
+        <div class="measure-legend" id="structure-legend" hidden><span></span>承重墙 <span></span>结构飘窗</div>
+        <div class="viewer-fallback" id="viewer-fallback" hidden>浏览器当前无法启动 WebGL 2。可用支持 WebGL 2 的浏览器打开本文件。</div>
+      </section>
+      <div class="workbar">
+        <div class="layers" role="group" aria-label="显示与测量">
+          <button id="furniture" aria-pressed="true"><i class="ph ph-couch" aria-hidden="true"></i>活动家具</button>
+          <button id="cabinetry" aria-pressed="true"><i class="ph ph-dresser" aria-hidden="true"></i>固定柜体</button>
+          <button id="structure" aria-pressed="false"><i class="ph ph-stack" aria-hidden="true"></i>承重结构</button>
+          <button id="labels-toggle" aria-pressed="true"><i class="ph ph-tag" aria-hidden="true"></i>房间标签</button>
+          <button id="measure" aria-pressed="false"><i class="ph ph-ruler" aria-hidden="true"></i>两点测距</button>
         </div>
       </div>
-      <div class="labels" id="labels"></div>
-      <div class="plan-note" id="plan-note" hidden>样板间视频优先：多功能房、次卧和餐厅家具按视频落位，户型图中的圆桌、中央床和五把餐椅为示意。</div>
-      <figure class="comparison" id="compare" hidden>
-        <img id="compare-image" alt="">
-        <figcaption><span id="compare-caption">样板间视频</span><time id="compare-time"></time></figcaption>
-      </figure>
-      <div class="compass" aria-hidden="true"><span>N</span><span class="compass-dial"><span id="compass-needle"></span></span></div>
-      <div class="measure-readout" id="measure-readout" role="status" hidden></div>
-      <div class="camera-buttons" role="group" aria-label="镜头控制">
-        <button class="viewer-button icon-only" data-camera="in" aria-label="放大" title="放大"><i class="ph ph-plus" aria-hidden="true"></i></button>
-        <button class="viewer-button icon-only" data-camera="out" aria-label="缩小" title="缩小"><i class="ph ph-minus" aria-hidden="true"></i></button>
-        <button class="viewer-button icon-only" data-camera="reset" aria-label="重置当前视角" title="重置当前视角"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i></button>
-      </div>
-      <div class="viewer-help" id="viewer-help">
-        <span class="scene-caption"><span id="scene-title"></span> <span id="scene-type"></span></span>
-        <span class="scene-instructions"><i class="ph ph-mouse" aria-hidden="true"></i><span id="help-text"></span></span>
-      </div>
-      <div class="measure-legend" id="structure-legend" hidden><span></span>承重墙 <span></span>结构飘窗</div>
-      <div class="viewer-fallback" id="viewer-fallback" hidden>浏览器当前无法启动 WebGL 2。可用支持 WebGL 2 的浏览器打开本文件，或查看上方的户型图。</div>
-    </section>
+    </div>
     <aside class="sidebar" aria-labelledby="spaces-title">
-      <div class="sidebar-heading"><h2 id="spaces-title">空间导览</h2><button class="overview-button" id="overview" aria-pressed="true"><i class="ph ph-house" aria-hidden="true"></i>全屋</button></div>
+      <div class="sidebar-heading">
+        <h2 id="spaces-title">空间导览</h2>
+        <button class="overview-button" id="overview" aria-pressed="false">全屋<i class="ph ph-caret-right" aria-hidden="true"></i></button>
+      </div>
+      <div id="mini-plan" class="mini-plan" aria-label="房间平面索引"></div>
+      <div id="room-list" class="room-list" role="group" aria-label="切换房间"></div>
+      <div class="room-detail">
+        <div class="room-heading">
+          <h3 id="room-title" aria-live="polite"></h3>
+          <button id="room-info" class="icon-only" aria-label="房间介绍" title="房间介绍"><i class="ph ph-info" aria-hidden="true"></i></button>
+          <button class="room-reference" id="room-reference" hidden>查看原片 <i class="ph ph-arrow-up-right" aria-hidden="true"></i></button>
+        </div>
+        <div id="room-shots" class="room-shots" role="group" aria-label="室内镜头" hidden></div>
+        <p id="overview-note"></p>
+        <div class="plan-note" id="plan-note" hidden>样板间视频优先：多功能房、次卧和餐厅家具按视频落位，户型图中的圆桌、中央床和五把餐椅为示意。</div>
+      </div>
+    </aside>
+  </div>
+</main>
+<dialog id="room-dialog" class="small-dialog" aria-labelledby="info-title">
+  <div class="dialog-heading"><h2 id="info-title"></h2><button class="close-button icon-only" aria-label="关闭房间介绍"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+  <div class="dialog-body">
+    <p id="room-note"></p>
+    <p id="finish-note"></p>
       <button class="reference-frame" id="reference-frame" aria-label="与样板间视频并排对照" title="与样板间视频并排对照">
         <img id="reference-image" alt="">
         <span class="reference-caption"><span><i class="ph ph-film-strip" aria-hidden="true"></i> <span id="reference-caption">样板间原片</span></span><time id="reference-time"></time></span>
       </button>
-      <div id="room-list" class="room-list" role="group" aria-label="切换房间"></div>
-      <div class="room-detail" aria-live="polite">
-        <h3 id="room-title">全屋布局</h3>
-        <div id="room-shots" class="room-shots" role="group" aria-label="室内镜头" hidden></div>
-        <p id="room-note"></p>
-        <button class="room-reference" id="room-reference" hidden>查看对应原片 <i class="ph ph-arrow-up-right" aria-hidden="true"></i></button>
-      </div>
-      <div id="mini-plan" class="mini-plan" aria-label="房间平面索引" hidden></div>
-    </aside>
   </div>
-  <div class="workbar">
-    <div class="layers" role="group" aria-label="显示与测量">
-      <button id="furniture" aria-pressed="true"><i class="ph ph-couch" aria-hidden="true"></i>活动家具</button>
-      <button id="cabinetry" aria-pressed="true"><i class="ph ph-dresser" aria-hidden="true"></i>固定柜体</button>
-      <button id="structure" aria-pressed="false"><i class="ph ph-stack" aria-hidden="true"></i>承重结构</button>
-      <button id="labels-toggle" aria-pressed="true"><i class="ph ph-tag" aria-hidden="true"></i>房间标签</button>
-      <button id="measure" aria-pressed="false"><i class="ph ph-ruler" aria-hidden="true"></i>两点测距</button>
-    </div>
-    <p>家具、柜体尺寸按影像估算，设计下单前请现场复尺。</p>
+</dialog>
+<dialog id="help-dialog" class="small-dialog" aria-labelledby="help-title">
+  <div class="dialog-heading"><h2 id="help-title">导览操作</h2><button class="close-button icon-only" aria-label="关闭帮助"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+  <div class="dialog-body">
+    <dl>
+      <dt>户型</dt><dd>点击户型名称选择另一套布局。切换后会重新载入 3D 空间。</dd>
+      <dt>风格</dt><dd>点击材质样片，在当前机位比较柜体、地面和软装。现代雅居保留原始材质。</dd>
+      <dt>室内</dt><dd>在小地图或房间列表中选择空间。拖动环视，WASD 行走，滚轮或加减按钮缩放。</dd>
+      <dt>全屋</dt><dd>轴测可旋转，俯视可平移。点击房间查看局部，点击全屋恢复整体视角。</dd>
+      <dt>测距</dt><dd>打开两点测距，在平面上点两次查看水平距离。按 Esc 结束。</dd>
+    </dl>
+    <p>尺寸根据户型图和影像估算，装修下单前请现场复尺。</p>
   </div>
-</main>
+</dialog>
 <dialog id="source-dialog" aria-labelledby="source-title">
   <div class="dialog-heading">
     <div><h2 id="source-title">户型图与视频参考</h2><p>户型图 · 两段视频 · 客厅实拍照片</p></div>
@@ -94,7 +137,7 @@
     <button id="video-tab" aria-pressed="false">原视频</button>
     <button id="extra-tab" aria-pressed="false">补充视频与照片</button>
   </div>
-  <section class="source-content" id="source-plan"><img id="plan-image" src="__PLAN_IMAGE__" alt="原始参考户型图，含门窗、房间、承重构件和外围轴线尺寸"></section>
+  <section class="source-content" id="source-plan"><img id="plan-image" alt="原始参考户型图，含门窗、房间、承重构件和外围轴线尺寸"></section>
   <section class="source-content" id="source-video" hidden></section>
   <section class="source-content" id="source-extra" hidden></section>
 </dialog>

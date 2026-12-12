@@ -1,26 +1,15 @@
-import { rooms, roomById, outline, walls, viewpoints } from './plan.js';
-import { startViewer } from './viewer.js';
-import video from 'frames:frame:10,11,14,17,24.5,25,30,41,47,49,53,57,65,66,68,82,92';
-import extra from 'frames:alt:7,10,16,18,19,21,22,25,26,29,30,32,33,34,36,37,38,39,41,42.6,43,46,52,54,55,57,58,59,61,63,64';
-import livingPhoto from './media/ref-living-room.jpg';
-import wallPhoto from './media/ref-tv-wall.jpg';
+import { activeLayout as layout, rooms, roomById, viewpoints } from './plan.js';
+import { startViewer,createRenderer } from './viewer.js';
+import { selectedStyle } from './catalog.js';
+import { mountCatalog } from './catalog-ui.js';
+import { drawPlan } from './mini-plan.js';
+import { referenceSets } from './reference-sets.js';
 
-const photos={
-  living:[livingPhoto,'客厅实拍','img_20261205_155945.HEIC'],
-  wall:[wallPhoto,'电视背景墙实拍','IMG_7195.JPG'],
-};
-const extraLabels={
-  7:'玄关',10:'厨房',16:'客厅',18:'阳台单椅与边几',19:'阳台',21:'沙发旁书柜与绿植',22:'客餐厅反向',
-  25:'餐厅与长凳',26:'餐桌与靠墙长凳',29:'公卫门口看过道',30:'卧室过道',
-  32:'公卫门口',33:'公卫镜柜和淋浴',34:'公卫',36:'多功能房和主卧门口',37:'多功能房',38:'多功能房挂衣区',39:'多功能房地台',
-  41:'次卧窗边卧榻',43:'次卧与书桌',46:'主卧与主卫入口',52:'主卧床品',54:'主卧玻璃展柜',55:'展柜与窗角陈列近景',
-  57:'南窗坐榻',58:'主卧床头',59:'主卫外墙饰面',61:'主卧过道',63:'过道挂画',64:'主卫',42.6:'次卧画桌与靠门窄开放格',
-};
-const videoLabels={11:'玄关柜开放格',17:'厨房正面与闭合百叶',24.5:'两把餐椅和长凳',25:'餐厅桌面与吊灯',47:'从餐厅看卧室过道',57:'次卧百叶升起时的卧榻',65:'主卫门口',68:'主卫镜柜收纳',92:'主卧门套与过道对面的挂衣区'};
-const defaultAlt={entry:7,kitchen:10,dining:25,balcony:19,study:37,bed:43,bath:34,suite:64};
+const references=referenceSets[layout.referenceSet];
+const {photos,extraLabels,videoLabels,defaultAlt,video,extra}=references??{};
 const stamp=frame=>'0'+Math.floor(frame/60)+':'+String(frame%60).padStart(2,'0');
 const layers={furniture:'showFurniture',cabinetry:'showCabinetry',structure:'showStructure','labels-toggle':'showLabels'};
-const state={mode:'interior',room:'living',shot:null,compare:false,showFurniture:true,showCabinetry:true,
+const state={mode:'interior',room:layout.defaultRoom,style:selectedStyle(layout,new URL(location.href)),shot:null,compare:false,showFurniture:true,showCabinetry:true,
   showStructure:false,showLabels:true,measure:false};
 const dom=Object.fromEntries([...document.querySelectorAll('[id]')].map(node=>[node.id,node]));
 const {scene,viewer:stage,labels,'room-shots':shots,'source-dialog':dialog}=dom;
@@ -29,36 +18,38 @@ const touch=matchMedia('(pointer: coarse)');
 const icon=name=>'<i class="ph ph-'+name+'" aria-hidden="true"></i>';
 const set=(node,key,value)=>{if(node[key]!==value) node[key]=value;};
 const press=(node,value)=>{if(node.ariaPressed!==String(value)) node.ariaPressed=String(value);};
-const create=(parent,tag,attrs={},text,svg=false)=>{
-  const node=svg?document.createElementNS('http://www.w3.org/2000/svg',tag):document.createElement(tag);
+const create=(parent,tag,attrs={},text)=>{
+  const node=document.createElement(tag);
   for(const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
   if(text!==undefined) node.textContent=text;
   parent.append(node);
   return node;
 };
-const map=create(dom['mini-plan'],'svg',{viewBox:'-1.9 -.75 15 12.0','aria-hidden':'true'},undefined,true);
-const mapNode=(tag,attrs,text)=>create(map,tag,attrs,text,true);
-const poly=shape=>shape.map(point=>point.join(',')).join(' ');
-mapNode('polygon',{points:poly(outline),fill:'#dfe4d4'});
-const markers=rooms.map(({id,icon:mark,name,shape,label})=>{
+let viewer, source, selected, compassAngle, labelPositionDirty=true;
+const selectOnPlan=drawPlan(dom['mini-plan'],layout);
+const markers=rooms.map(({id,icon:mark,name,label})=>{
   const attrs={'data-room':id};
   const button=create(dom['room-list'],'button',{type:'button',...attrs});
-  button.innerHTML=icon(mark)+name;
+  button.innerHTML=icon(mark);
+  button.append(name);
   const marker=create(labels,'button',{type:'button',class:'room-label',tabindex:-1,hidden:'',...attrs},name);
-  const area=mapNode('polygon',{points:poly(shape),class:'map-room',...attrs});
-  mapNode('text',{x:label[0],y:label[1]+.15},name);
-  return {id,label,button,marker,area};
+  return {id,label,button,marker};
 });
-for(const {kind,x1,x2,z1,z2} of walls) {
-  if(!['door','balcony-upper'].includes(kind)) mapNode('line',{x1,y1:z1,x2,y2:z2,class:'map-wall '+
-    (['window','sliding','kitchen-track','rail','interior-window'].includes(kind)?'map-window':'')});
-}
-mapNode('text',{x:11.23,y:.61},'N');
-mapNode('path',{d:'M11.23 .79 L10.98 1.41 L11.23 1.25 L11.48 1.41 Z',fill:'#6b785d'});
+mountCatalog(dom,state,style=>{
+  state.style=style;
+  viewer?.update(state);
+});
+dom.reference.hidden=dom['compare-button'].hidden=!references;
 
-let viewer, source, selected, compassAngle, labelPositionDirty=true;
+
+// Reference blocks are embedded before the app but decoded only on demand.
+function showPhoto(image,file) {
+  if(image.dataset.file===file) return;
+  image.dataset.file=file;
+  image.src='data:image/jpeg;base64,'+document.getElementById('photo-'+file).textContent;
+}
 function currentSource(room,shot) {
-  if(!room||shot?.reference===false) return;
+  if(!references||!room||shot?.reference===false) return;
   if(shot?.photo) {
     const [image,label]=photos[shot.photo];
     return {image,label,tab:'extra',key:shot.photo,stamp:'',aspect:4/3};
@@ -82,8 +73,8 @@ function update(options) {
       const active=mark===next;
       press(mark.button,active);
       mark.marker.classList.toggle('is-selected',active);
-      mark.area.classList.toggle('is-active',active);
     }
+    selectOnPlan(id);
     selected=next;
   }
   press(dom.overview,!id);
@@ -94,28 +85,26 @@ function update(options) {
   set(dom['compare-button'],'disabled',!source);
   stage.classList.toggle('is-comparing',comparing);
   const visibility={labels:!measure&&showLabels&&!interior,'structure-legend':showStructure,
-    'plan-note':plan&&!measure,'room-reference':!!source,'reference-frame':!!source,
-    'mini-plan':!(interior&&source),compare:comparing,'room-shots':interior&&views.length>0};
+    'plan-note':!!references&&plan&&!measure,'room-reference':!!source,'reference-frame':!!source,
+    'overview-note':!interior||!views.length,compare:comparing,'room-shots':interior&&views.length>0};
   for(const [id,visible] of Object.entries(visibility)) set(dom[id],'hidden',!visible);
   const texts={'room-title':room?.name??'全屋布局','scene-title':room?.name??'全屋',
-    'room-note':room?.note??'入口连着厨房和餐厅，客厅向阳台展开。经中部过道可进入三个房间及公卫，主卧带独立卫生间。',
-    'scene-type':interior?'3D 样板间':plan?'俯视布局':'轴测模型',
+    'info-title':room?.name??layout.title,'room-note':room?.note??layout.overviewNote,
+    'overview-note':room?.note??layout.overviewNote,
+    'scene-type':interior?'':plan?'俯视布局':'轴测模型',
     'help-text':measure?'在户型内点两处 · 第三次点击重测':interior
       ? (touch.matches?'拖动看向四周 · 按加减缩放':'拖动看向四周 · WASD 移动 · 滚轮缩放')
       : plan?'拖动平移 · 滚轮或双指缩放':touch.matches?'单指旋转 · 双指平移和缩放':'拖动旋转 · 滚轮缩放 · 右键平移'};
   for(const [id,text] of Object.entries(texts)) set(dom[id],'textContent',text);
-  for(const scope of [source&&'reference',comparing&&'compare'].filter(Boolean)) {
-    const image=dom[scope+'-image'];
-    set(image,'src',source.image);
-    set(image,'alt',room.name+source.label);
-    set(dom[scope+'-caption'],'textContent',source.label);
-    set(dom[scope+'-time'],'textContent',source.stamp);
-    if(scope==='reference') Object.assign(image.dataset,{room:id,source:source.key});
-  }
+  if(comparing) showFrame('compare');
   if(shots.dataset.room!==(id??'')) {
     shots.dataset.room=id??'';
     shots.replaceChildren();
-    for(const view of views) create(shots,'button',{type:'button','data-shot':view.id},view.label);
+    for(const view of views) {
+      const button=create(shots,'button',{type:'button','data-shot':view.id,title:view.label});
+      button.innerHTML=icon('camera');
+      button.append(view.label);
+    }
   }
   for(const button of shots.children) press(button,button.dataset.shot===shot?.id);
   Object.assign(scene.dataset,{view:mode,measuring:String(measure)});
@@ -140,7 +129,7 @@ function chooseRoom(id) {
 function chooseMode(mode) {
   if(mode!=='plan') clearMeasure();
   if(mode!=='interior') state.compare=false;
-  if(mode==='interior'&&!state.room) state.room='living';
+  if(mode==='interior'&&!state.room) state.room=layout.defaultRoom;
   state.mode=mode;
   update({reframe:true});
 }
@@ -159,12 +148,20 @@ function placeLabels(project,angle) {
     if(visible) Object.assign(marker.style,{left:(x*.5+.5)*100+'%',top:(.5-y*.5)*100+'%'});
   }
 }
+function showFrame(scope) {
+  const image=dom[scope+'-image'];
+  showPhoto(image,source.image);
+  image.alt=roomById[state.room].name+source.label;
+  dom[scope+'-caption'].textContent=source.label;
+  dom[scope+'-time'].textContent=source.stamp;
+  Object.assign(image.dataset,{room:state.room,source:source.key});
+}
 function showSource(tab,frame) {
   for(const key of ['plan','video','extra']) {
     press(dom[key+'-tab'],tab===key);
     set(dom['source-'+key],'hidden',tab!==key);
   }
-  if(tab==='plan') return;
+  if(tab==='plan') return showPhoto(dom['plan-image'],references.plan);
   const host=dom['source-'+tab];
   if(!host.childElementCount) {
     const entries=tab==='video'?Object.keys(video).sort((a,b)=>a-b)
@@ -173,7 +170,7 @@ function showSource(tab,frame) {
         ...Object.entries(extra).map(([key,image])=>[key,image,extraLabels[key],stamp(Number(key))])];
     for(const [key,image,title,meta,wide] of entries) {
       const figure=create(host,'figure',{'data-frame':key,...(wide?{class:'source-photo'}:{})});
-      create(figure,'img',{src:image,alt:title});
+      showPhoto(create(figure,'img',{alt:title}),image);
       create(figure,'figcaption',{},title+' · '+meta);
     }
   }
@@ -204,13 +201,15 @@ function toggleComparison() {
 }
 const actions={
   overview:()=>{if(state.mode!=='plan') state.mode='orbit';state.compare=false;chooseRoom(null);},
-  'compare-button':toggleComparison,'reference-frame':toggleComparison,
+  'compare-button':toggleComparison,'reference-frame':()=>{dom['room-dialog'].close();toggleComparison();},
+  help:()=>dom['help-dialog'].showModal(),
+  'room-info':()=>{ if(source) showFrame('reference'); dom['room-dialog'].showModal(); },
   fullscreen,reference:()=>openSource('plan'),
   'room-reference':()=>{if(source) openSource(source.tab,source.key);},
-  'source-close':()=>dialog.close(),
+
   measure:()=>{
     state.measure=!state.measure;
-    if(state.measure) {state.mode='plan';state.room=null;}
+    if(state.measure) {state.mode='plan';state.room=state.shot=null;state.compare=false;}
     viewer?.setMeasure(state.measure);
     update({reframe:true});
   },
@@ -227,10 +226,11 @@ function prefetchButton(event) {
 document.addEventListener('pointerover',prefetchButton,{passive:true});
 document.addEventListener('focusin',prefetchButton);
 document.addEventListener('click',event=>{
-  const target=event.target.closest('button,[data-room].map-room');
+  const target=event.target.closest('button,#mini-plan .map-room');
   if(!target) return;
   const {room,shot,mode,camera}=target.dataset;
-  if(room) chooseRoom(room);
+  if(target.classList.contains('close-button')) target.closest('dialog').close();
+  else if(room) chooseRoom(room);
   else if(shot) {state.shot=shot;update({reframe:true});}
   else if(mode) chooseMode(mode);
   else if(camera==='reset') {
@@ -241,13 +241,15 @@ document.addEventListener('click',event=>{
 });
 document.addEventListener('fullscreenchange',fullscreenLabel);
 document.addEventListener('keydown',event=>{
-  if(event.key!=='Escape'||dialog.open) return;
+  if(event.key!=='Escape'||document.querySelector('dialog[open]')) return;
   if(stage.classList.contains('is-expanded')) {stage.classList.remove('is-expanded');fullscreenLabel();}
   else if(state.measure) {clearMeasure();update();}
 });
-function initViewer() {
+async function initViewer() {
   try {
-    viewer=startViewer({element:scene,onPick:chooseRoom,onMeasure:measureStatus,onFrame:placeLabels});
+    const renderer=createRenderer();
+    await new Promise(resolve=>setTimeout(resolve,0));
+    viewer=startViewer({renderer,element:scene,onPick:chooseRoom,onMeasure:measureStatus,onFrame:placeLabels});
     if(state.measure) viewer.setMeasure(true);
     viewer.update(state);
   } catch(error) {
@@ -259,6 +261,5 @@ function initViewer() {
 }
 for(const {button} of markers) press(button,false);
 update();
-// Paint the shell and working room controls before starting WebGL.
-if(document.hidden) setTimeout(initViewer,0);
-else requestAnimationFrame(()=>setTimeout(initViewer,0));
+// Yield between creating the WebGL context and preparing the scene.
+initViewer();

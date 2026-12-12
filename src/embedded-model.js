@@ -75,19 +75,44 @@ function imageBuffer(id,byteLength) {
   }).then(read);
 }
 
+function decodeBitmap(bytes,mimeType,options) {
+  return createImageBitmap(new Blob([bytes],{type:mimeType}),{...options,colorSpaceConversion:'none'});
+}
+
+export function startImageDecoding({prefix,earlyImages}) {
+  const buffers=[], images=[];
+  if(typeof createImageBitmap==='function') {
+    for(const {index,buffer,byteLength,length,mimeType} of earlyImages) {
+      const bytes=imageBuffer(prefix+'apartment-images-'+buffer,length);
+      buffers[buffer]=bytes;
+      images[index]=bytes.then(data=>decodeBitmap(new Uint8Array(data,0,byteLength),mimeType,{premultiplyAlpha:'none'}));
+      // A failed early bitmap is retried with Three's loader in beforeRoot.
+      images[index].catch(()=>{});
+    }
+  }
+  return {buffers,images};
+}
+
 // Start embedded bitmap decoding alongside node/mesh parsing. GLTFLoader
 // still owns sampler selection, UV transforms, texture sharing and color space.
-export function preloadEmbeddedImages(parser) {
+export function preloadEmbeddedImages(parser,{prefix='',removed}={},early) {
   return {
     name:'ApartmentImages',
     beforeRoot() {
+      // Detach omitted branches before GLTFLoader creates their meshes or lights.
+      if(removed?.length) {
+        const omit=new Set(removed);
+        const keep=index=>!omit.has(index);
+        for(const scene of parser.json.scenes) scene.nodes=scene.nodes.filter(keep);
+        for(const node of parser.json.nodes) if(node.children) node.children=node.children.filter(keep);
+      }
       const buffer=parser.extensions.KHR_binary_glTF?.body;
       if(buffer&&parser.cache) cacheAttributes(parser,buffer);
       const sources=[buffer];
       for(const [i,entry] of (parser.json.buffers??[]).entries()) {
         const id='apartment-images-'+i;
         if(entry.uri!==id+'.bin') continue;
-        sources[i]=imageBuffer(id,entry.byteLength);
+        sources[i]=early?.buffers[i]??imageBuffer(prefix+id,entry.byteLength);
         parser.cache.add('buffer:'+i,sources[i]);
       }
       // Do not block geometry or other bitmaps on the last image block.
@@ -96,16 +121,18 @@ export function preloadEmbeddedImages(parser) {
   };
 
   function preload(sources) {
-    if(!parser.textureLoader?.isImageBitmapLoader||!parser.sourceCache) return;
+    if(!parser.textureLoader?.isImageBitmapLoader||!parser.sourceCache) {
+      early?.images.forEach(bitmap=>bitmap.then(image=>image.close(),()=>{}));
+      return;
+    }
     const {images=[],bufferViews=[]}=parser.json;
     images.forEach(({bufferView,mimeType,extras},index)=>{
       const view=bufferViews[bufferView];
       const source=sources[view?.buffer];
       if(!source||view.extensions||!['image/jpeg','image/png'].includes(mimeType)) return;
-      const bitmap=Promise.resolve(source).then(buffer=>{
+      const bitmap=early?.images[index]??Promise.resolve(source).then(buffer=>{
         const bytes=new Uint8Array(buffer,view.byteOffset??0,view.byteLength);
-        const blob=new Blob([bytes],{type:mimeType});
-        return createImageBitmap(blob,{...parser.textureLoader.options,colorSpaceConversion:'none'});
+        return decodeBitmap(bytes,mimeType,parser.textureLoader.options);
       });
       parser.sourceCache[index]=bitmap.then(image=>{
         const texture=new Texture(image);

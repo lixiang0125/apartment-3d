@@ -70,7 +70,7 @@ export function prelink(renderer,camera,{variants,points,lights}) {
     target.dispose();
   }
   function prepare(rig,meshes=group) {
-    if(released) return;
+    if(released||!rig) return;
     try { warm(rig,meshes); }
     catch(error) {
       release();

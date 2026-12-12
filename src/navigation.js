@@ -1,15 +1,11 @@
-import { inside, rooms, walls } from './plan.js';
+import { activeLayout, inside, rooms, walls } from './plan.js';
 
 const radius = .17;
 const maxStride = radius / 3;
 const contactDistanceSquared = (radius - 1e-6) ** 2;
 const portalKinds = new Set(['door', 'kitchen-track', 'sliding']);
 const walkable = rooms.map(room => room.shape);
-// Fixed cabinet footprints: the study low cabinet and the deep west balcony cabinet.
-const obstacles = [
-  segment(6.074, 2.384, Math.PI / 2, 1.646, .543),
-  segment(.418, 8.886, Math.PI / 2, 1.467, .692),
-];
+const obstacles = (activeLayout.obstacles ?? []).map(args => segment(...args));
 const openings = [];
 
 function segment(x, z, heading, length, thickness) {

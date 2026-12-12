@@ -2,6 +2,8 @@
 
 Blender 负责场景、家具、家电和材质制作；Three.js 负责网页渲染、空间导览和测距。已打包的离线 HTML 不依赖 Blender 或 Node.js。
 
+多套户型、独立 GLB、材质方案和参考资料的注册方法见 [扩展指南](catalog.md)。下文的 Blender 工程与完整重建脚本对应 2 栋 03 原户型。
+
 ## 工程文件
 
 | 文件 | 用途 |
@@ -9,7 +11,7 @@ Blender 负责场景、家具、家电和材质制作；Three.js 负责网页渲
 | [整屋样板间.blend](../blender/整屋样板间.blend) | 可编辑的整屋场景，包含家具、灯具和相机 |
 | [样板间软装.blend](../blender/样板间软装.blend) | 可独立编辑的家具库 |
 | [room-fittings.json](../blender/room-fittings.json) | 各房间的柜体、家电和陈设参数 |
-| [plan.js](../src/plan.js) | 户型边线、房间定义和机位 |
+| [plan.js](../src/plan.js) | 户型注册入口，默认数据见 [original.js](../src/plans/original.js) |
 | [apartment-fittings.glb](../src/media/apartment-fittings.glb) | 网页使用的 Blender 场景导出文件 |
 
 两份 Blender 工程均已打包纹理。

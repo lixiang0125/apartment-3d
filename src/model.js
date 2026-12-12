@@ -8,8 +8,9 @@ import { batchFittings, fitStaticBounds, wallOcclusionTest } from './render-batc
 
 import { addAreaLightSheen, installLighting } from './lighting.js';
 import coolLight from './light-palette.json';
-import { texturesOf } from './gpu-warmup.js';
-import { preloadEmbeddedImages } from './embedded-model.js';
+import { materialTextures } from './gpu-warmup.js';
+import { createFinishes } from './finishes.js';
+import { preloadEmbeddedImages, startImageDecoding } from './embedded-model.js';
 
 installLighting();
 
@@ -221,7 +222,7 @@ function addMirror(mesh, reflectionReuse) {
   return {mesh,reflector,shower,room:mesh.userData.mirrorRoom};
 }
 
-export function createApartment(scene, loadModel, reflectionReuse) {
+export function createApartment(scene, loadModel, reflectionReuse, assets) {
   const roomGroups=[];
   let cullingEnabled;
   const lastEye=new T.Vector3(NaN,NaN,NaN);
@@ -330,7 +331,11 @@ export function createApartment(scene, loadModel, reflectionReuse) {
     }
   }
 
-  const ready=loadModel.then(buffer=>new GLTFLoader().register(preloadEmbeddedImages).parseAsync(buffer,'')).then(({scene:fittings})=>{
+  let applyFinish;
+  const early=startImageDecoding(assets);
+  const ready=loadModel.then(buffer=>new GLTFLoader()
+    .register(parser=>preloadEmbeddedImages(parser,assets,early)).parseAsync(buffer,'')).then(({scene:fittings})=>{
+    const finishes=new Set();
     const mirrorSurfaces=[];
     const lightMounts=[];
     const size=new T.Vector3();
@@ -377,6 +382,7 @@ export function createApartment(scene, loadModel, reflectionReuse) {
           (!node.userData.noShadow&&opaque&&worldSize>=shadowCasterSize);
         node.receiveShadow=!node.userData.roomPreview;
         for(const material of materials){
+          finishes.add(material);
           if(material.transmission>0&&!node.userData.mirrorRoom) {
             const transmission=material.transmission;
             material.transmission=0;
@@ -437,12 +443,18 @@ export function createApartment(scene, loadModel, reflectionReuse) {
       for(const node of layer.children) {
         if(!node.userData.room) continue;
         batchFittings(node);
-        const lights=[];
-        node.traverse(object=>{ if(object.isLight) lights.push(object); });
+        const lights=[], materials=new Set();
+        node.traverse(object=>{
+          if(object.isLight) lights.push(object);
+          if(!object.isMesh) return;
+          if(Array.isArray(object.material)) for(const m of object.material) materials.add(m);
+          else materials.add(object.material);
+        });
         const occluded=wallOcclusionTest(new T.Box3().setFromObject(node));
-        roomGroups.push({node,lights,occluded});
+        roomGroups.push({node,lights,occluded,materials});
       }
     }
+    applyFinish=createFinishes(finishes);
     fitStaticBounds(fittings);
     syncFittings();
   });
@@ -505,12 +517,17 @@ export function createApartment(scene, loadModel, reflectionReuse) {
   function roomTextures(room) {
     if(textureSets.has(room)) return textureSets.get(room);
     const textures=new Set();
-    for(const {node} of roomGroups) {
-      if(node.userData.room===room) node.traverse(object=>texturesOf(object,textures));
+    for(const {node,materials} of roomGroups) {
+      if(node.userData.room===room) for(const material of materials) materialTextures(material,textures);
     }
     if(roomGroups.length) textureSets.set(room,textures);
     return textures;
   }
-  return {surfaces,overviewSelection:selections[0],configure,setCameraView,setCeilingGlow,
+  function setFinish(id) {
+    if(!applyFinish?.(id)) return false;
+    textureSets.clear();
+    return true;
+  }
+  return {setFinish,surfaces,overviewSelection:selections[0],configure,setCameraView,setCeilingGlow,
     setReflectionVisibility,hasWallMirror,roomTextures,ready};
 }

@@ -151,3 +151,42 @@ test('decode an available image before the next block and never consume partial 
   assert.deepEqual(decoded,[[1,2,3],[4,5,6]]);
   assert.deepEqual([...new Uint8Array(await cache.get('buffer:2'))],[4,5,6]);
 });
+
+test('early image blocks are read once, retain padding and use the selected model namespace',async t=>{
+  const {startImageDecoding}=await import('../src/embedded-model.js');
+  const {document,createImageBitmap}=globalThis;
+  t.after(()=>{
+    if(document) globalThis.document=document; else delete globalThis.document;
+    if(createImageBitmap) globalThis.createImageBitmap=createImageBitmap; else delete globalThis.createImageBitmap;
+  });
+  const parser=sample();
+  parser.json.buffers=[{byteLength:5},{uri:'apartment-images-1.bin',byteLength:4}];
+  parser.json.bufferViews[0]={buffer:1,byteLength:3};
+  const cached=new Map();
+  parser.cache={add:(key,value)=>cached.set(key,value)};
+  let reads=0,decodes=0;
+  globalThis.document={
+    readyState:'complete',
+    getElementById(id) {
+      assert.equal(id,'layout-1-apartment-images-1');
+      reads++;
+      return {textContent:'AQIDAA==',remove(){}};
+    },
+  };
+  globalThis.createImageBitmap=async(blob,options)=>{
+    decodes++;
+    assert.equal(blob.type,'image/jpeg');
+    assert.equal(options.premultiplyAlpha,'none');
+    assert.equal(options.colorSpaceConversion,'none');
+    assert.deepEqual([...new Uint8Array(await blob.arrayBuffer())],[1,2,3]);
+    return {width:1,height:1};
+  };
+  const assets={prefix:'layout-1-',earlyImages:[{index:0,buffer:1,byteLength:3,length:4,mimeType:'image/jpeg'}]};
+  const early=startImageDecoding(assets);
+  await early.images[0];
+  preloadEmbeddedImages(parser,assets,early).beforeRoot();
+  assert.equal((await parser.sourceCache[0]).image,await early.images[0]);
+  assert.equal((await cached.get('buffer:1')).byteLength,4);
+  assert.equal(reads,1);
+  assert.equal(decodes,1);
+});

@@ -49,7 +49,18 @@ export function splitModel(glb) {
   text.copy(header,20);
   header.writeUInt32LE(geometrySize,20+length);
   header.writeUInt32LE(0x004e4942,24+length);
-  return {model:Buffer.concat([header,...parts[0]]),images:parts.slice(1).map(block=>Buffer.concat(block)),hints:programHints(json)};
+  // A large texture can occupy an entire block. Its byte range is known
+  // without inflating the geometry, so decode it while glTF is loading.
+  const earlyImages=[];
+  for(const [index,{bufferView,mimeType}] of json.images.entries()) {
+    const {buffer,byteLength,byteOffset}=json.bufferViews[bufferView];
+    const length=json.buffers[buffer].byteLength;
+    if(buffer&&byteOffset===0&&byteLength>=3*1024*1024&&length-byteLength<4&&
+        (mimeType==='image/png'||mimeType==='image/jpeg'))
+      earlyImages.push({index,buffer,byteLength,length,mimeType});
+  }
+  return {model:Buffer.concat([header,...parts[0]]),images:parts.slice(1).map(block=>Buffer.concat(block)),
+    hints:programHints(json),earlyImages};
 }
 
 // Only shader switches matter for speculative compilation. Three still

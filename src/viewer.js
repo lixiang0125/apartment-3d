@@ -11,7 +11,7 @@ import { createViewPrograms } from './view-programs.js';
 import { createPresetFrames } from './preset-frames.js';
 import { createShadowState } from './render-shadows.js';
 import { createApartment } from './model.js';
-import { balconySun, center, inside, livingWindowSun, outline, roomById, rooms, viewpoints } from './plan.js';
+import { activeLayout, balconySun, center, inside, livingWindowSun, outline, roomById, rooms, viewpoints } from './plan.js';
 import { walkStep } from './navigation.js';
 import { readEmbeddedArchive } from './embedded-model.js';
 import { createFrameBudget } from './frame-budget.js';
@@ -65,6 +65,7 @@ const primarySun={position:[17.1,10.8,19.1],target:[9.32,.24,7.17]};
 function createFloorReflection(floors,height) {
   const floorShapes=rooms.filter(room=>floors.includes(room.floor)).map(room=>
     new T.ShapeGeometry(new T.Shape(room.shape.map(([x,z])=>new T.Vector2(x,-z)))));
+  if(!floorShapes.length) return null;
   const geometry=mergeGeometries(floorShapes);
   for(const shape of floorShapes) shape.dispose();
   const shader=Reflector.ReflectorShader;
@@ -105,8 +106,11 @@ function createFloorReflection(floors,height) {
   return floor;
 }
 
-export function startViewer({element, onPick, onMeasure, onFrame}) {
-  const renderer = new T.WebGLRenderer({antialias:true,alpha:false});
+export function createRenderer() {
+  return new T.WebGLRenderer({antialias:true,alpha:false});
+}
+
+export function startViewer({renderer,element, onPick, onMeasure, onFrame}) {
   element.setAttribute('aria-busy','true');
   const presetFrames=createPresetFrames(renderer);
   const parallelCompile=renderer.extensions.has('KHR_parallel_shader_compile');
@@ -210,8 +214,10 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   scene.add(fill);
 
   const reflections=createReflectionReuse(renderer);
-  const model=createApartment(scene,readEmbeddedArchive('apartment-data'),reflections);
+  const assets=__APARTMENT_CATALOG__[activeLayout.id];
+  const model=createApartment(scene,readEmbeddedArchive(assets.prefix+'apartment-data'),reflections,assets);
   Promise.all([model.ready,landscapeReady,prepareEnvironment()]).then(()=>{
+    model.setFinish(state?.style);
     startup?.mirrors(scene);
     element.dataset.assets='ready';
     sceneChanged();
@@ -229,7 +235,8 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   let activeFloor, stillView;
   function attachFloors(floors) {
     for(const [id,reflection] of Object.entries(floors)) {
-      scene.add(reflections.attach(reflection,'floor:'+id));
+      if(reflection) scene.add(reflections.attach(reflection,'floor:'+id));
+      else delete floors[id];
     }
     return floors;
   }
@@ -311,7 +318,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   let prefetchFailed=false;
   // Prepare single-camera views before the wider mirror passes. Explicit
   // room picks and hover requests always take priority over this order.
-  const uploadOrder=['primary','study','bed','kitchen','living','balcony','dining','entry','suite','hall','bath'];
+  const uploadOrder=activeLayout.uploadOrder;
 
   const gl=renderer.getContext();
   const frameBudget=createFrameBudget(gl);
@@ -418,7 +425,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     sizeInteriorTargets();
     renderer.domElement.style.width=canvasWidth+'px';
     renderer.domElement.style.height=canvasHeight+'px';
-    const vertical=Math.max(7.18,7.70/aspect);
+    const vertical=Math.max(7.18,7.70/aspect)*(activeLayout.overviewScale??1);
     exterior.left=-vertical*aspect;
     exterior.right=vertical*aspect;
     exterior.top=vertical;
@@ -556,6 +563,10 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     try {
       const materials=renderer.compile(visible,camera,scene);
       if(!element.dataset.firstFrame&&camera===interior) {
+        // Allocate the full-resolution buffers alongside initial texture
+        // uploads, before the first draw needs all three render passes.
+        for(const target of Object.values(restTargets)) renderer.initRenderTarget(target);
+        shadowState.update(camera);
         uploading=key;
         uploadFirstView(key,textures).catch(console.warn).finally(()=>{
           if(uploading!==key) return;
@@ -679,7 +690,15 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     const changedFraming=state?.compareAspect!==next.compareAspect;
     const changedLayers=state?.showFurniture!==next.showFurniture||
       state?.showCabinetry!==next.showCabinetry||state?.showStructure!==next.showStructure;
-    if(state&&(modeChange||changedRoom||changedFraming||changedLayers||reframe)) {
+    const changedStyle=state?.style!==next.style;
+    if(changedStyle&&model.setFinish(next.style)) {
+      // Material values change, but the camera, shaders and shadow casters do not.
+      // Clear only caches that contain pixels from the old palette.
+      presetFrames.clear();
+      reflections.clear();
+      stillView=undefined;
+    }
+    if(state&&(changedStyle||modeChange||changedRoom||changedFraming||changedLayers||reframe)) {
       presentUI=true;
       element.setAttribute('aria-busy','true');
     }
@@ -1101,8 +1120,8 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     if(moving&&now<paceUntil) frameBudget.submit();
     finishFrame();
   }
-  const startup=parallelCompile&&supportsContactShadows&&typeof __APARTMENT_PROGRAMS__!=='undefined'
-    ? prelink(renderer,interior,__APARTMENT_PROGRAMS__):null;
+  const startup=parallelCompile&&supportsContactShadows
+    ? prelink(renderer,interior,assets.hints):null;
   requestFrame();
   return {update,zoom,setMeasure,prefetch,prefetchOverview};
 }

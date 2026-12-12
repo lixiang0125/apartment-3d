@@ -14,13 +14,20 @@ function parse(bytes) {
 test('keep every model and image view byte-identical when splitting the offline GLB',async()=>{
   const glb=await readFile(new URL('../src/media/apartment-fittings.glb',import.meta.url));
   const original=parse(glb);
-  const {model,images,hints}=splitModel(glb);
+  const {model,images,hints,earlyImages}=splitModel(glb);
   const {json,bin}=parse(model);
   assert.deepEqual(json.accessors,original.json.accessors);
   assert.deepEqual(json.images,original.json.images);
   assert.deepEqual(json.materials,original.json.materials);
   assert.equal(json.bufferViews.length,original.json.bufferViews.length);
   assert.ok(images.length>1);
+  assert.ok(earlyImages.length>0);
+  for(const entry of earlyImages) {
+    const {mimeType,bufferView}=json.images[entry.index];
+    const {buffer,byteLength,byteOffset}=json.bufferViews[bufferView];
+    assert.equal(byteOffset,0);
+    assert.deepEqual(entry,{index:entry.index,buffer,byteLength,length:images[buffer-1].length,mimeType});
+  }
   assert.equal(json.buffers.length,images.length+1);
   for(const [i,bytes] of images.entries()) {
     assert.equal(json.buffers[i+1].uri,'apartment-images-'+(i+1)+'.bin');

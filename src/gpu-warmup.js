@@ -6,10 +6,13 @@ const idleBytes=96*1024*1024;
 export function texturesOf(object, into) {
   if(!object.isMesh) return;
   const materials=Array.isArray(object.material)?object.material:[object.material];
-  for(const material of materials) {
-    for(const texture of Object.values(material)) {
-      if(texture?.isTexture&&!texture.isRenderTargetTexture&&texture.image?.width) into.add(texture);
-    }
+  for(const material of materials) materialTextures(material,into);
+}
+
+export function materialTextures(material,into) {
+  for(const key in material) {
+    const texture=material[key];
+    if(texture?.isTexture&&!texture.isRenderTargetTexture&&texture.image?.width) into.add(texture);
   }
 }
 
