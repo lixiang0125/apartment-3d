@@ -365,16 +365,25 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     previousFov=interior.fov;
   }
 
-  function sizeInteriorTargets() {
+  function sizeInteriorTargets(prime=false) {
     renderer.getDrawingBufferSize(renderSize);
     if(!supportsContactShadows) return;
-    const pixelRatio=renderer.getPixelRatio();
-    const scale=moving?Math.min(1,movingPixelRatio/pixelRatio):1;
+    const motion=prime||moving;
+    const scale=motion?Math.min(1,movingPixelRatio/renderer.getPixelRatio()):1;
     const width=Math.max(1,Math.floor(renderSize.x*scale));
     const height=Math.max(1,Math.floor(renderSize.y*scale));
-    const targets=moving?(motionTargets??={
+    const targets=motion?(motionTargets??={
       color:colorTarget(0),gtao:restTargets.gtao.clone(),denoise:restTargets.denoise.clone(),
     }):restTargets;
+    const aoScale=motion?.31:.67;
+    const aoWidth=Math.ceil(width*aoScale),aoHeight=Math.ceil(height*aoScale);
+    targets.color.setSize(width,height);
+    if(prime) {
+      targets.gtao.setSize(aoWidth,aoHeight);
+      targets.denoise.setSize(aoWidth,aoHeight);
+      for(const target of Object.values(targets)) renderer.initRenderTarget(target);
+      return;
+    }
     if(activeTargets!==targets) {
       activeTargets=targets;
       sceneColor=targets.color;
@@ -385,9 +394,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       // Geometry depth, not translucent shades or reflections, feeds AO.
       contactShadows.setGBuffer(sceneColor.depthTexture);
     }
-    sceneColor.setSize(width,height);
-    const aoScale=moving?.31:.67;
-    contactShadows.setSize(Math.ceil(width*aoScale),Math.ceil(height*aoScale));
+    contactShadows.setSize(aoWidth,aoHeight);
     output.uniforms.sourceTexel.value.set(1/width,1/height);
     output.uniforms.recoverEdges.value=moving&&scale<1;
   }
@@ -465,7 +472,6 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     return preparingViews.prepare(key,()=>compileView(key,camera,overview),
       camera!==previewCamera);
   }
-
   // During cold start a single upload burst can take longer than a dozen
   // frames. Let the browser dispatch input between uploads and keep the
   // original full-quality draw pending until all its resources are ready.
@@ -679,7 +685,11 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     }
     // Returning to a cached interior often leads straight into a drag. Keep
     // unsolicited compiles out of that input window, but keep hover responsive.
-    if(state&&modeChange) prefetchAt=Math.max(prefetchAt,performance.now()+160);
+    if(state&&modeChange) {
+      const quietUntil=performance.now()+160;
+      prefetchAt=Math.max(prefetchAt,quietUntil);
+      if(next.mode==='interior') previewAfter=Math.max(previewAfter,quietUntil);
+    }
     state={...next};
     if(modeChange||changedRoom||changedFraming||changedLayers) prefetchIntent=undefined;
     if(changedFraming) size();
@@ -691,7 +701,20 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       finishFrame();
       return;
     }
+    if(key&&startup&&element.dataset.firstFrame&&lookPending) {
+      queueMicrotask(()=>prepareActiveView(key));
+    }
     invalidate();
+  }
+
+  // Start linking the selected pose before the next animation frame.
+  // Rendering still runs on rAF. A new selection or gesture wins.
+  function prepareActiveView(key) {
+    if(!lookPending||key!==presetKey()||!dirty||pointer||keys.size) return;
+    applySceneLook(state);
+    lookPending=false;
+    const programKey=activeCamera===interior?key:overviewKey;
+    if(preparingPreset(programKey,activeCamera)) waitingForView=programKey;
   }
 
   // Both a click and a frame immediately after movement can hit this cache.
@@ -700,12 +723,16 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     if(!key||!presetFrames.show(key)) return false;
     stillView={view:key,key};
     activeCamera.updateMatrixWorld();
-    if(lookPending) window.requestIdleCallback?.(idle=>{
-      if(!lookPending||key!==presetKey()||idle.timeRemaining()<5||pointer||keys.size) return;
+    // The cached image can be presented as the live view is restored.
+    // Don't wait for an idle slot that might not precede the next drag.
+    gl.flush();
+    if(lookPending) queueMicrotask(()=>{
+      if(!lookPending||key!==presetKey()) return;
       applySceneLook(state);
       lookPending=false;
       syncSceneTransforms();
       shadowState.update(activeCamera);
+      if(activeCamera===interior&&!renderer.shadowMap.needsUpdate) model.setCameraView(interior,true);
     });
     return true;
   }
@@ -975,6 +1002,17 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       queueRoomTextures();
       previewAfter=performance.now()+90;
       performance.mark('apartment:first-frame');
+      // Queue the overview only after the indoor draw has been submitted.
+      // A direct click shares the same program handles.
+      if(startup) {
+        const generation=compileGeneration;
+        setTimeout(()=>{
+          if(document.hidden||generation!==compileGeneration||moving||pointer||keys.size||dirty||state.mode!=='interior'||
+            state.room!=='living'||state.compareAspect||state.measure||prefetchIntent||
+            preparingViews.has(overviewKey)||navigator.scheduling?.isInputPending?.()) return;
+          startup.overview();
+        });
+      }
       const deadline=performance.now()+90;
       if(startup) window.requestIdleCallback?.(function bind(idle) {
         if(performance.now()>deadline||moving||pointer||keys.size||dirty||state.room!=='living'||prefetchIntent||
@@ -1056,6 +1094,9 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       else renderer.render(scene,activeCamera);
       shadowState.retain();
       if(key&&!cached) presetFrames.save(key,renderSize.x,renderSize.y);
+      // Allocate motion buffers on the first overview, off the initial
+      // indoor loading path and before the return gesture needs them.
+      if(!indoors&&!motionTargets) sizeInteriorTargets(true);
     }
     if(moving&&now<paceUntil) frameBudget.submit();
     finishFrame();

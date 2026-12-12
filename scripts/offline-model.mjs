@@ -14,30 +14,42 @@ export function splitModel(glb) {
     throw Error('Expected a self-contained GLB with embedded images');
   const bin=glb.subarray(end+8);
   const images=new Set(json.images.map(i=>i.bufferView));
-  const parts=[[],[]], sizes=[0,0];
-  for(const [index,view] of json.bufferViews.entries()) {
+  // Keep geometry in export order. Put the largest images first so the
+  // browser can decode them while it is still parsing later blocks.
+  const entries=[...json.bufferViews.entries()];
+  const size=([i,view])=>images.has(i)?view.byteLength:0;
+  entries.sort((a,b)=>size(b)-size(a));
+  const parts=[[]];
+  json.buffers[0].byteLength=0;
+  for(const [index,view] of entries) {
     const offset=view.byteOffset??0;
     if(view.buffer!==0||offset+view.byteLength>bin.length) throw Error('Invalid GLB view '+index);
-    const stream=images.has(index)?1:0;
-    view.buffer=stream;
-    view.byteOffset=sizes[stream];
+    if(images.has(index)) {
+      // Never split a glTF buffer view between blocks.
+      if(parts.length===1||json.buffers.at(-1).byteLength>=3*1024*1024) {
+        json.buffers.push({byteLength:0,uri:'apartment-images-'+parts.length+'.bin'});
+        parts.push([]);
+      }
+      view.buffer=parts.length-1;
+    }
+    const stream=json.buffers[view.buffer];
+    view.byteOffset=stream.byteLength;
     const padding=(4-view.byteLength%4)%4;
-    parts[stream].push(bin.subarray(offset,offset+view.byteLength));
-    if(padding) parts[stream].push(Buffer.alloc(padding));
-    sizes[stream]+=view.byteLength+padding;
+    parts[view.buffer].push(bin.subarray(offset,offset+view.byteLength));
+    if(padding) parts[view.buffer].push(Buffer.alloc(padding));
+    stream.byteLength+=view.byteLength+padding;
   }
-  json.buffers[0].byteLength=sizes[0];
-  json.buffers.push({byteLength:sizes[1],uri:'apartment-images.bin'});
+  const geometrySize=json.buffers[0].byteLength;
   const text=Buffer.from(JSON.stringify(json));
   const length=Math.ceil(text.length/4)*4;
   const header=Buffer.alloc(28+length,32);
   glb.copy(header,0,0,20);
-  header.writeUInt32LE(header.length+sizes[0],8);
+  header.writeUInt32LE(header.length+geometrySize,8);
   header.writeUInt32LE(length,12);
   text.copy(header,20);
-  header.writeUInt32LE(sizes[0],20+length);
+  header.writeUInt32LE(geometrySize,20+length);
   header.writeUInt32LE(0x004e4942,24+length);
-  return {model:Buffer.concat([header,...parts[0]]),images:Buffer.concat(parts[1]),hints:programHints(json)};
+  return {model:Buffer.concat([header,...parts[0]]),images:parts.slice(1).map(block=>Buffer.concat(block)),hints:programHints(json)};
 }
 
 // Only shader switches matter for speculative compilation. Three still
@@ -80,5 +92,15 @@ export function programHints({nodes,meshes,materials}) {
       variants.set(JSON.stringify(flags),flags);
     }
   }
+  // Match the default exterior layers in model.configure. Indoor-only
+  // fixtures do not contribute to the exterior shader's light count.
+  function countPoints(node) {
+    const meta=node.extras;
+    let count=Number(meta?.pointPower!==undefined&&!meta.nativeOnly);
+    for(const child of node.children??[]) count+=countPoints(nodes[child]);
+    return count;
+  }
+  const exterior=nodes.filter(node=>['floor','fixed','moveable'].includes(node.extras?.layer));
+  lights.overview={areas:0,spots:0,shadows:0,points:exterior.reduce((n,node)=>n+countPoints(node),0)};
   return {lights,points,variants:[...variants.values()]};
 }

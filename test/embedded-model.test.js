@@ -56,7 +56,7 @@ test('bind split images offline even when the browser needs the standard texture
   const parser=sample();
   const entries=new Map();
   parser.cache={add:(key,value)=>entries.set(key,value)};
-  parser.json.buffers=[{byteLength:5},{uri:'apartment-images.bin',byteLength:3}];
+  parser.json.buffers=[{byteLength:5},{uri:'apartment-images-1.bin',byteLength:3}];
   parser.json.bufferViews[0]={buffer:1,byteLength:3};
   parser.textureLoader.isImageBitmapLoader=false;
   const saved=globalThis.document;
@@ -65,7 +65,7 @@ test('bind split images offline even when the browser needs the standard texture
   globalThis.document={
     readyState:'complete',
     getElementById(id) {
-      assert.equal(id,'apartment-images');
+      assert.equal(id,'apartment-images-1');
       return {textContent:'AQID',remove:()=>{removed=true;}};
     },
   };
@@ -115,4 +115,39 @@ test('never decode a partial script block when the viewer starts during HTML par
   assert.equal(new TextDecoder().decode(await bytes),'geometry');
   page.dispatchEvent(new Event('DOMContentLoaded'));
   assert.equal(reads,1);
+});
+
+test('decode an available image before the next block and never consume partial data',async t=>{
+  const saved=globalThis.document,decode=globalThis.createImageBitmap;
+  t.after(()=>{
+    if(saved) globalThis.document=saved; else delete globalThis.document;
+    if(decode) globalThis.createImageBitmap=decode; else delete globalThis.createImageBitmap;
+  });
+  const page=globalThis.document=new EventTarget();
+  page.readyState='loading';
+  const blocks=new Map([
+    ['apartment-images-1-ready',{}],
+    ['apartment-images-1',{textContent:'AQID',remove(){}}],
+    ['apartment-images-2',{textContent:'partial',remove(){}}],
+  ]);
+  page.getElementById=id=>blocks.get(id);
+  const parser=sample(),cache=new Map();
+  parser.cache={add:(key,entry)=>cache.set(key,entry)};
+  parser.json.buffers=[{byteLength:5},...['1','2'].map(i=>({uri:'apartment-images-'+i+'.bin',byteLength:3}))];
+  parser.json.bufferViews=[1,2].map(buffer=>({buffer,byteLength:3}));
+  parser.json.images=[0,1].map(bufferView=>({bufferView,mimeType:'image/jpeg'}));
+  const decoded=[];
+  globalThis.createImageBitmap=async blob=>{
+    decoded.push([...new Uint8Array(await blob.arrayBuffer())]);
+    return {width:1,height:1};
+  };
+  preloadEmbeddedImages(parser).beforeRoot();
+  assert.ok(cache.has('buffer:2'));
+  await parser.sourceCache[0];
+  assert.deepEqual(decoded,[[1,2,3]]);
+  blocks.get('apartment-images-2').textContent='BAUG';
+  page.dispatchEvent(new Event('apartment-images-2'));
+  await parser.sourceCache[1];
+  assert.deepEqual(decoded,[[1,2,3],[4,5,6]]);
+  assert.deepEqual([...new Uint8Array(await cache.get('buffer:2'))],[4,5,6]);
 });

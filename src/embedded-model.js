@@ -55,13 +55,24 @@ function cacheAttributes(parser,buffer) {
   }
 }
 
-// The second buffer is local to this document, including for browsers using
-// Three's standard image loader. Never fetch the logical URI over the network.
-function bindImages(parser) {
-  const bytes=takeBytes('apartment-images');
-  if(bytes.byteLength!==parser.json.buffers[1].byteLength) throw Error('Invalid offline image buffer');
-  parser.cache.add('buffer:1',Promise.resolve(bytes.buffer));
-  return bytes.buffer;
+// Register the local buffer promises before GLTFLoader can request a URI.
+// The following script marker means the entire base64 block is available.
+function imageBuffer(id,byteLength) {
+  function read() {
+    const bytes=takeBytes(id);
+    if(bytes.length!==byteLength) throw Error('Invalid offline image buffer');
+    return bytes.buffer;
+  }
+  if(document.readyState!=='loading'||document.getElementById(id+'-ready')) return Promise.resolve(read());
+  return new Promise(resolve=>{
+    function ready() {
+      document.removeEventListener(id,ready);
+      document.removeEventListener('DOMContentLoaded',ready);
+      resolve();
+    }
+    document.addEventListener(id,ready);
+    document.addEventListener('DOMContentLoaded',ready);
+  }).then(read);
 }
 
 // Start embedded bitmap decoding alongside node/mesh parsing. GLTFLoader
@@ -72,23 +83,30 @@ export function preloadEmbeddedImages(parser) {
     beforeRoot() {
       const buffer=parser.extensions.KHR_binary_glTF?.body;
       if(buffer&&parser.cache) cacheAttributes(parser,buffer);
-      if(parser.json.buffers?.[1]?.uri!=='apartment-images.bin') return preload(buffer);
-      if(document.readyState!=='loading') return preload(buffer,bindImages(parser));
-      return new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}))
-        .then(()=>preload(buffer,bindImages(parser)));
+      const sources=[buffer];
+      for(const [i,entry] of (parser.json.buffers??[]).entries()) {
+        const id='apartment-images-'+i;
+        if(entry.uri!==id+'.bin') continue;
+        sources[i]=imageBuffer(id,entry.byteLength);
+        parser.cache.add('buffer:'+i,sources[i]);
+      }
+      // Do not block geometry or other bitmaps on the last image block.
+      preload(sources);
     },
   };
 
-  function preload(buffer,imagesBuffer) {
+  function preload(sources) {
     if(!parser.textureLoader?.isImageBitmapLoader||!parser.sourceCache) return;
     const {images=[],bufferViews=[]}=parser.json;
     images.forEach(({bufferView,mimeType,extras},index)=>{
       const view=bufferViews[bufferView];
-      const source=view?.buffer===0?buffer:view?.buffer===1?imagesBuffer:null;
+      const source=sources[view?.buffer];
       if(!source||view.extensions||!['image/jpeg','image/png'].includes(mimeType)) return;
-      const bytes=new Uint8Array(source,view.byteOffset??0,view.byteLength);
-      const blob=new Blob([bytes],{type:mimeType});
-      const bitmap=createImageBitmap(blob,{...parser.textureLoader.options,colorSpaceConversion:'none'});
+      const bitmap=Promise.resolve(source).then(buffer=>{
+        const bytes=new Uint8Array(buffer,view.byteOffset??0,view.byteLength);
+        const blob=new Blob([bytes],{type:mimeType});
+        return createImageBitmap(blob,{...parser.textureLoader.options,colorSpaceConversion:'none'});
+      });
       parser.sourceCache[index]=bitmap.then(image=>{
         const texture=new Texture(image);
         texture.userData={...extras,mimeType};

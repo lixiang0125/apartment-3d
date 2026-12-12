@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { splitModel } from '../scripts/offline-model.mjs';
+import { splitModel, programHints } from '../scripts/offline-model.mjs';
 
 function parse(bytes) {
   const end=20+bytes.readUInt32LE(12);
@@ -20,15 +20,19 @@ test('keep every model and image view byte-identical when splitting the offline 
   assert.deepEqual(json.images,original.json.images);
   assert.deepEqual(json.materials,original.json.materials);
   assert.equal(json.bufferViews.length,original.json.bufferViews.length);
-  assert.equal(json.buffers[1].uri,'apartment-images.bin');
-  assert.equal(json.buffers[1].byteLength,images.length);
+  assert.ok(images.length>1);
+  assert.equal(json.buffers.length,images.length+1);
+  for(const [i,bytes] of images.entries()) {
+    assert.equal(json.buffers[i+1].uri,'apartment-images-'+(i+1)+'.bin');
+    assert.equal(json.buffers[i+1].byteLength,bytes.length);
+  }
   const photos=new Set(json.images.map(image=>image.bufferView));
   for(const [index,view] of json.bufferViews.entries()) {
     const old=original.json.bufferViews[index];
     const offset=old.byteOffset??0;
-    assert.equal(view.buffer,photos.has(index)?1:0);
+    assert.equal(view.buffer>0,photos.has(index));
     assert.equal(view.byteOffset%4,0);
-    const bytes=view.buffer===1?images:bin;
+    const bytes=view.buffer?images[view.buffer-1]:bin;
     assert.ok(bytes.subarray(view.byteOffset,view.byteOffset+view.byteLength)
       .equals(original.bin.subarray(offset,offset+old.byteLength)), 'Changed buffer view '+index);
   }
@@ -36,4 +40,17 @@ test('keep every model and image view byte-identical when splitting the offline 
   assert.ok(hints.variants.length<json.materials.length);
   assert.ok(hints.variants.some(item=>item.maps.includes('map')));
   assert.throws(()=>splitModel(glb.subarray(0,-1)),/GLB/);
+});
+
+test('count default overview lights through nested visible layers only',()=>{
+  const lamp=()=>({extras:{pointPower:1}});
+  const {points,lights}=programHints({nodes:[
+    {extras:{layer:'floor'},children:[1]},{children:[2,3]},lamp(),
+    {extras:{pointPower:1,nativeOnly:true}},
+    {extras:{layer:'interior-fixed'},children:[5]},lamp(),
+    {extras:{layer:'fixed'},children:[7]},lamp(),
+    {extras:{layer:'moveable'},children:[9]},lamp(),
+  ]});
+  assert.equal(points,4);
+  assert.deepEqual(lights.overview,{points:3,areas:0,spots:0,shadows:0});
 });

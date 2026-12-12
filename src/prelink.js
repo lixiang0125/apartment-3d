@@ -40,12 +40,12 @@ export function prelink(renderer,camera,{variants,points,lights}) {
     }
     rig(T.HemisphereLight,1);
     rig(T.DirectionalLight,2,1);
-    rig(T.PointLight,points);
+    rig(T.PointLight,rigSpec.points??points);
     rig(T.RectAreaLight,areas);
     rig(T.SpotLight,spots,shadows);
     const previous=renderer.getRenderTarget();
     try {
-      renderer.setRenderTarget(target);
+      renderer.setRenderTarget(rigSpec===lights.overview?null:target);
       const materials=renderer.compile(meshes,camera,scene);
       if(rigSpec===lights.suite) {
         for(const material of materials) {
@@ -108,5 +108,16 @@ export function prelink(renderer,camera,{variants,points,lights}) {
     }
     return bindings.size>0;
   }
-  return {mirrors,prime};
+  // Limit the post-submit job to expensive physical materials. Linking
+  // every variant here delays direct room clicks on a busy driver. The
+  // foreground view queries readiness and fills in any missing programs.
+  function overview() {
+    if(released||!lights.overview) return;
+    const physical=new T.Group();
+    for(const {material} of group.children) {
+      if(material.isMeshPhysicalMaterial) physical.add(new T.Mesh(geometry,material));
+    }
+    prepare(lights.overview,physical);
+  }
+  return {mirrors,prime,overview};
 }

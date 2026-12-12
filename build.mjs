@@ -48,4 +48,7 @@ const block=(id,data)=>'<script type="application/octet-stream" id="'+id+'">'+da
 await writeFile('户型导览.html', page.replace('</body>', () =>
   block('apartment-data',gzipSync(model,{level:6}))+block('room-probe',probe)+
   '<script>document.dispatchEvent(new Event("apartment-archives"))</script>\n'+
-  block('apartment-images',images)+'</body>'));
+  images.map((bytes,i)=>{
+    const id='apartment-images-'+(i+1);
+    return block(id,bytes)+'<script id="'+id+'-ready">document.dispatchEvent(new Event("'+id+'"))</script>\n';
+  }).join('')+'</body>'));
