@@ -9,6 +9,7 @@ import { batchFittings, fitStaticBounds, wallOcclusionTest } from './render-batc
 import { addAreaLightSheen, installLighting } from './lighting.js';
 import coolLight from './light-palette.json';
 import { texturesOf } from './gpu-warmup.js';
+import { preloadEmbeddedImages } from './embedded-model.js';
 
 installLighting();
 
@@ -329,7 +330,7 @@ export function createApartment(scene, loadModel, reflectionReuse) {
     }
   }
 
-  const ready=loadModel.then(buffer=>new GLTFLoader().parseAsync(buffer,'')).then(({scene:fittings})=>{
+  const ready=loadModel.then(buffer=>new GLTFLoader().register(preloadEmbeddedImages).parseAsync(buffer,'')).then(({scene:fittings})=>{
     const mirrorSurfaces=[];
     const lightMounts=[];
     const size=new T.Vector3();
@@ -497,6 +498,9 @@ export function createApartment(scene, loadModel, reflectionReuse) {
       mesh.visible=shower||!reflector.visible;
     }
   }
+  function hasWallMirror() {
+    return mirrors.some(({mesh,enabled})=>enabled&&mesh.userData.mirrorFinish==='mirror');
+  }
   const textureSets=new Map();
   function roomTextures(room) {
     if(textureSets.has(room)) return textureSets.get(room);
@@ -508,5 +512,5 @@ export function createApartment(scene, loadModel, reflectionReuse) {
     return textures;
   }
   return {surfaces,overviewSelection:selections[0],configure,setCameraView,setCeilingGlow,
-    setReflectionVisibility,roomTextures,ready};
+    setReflectionVisibility,hasWallMirror,roomTextures,ready};
 }

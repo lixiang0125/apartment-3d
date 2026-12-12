@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createInteriorOutput } from './interior-output.js';
+import { createViewPrograms } from './view-programs.js';
 import { createPresetFrames } from './preset-frames.js';
 import { createShadowState } from './render-shadows.js';
 import { createApartment } from './model.js';
@@ -108,7 +109,12 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   element.setAttribute('aria-busy','true');
   const presetFrames=createPresetFrames(renderer);
   const parallelCompile=renderer.extensions.has('KHR_parallel_shader_compile');
-  const preparingViews=new Map();
+  let waitingForView;
+  const preparingViews=createViewPrograms(renderer,key=>{
+    // Ignore a completion from a previous room, including a cancelled click.
+    if(key===waitingForView) invalidate();
+    queuePreview();
+  });
   const turnWarmups=new Map();
   let compileGeneration=0;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.7));
@@ -273,7 +279,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   const verticalAxis = new T.Vector3(0,1,0);
   let measuring=false;
   let points=[];
-  let state;
+  let state, viewKey, overviewKey;
   let lookPending=true;
   let activeCamera=exterior;
   let dirty=true;
@@ -301,7 +307,9 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   let prefetchIntent;
   let prefetchAt=0;
   let prefetchFailed=false;
-  const uploadOrder=['primary','suite','hall','study','bed','living','balcony','dining','kitchen','entry','bath'];
+  // Prepare single-camera views before the wider mirror passes. Explicit
+  // room picks and hover requests always take priority over this order.
+  const uploadOrder=['primary','study','bed','kitchen','living','balcony','dining','entry','suite','hall','bath'];
 
   const gl=renderer.getContext();
   const frameBudget=createFrameBudget(gl);
@@ -333,6 +341,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   controls.addEventListener('start',invalidate);
   renderer.domElement.addEventListener('webglcontextrestored',()=>{
     presetFrames.clear();
+    waitingForView=undefined;
     preparingViews.clear();
     turnWarmups.clear();
     compileGeneration++;
@@ -382,7 +391,10 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
 
   function size() {
     const {clientWidth:w,clientHeight:h}=element;
-    if(!w || !h) return;
+    if(!w||!h) {
+      if(state) indexView();
+      return;
+    }
     const aspect=w/h;
     const referenceAspect=state?.compareAspect;
     const canvasWidth=referenceAspect?Math.min(w,Math.round(h*referenceAspect)):w;
@@ -404,6 +416,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     exterior.updateProjectionMatrix();
     interior.aspect=canvasWidth/canvasHeight;
     interior.updateProjectionMatrix();
+    if(state) indexView();
     invalidate();
   }
   new ResizeObserver(size).observe(element);
@@ -432,18 +445,25 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     if(!state||state.measure||!preset||moving||element.dataset.assets!=='ready'||
       !preset.position.equals(activeCamera.position)||!preset.rotation.equals(activeCamera.quaternion)||
       preset.zoom!==activeCamera.zoom||preset.fov!==activeCamera.fov) return;
-    return frameKey(state,activeCamera);
+    return viewKey;
   }
 
-  function overviewProgramKey() {
+  // Dimensions and layer selection change on navigation or resize only.
+  // Orbiting, walking and turning all reuse the same view identity.
+  function indexView() {
+    viewKey=frameKey(state,state.mode==='interior'?interior:exterior);
     const {showFurniture,showCabinetry,showStructure}=state;
-    return JSON.stringify(['orbit',showFurniture,showCabinetry,showStructure]);
+    overviewKey=JSON.stringify(['orbit',showFurniture,showCabinetry,showStructure]);
+    waitingForView=undefined;
   }
-  function preparingPreset(key,camera=interior,background=false) {
+  function preparingPreset(key,camera) {
     const overview=camera===exterior;
     if(!parallelCompile||(!overview&&!supportsContactShadows)) return false;
-    if(preparingViews.has(key)) return preparingViews.get(key);
-    preparingViews.set(key,true);
+    return preparingViews.prepare(key,()=>compileView(key,camera,overview),
+      camera!==previewCamera);
+  }
+
+  function compileView(key,camera,overview) {
     syncSceneTransforms();
     camera.updateMatrixWorld();
     // Include the near edge of a first pan, without changing the displayed
@@ -455,81 +475,68 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       compileProjection.multiplyMatrices(compileCamera.projectionMatrix,camera.matrixWorldInverse);
       compileFrustum.setFromProjectionMatrix(compileProjection);
     }
+    // A bathroom mirror also draws the space behind the eye. Prepare that
+    // pass's base layer in the same batch as the direct view.
+    const mirror=activeFloor&&model.hasWallMirror();
     const visible=new T.Group(), nearby=new T.Group();
-    const variants=new Set(), nearbyVariants=new Set();
+    const variants=new Set(), nearbyVariants=new Map();
     const textures=new Set();
     function collect(object) {
-      if(!object.isMesh) return;
+      if(!object.isMesh&&!(overview&&object.isLine)) return;
       const outside=!overview&&object.frustumCulled&&!compileFrustum.intersectsObject(object);
       const {geometry,material}=object;
-      if(outside) {
+      const deferred=outside&&!(mirror&&object.layers.isEnabled(0));
+      if(deferred) {
         if(!supportsContactShadows||!element.dataset.firstFrame||!window.requestIdleCallback) return;
         if(!geometry.boundingSphere) geometry.computeBoundingSphere();
         nearbyBounds.copy(geometry.boundingSphere).applyMatrix4(object.matrixWorld);
         if(nearbyBounds.center.distanceToSquared(camera.position)>(nearbyBounds.radius+2.5)**2) return;
-      } else {
-        texturesOf(object,textures);
       }
-      const candidates=outside?nearbyVariants:variants;
+      let signature=object;
       if(!Array.isArray(material)&&!Object.keys(geometry.morphAttributes).length) {
         const {normal,tangent,color}=geometry.attributes;
-        const signature=[material.id,Boolean(normal),Boolean(tangent),color?.itemSize??0,object.receiveShadow].join('/');
-        if(candidates.has(signature)) return;
-        candidates.add(signature);
+        signature=[material.id,Boolean(normal),Boolean(tangent),color?.itemSize??0,object.receiveShadow].join('/');
       }
-      const mesh=new T.Mesh(geometry,material);
-      mesh.receiveShadow=object.receiveShadow;
-      (outside?nearby:visible).add(mesh);
+      if(variants.has(signature)) return;
+      if(deferred) {
+        nearbyVariants.set(signature,object);
+        return;
+      }
+      // A later visible instance supersedes the same material behind the
+      // camera. Never queue another turn pass for an already linked variant.
+      nearbyVariants.delete(signature);
+      variants.add(signature);
+      if(!overview&&!outside) texturesOf(object,textures);
+      visible.add(proxy(object));
+    }
+    function proxy({isLine,geometry,material,receiveShadow}) {
+      const mesh=isLine?new T.Line(geometry,material):new T.Mesh(geometry,material);
+      mesh.receiveShadow=receiveShadow;
+      return mesh;
     }
     scene.traverseVisible(collect);
     if(overview) collect(model.overviewSelection);
     if(!overview) uploads.prioritize(textures);
-    // Thumbnail rendering is left to the real navigation frame. Uploading
-    // assets while compilation is outstanding never submits a full scene.
-    queuePreview(0);
-    renderer.setRenderTarget(overview?null:sceneColor);
-    let materials;
-    try {
-      materials=renderer.compile(visible,camera,scene);
-    } finally {
-      renderer.setRenderTarget(null);
-    }
-    // Snapshot program handles, not the mutable material.currentProgram that a
-    // hover or room switch can overwrite while the driver compiles.
-    const programs=new Set([...materials].flatMap(material=>{
-      const properties=renderer.properties.get(material);
-      return [...(properties.programs?.values()??[])];
-    }));
-    function waiting() {
-      for(const program of programs) if(program.isReady()) programs.delete(program);
-      return programs.size>0;
-    }
-    if(nearby.children.length) {
+    if(nearbyVariants.size) {
+      for(const object of nearbyVariants.values()) nearby.add(proxy(object));
       if(turnWarmups.size>=16) turnWarmups.delete(turnWarmups.keys().next().value);
       turnWarmups.set(key,nearby);
     }
-    if(!waiting()) {
-      preparingViews.set(key,false);
-      return false;
+    // Queue program links together. Querying the first program during a draw
+    // would serialize the driver's work for all remaining materials.
+    queuePreview(0);
+    const previousTarget=renderer.getRenderTarget();
+    renderer.setRenderTarget(overview?null:sceneColor);
+    try {
+      return renderer.compile(visible,camera,scene);
+    } finally {
+      renderer.setRenderTarget(previousTarget);
     }
-    const generation=compileGeneration;
-    function check() {
-      if(generation!==compileGeneration) return;
-      if(waiting()) {
-        setTimeout(check,10);
-        return;
-      }
-      preparingViews.set(key,false);
-      if(!overview&&(!background||presetKey()===key)) invalidate();
-      queuePreview();
-    }
-    setTimeout(check,10);
-    return true;
   }
 
   function queueTurnWarmup() {
     if(!turnWarmups.size||state.mode!=='interior') return;
-    const key=frameKey(state,interior);
+    const key=viewKey;
     const nearby=turnWarmups.get(key);
     if(!nearby) return;
     turnWarmups.delete(key);
@@ -539,7 +546,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     // works when the first view was compiled in advance on hover.
     function prepareTurn(idle) {
       if(generation!==compileGeneration) return;
-      if(state.mode!=='interior'||frameKey(state,interior)!==key) {
+      if(state.mode!=='interior'||viewKey!==key) {
         if(turnWarmups.size<16&&!turnWarmups.has(key)) turnWarmups.set(key,nearby);
         return;
       }
@@ -574,6 +581,18 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     const displayFov=shot?.photo&&!view.compareAspect?defaultFov:shot?.fov??defaultFov;
     camera.fov=view.compareAspect?shot?.sourceFov??displayFov:displayFov;
     camera.updateProjectionMatrix();
+  }
+
+  function setMoving(next) {
+    if(moving===next) return;
+    moving=next;
+    if(moving) {
+      lateFrames=0;
+      paceUntil=0;
+    }
+    renderer.transmissionResolutionScale=moving?.5:1;
+    sizeInteriorTargets();
+    invalidate();
   }
 
   function pose() {
@@ -614,6 +633,9 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       fov:activeCamera.fov,
     };
     lastMotion=-Infinity;
+    // A new pose supersedes the previous gesture's settling delay. Allow a
+    // cached click to present immediately, even just after releasing WASD.
+    if(!keys.size&&!pointer) setMoving(false);
     invalidate();
   }
   function update(next, {reframe=false}={}) {
@@ -626,22 +648,37 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       presentUI=true;
       element.setAttribute('aria-busy','true');
     }
+    // Returning to a cached interior often leads straight into a drag. Keep
+    // unsolicited compiles out of that input window, but keep hover responsive.
+    if(state&&modeChange) prefetchAt=Math.max(prefetchAt,performance.now()+160);
     state={...next};
     if(modeChange||changedRoom||changedFraming||changedLayers) prefetchIntent=undefined;
     if(changedFraming) size();
+    else indexView();
     if(modeChange||changedRoom||changedFraming||reframe) pose();
     if(modeChange||changedRoom||changedFraming||changedLayers) lookPending=true;
     const key=presetKey();
-    if(presentUI&&key&&presetFrames.has(key)) {
-      presetFrames.show(key);
-      stillView={view:key,key};
-      // Submit the existing full-resolution frame as part of this click.
-      // Relighting and configuring the live scene can wait for motion.
-      activeCamera.updateMatrixWorld();
+    if(presentUI&&showPreset(key)) {
       finishFrame();
       return;
     }
     invalidate();
+  }
+
+  // Both a click and a frame immediately after movement can hit this cache.
+  // Prepare the live scene for a subsequent drag without rendering it twice.
+  function showPreset(key) {
+    if(!key||!presetFrames.show(key)) return false;
+    stillView={view:key,key};
+    activeCamera.updateMatrixWorld();
+    if(lookPending) window.requestIdleCallback?.(idle=>{
+      if(!lookPending||key!==presetKey()||idle.timeRemaining()<5||pointer||keys.size) return;
+      applySceneLook(state);
+      lookPending=false;
+      syncSceneTransforms();
+      shadowState.update(activeCamera);
+    });
+    return true;
   }
 
   function applySceneLook(next) {
@@ -680,19 +717,17 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   }
 
   let stillSerial=0;
-  function drawInterior(camera,target=null,previewKey) {
-    const preview=Boolean(previewKey);
-    const view=frameKey(state,camera);
-    const frozen=!preview&&moving;
-    const key=previewKey??(frozen
-      ? (stillView?.view===view?stillView.key:view)
-      : presetKey()??'settled:'+view+':'+(++stillSerial));
-    if(!preview&&!frozen) stillView={view,key};
+  function drawInterior(camera,target=null) {
+    const frozen=moving;
+    const key=frozen
+      ? (stillView?.view===viewKey?stillView.key:viewKey)
+      : presetKey()??'settled:'+viewKey+':'+(++stillSerial);
+    if(!frozen) stillView={view:viewKey,key};
     if(activeFloor) {
       activeFloor.visible=!frozen||reflections.has(key,activeFloor.userData.reflectionId);
       activeFloor.material.uniforms.reuseReflection.value=Number(frozen);
     }
-    if(!preview) model.setReflectionVisibility(frozen?id=>reflections.has(key,id):undefined);
+    model.setReflectionVisibility(frozen?id=>reflections.has(key,id):undefined);
     reflections.withFrame({camera,key,frozen},()=>{
       renderer.setRenderTarget(supportsContactShadows?sceneColor:null);
       if(frozen&&!renderer.shadowMap.needsUpdate) {
@@ -720,18 +755,20 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   }
 
   function pendingView() {
-    if(!state||state.mode!=='interior'||state.measure||state.compareAspect||
+    if(!state||state.measure||state.compareAspect||
       element.dataset.assets!=='ready'||!parallelCompile||!supportsContactShadows||prefetchFailed) return;
-    const views=[];
-    if(prefetchIntent) views.push(prefetchIntent);
-    // Prioritize the trouble spot, then prime the default camera of every
-    // other room. Compilation never renders a hidden full-sized frame.
-    views.push(...uploadOrder.map(room=>({...state,room,shot:null})));
-    return views.find(view=>{
-      if(view.mode==='orbit') return !preparingViews.has(overviewProgramKey());
+    if(prefetchIntent) {
+      const key=prefetchIntent.mode==='orbit'?overviewKey:frameKey(prefetchIntent,interior);
+      if(!preparingViews.has(key)&&!presetFrames.has(key)) return prefetchIntent;
+      prefetchIntent=undefined;
+    }
+    // Keep loading indoor programs during idle time in plan and orbit, too.
+    // Never use the exterior pose or mode as the key for an indoor view.
+    for(const room of uploadOrder) {
+      const view={...state,mode:'interior',room,shot:null};
       const key=frameKey(view,interior);
-      return !preparingViews.has(key)&&!presetFrames.has(key);
-    });
+      if(!preparingViews.has(key)&&!presetFrames.has(key)) return view;
+    }
   }
 
   function queuePreview(delay=16) {
@@ -742,12 +779,15 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
         previewTimer=undefined;
         if(document.hidden) return;
         const now=performance.now(), quiet=previewAfter-now;
-        if(dirty||frameRequested||pointer||moving||keys.size||quiet>0||
+        // The settled frame resumes the queue. Polling during a continuous
+        // walk would repeatedly schedule idle work that cannot run yet.
+        if(moving) return;
+        if(dirty||frameRequested||pointer||keys.size||quiet>0||
           idle.timeRemaining()<3||navigator.scheduling?.isInputPending?.()) {
           queuePreview(quiet>0?Math.min(quiet,160):50);
           return;
         }
-        const next=now>=prefetchAt&&idle.timeRemaining()>=12&&![...preparingViews.values()].some(Boolean)
+        const next=(prefetchIntent||now>=prefetchAt)&&idle.timeRemaining()>=12&&!preparingViews.pending
           ? pendingView():undefined;
         if(next&&(prefetchIntent===next||!uploads.pending)) {
           const camera=next.mode==='orbit'?exterior:previewCamera;
@@ -755,14 +795,13 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
             previewCamera.aspect=interior.aspect;
             setInteriorPose(previewCamera,next);
           }
-          const key=camera===exterior?overviewProgramKey():frameKey(next,previewCamera);
+          const key=camera===exterior?overviewKey:frameKey(next,previewCamera);
           prefetchAt=now+240;
           try {
             applySceneLook(next);
-            preparingPreset(key,camera,true);
+            preparingPreset(key,camera);
           } catch(error) {
             // A speculative preparation must not prevent a real room switch.
-            preparingViews.delete(key);
             prefetchFailed=true;
             console.warn('Unable to prepare the room shaders in the background',error);
           } finally {
@@ -889,6 +928,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     return [projectPoint.x,projectPoint.y,projectPoint.z];
   }
   function finishFrame() {
+    waitingForView=undefined;
     presentUI=false;
     let compassAngle=angles.y;
     if(activeCamera!==interior) {
@@ -943,16 +983,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     }
     const gestureHeld=pointer?.moved||keys.size>0;
     const nextMoving=indoors&&(now-lastMotion<settleDelay||(moving&&gestureHeld));
-    if(moving!==nextMoving) {
-      moving=nextMoving;
-      if(moving) {
-        lateFrames=0;
-        paceUntil=0;
-      }
-      renderer.transmissionResolutionScale=moving?.5:1;
-      sizeInteriorTargets();
-      invalidate();
-    }
+    setMoving(nextMoving);
     if(!dirty) return;
     if(moving) {
       previewAfter=now+140;
@@ -962,21 +993,22 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       if(now<paceUntil&&!frameBudget.ready()) return;
     }
     const key=presetKey();
-    if(key&&presetFrames.show(key)) {
-      stillView={view:key,key};
-      activeCamera.updateMatrixWorld();
-    } else {
+    if(!showPreset(key)) {
       if(lookPending) {
         applySceneLook(state);
         lookPending=false;
       }
-      syncSceneTransforms();
-      shadowState.update(activeCamera);
-      model.setCameraView(moving?interior:undefined,!renderer.shadowMap.needsUpdate);
-      if(key&&indoors&&preparingPreset(key)) {
+      // Input may have moved the camera off the preset while the driver was
+      // still linking it. Keep the latest pose and avoid a synchronous draw.
+      const programKey=indoors?(key??waitingForView):overviewKey;
+      if(programKey&&preparingPreset(programKey,activeCamera)) {
+        waitingForView=programKey;
         dirty=false;
         return;
       }
+      syncSceneTransforms();
+      shadowState.update(activeCamera);
+      model.setCameraView(moving?interior:undefined,!renderer.shadowMap.needsUpdate);
       const cached=indoors&&key&&supportsContactShadows&&
         presetFrames.capture(key,renderSize.x,renderSize.y,target=>drawInterior(interior,target));
       if(cached) presetFrames.show(key);
