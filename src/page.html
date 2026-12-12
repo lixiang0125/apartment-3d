@@ -96,6 +96,11 @@
           <button id="room-info" class="icon-only" aria-label="房间介绍" title="房间介绍"><i class="ph ph-info" aria-hidden="true"></i></button>
           <button class="room-reference" id="room-reference" hidden>查看原片 <i class="ph ph-arrow-up-right" aria-hidden="true"></i></button>
         </div>
+        <div id="table-layout" role="group" aria-label="餐厅布局" hidden>
+          <button data-table="nested">内嵌原位</button>
+          <button data-table="pulled" title="从餐边柜拉出 12 厘米，向客厅移动 8 厘米">外移 12 cm</button>
+          <button data-table="long">纵向餐桌</button>
+        </div>
         <div id="room-shots" class="room-shots" role="group" aria-label="室内镜头" hidden></div>
         <p id="overview-note"></p>
         <div class="plan-note" id="plan-note" hidden>样板间视频优先：多功能房、次卧和餐厅家具按视频落位，户型图中的圆桌、中央床和五把餐椅为示意。</div>
@@ -119,7 +124,7 @@
   <div class="dialog-body">
     <dl>
       <dt>户型</dt><dd>点击户型名称选择另一套布局。切换后会重新载入 3D 空间。</dd>
-      <dt>风格</dt><dd>点击材质样片，在当前机位比较柜体、地面和软装。现代雅居保留原始材质。</dd>
+      <dt>风格</dt><dd>样板间保留实拍布置。选法式、意式或轻奢后进入餐厅，可切换内嵌原位、外移 12 cm 和纵向餐桌。</dd>
       <dt>室内</dt><dd>在小地图或房间列表中选择空间。拖动环视，WASD 行走，滚轮或加减按钮缩放。</dd>
       <dt>全屋</dt><dd>轴测可旋转，俯视可平移。点击房间查看局部，点击全屋恢复整体视角。</dd>
       <dt>测距</dt><dd>打开两点测距，在平面上点两次查看水平距离。按 Esc 结束。</dd>

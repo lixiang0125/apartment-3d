@@ -95,7 +95,7 @@ export function startImageDecoding({prefix,earlyImages}) {
 
 // Start embedded bitmap decoding alongside node/mesh parsing. GLTFLoader
 // still owns sampler selection, UV transforms, texture sharing and color space.
-export function preloadEmbeddedImages(parser,{prefix='',removed}={},early) {
+export function preloadEmbeddedImages(parser,{prefix='',removed,originals}={},early) {
   return {
     name:'ApartmentImages',
     beforeRoot() {
@@ -105,6 +105,10 @@ export function preloadEmbeddedImages(parser,{prefix='',removed}={},early) {
         const keep=index=>!omit.has(index);
         for(const scene of parser.json.scenes) scene.nodes=scene.nodes.filter(keep);
         for(const node of parser.json.nodes) if(node.children) node.children=node.children.filter(keep);
+      }
+      for(const index of originals??[]) {
+        const node=parser.json.nodes[index];
+        (node.extras??={}).sampleOnly=true;
       }
       const buffer=parser.extensions.KHR_binary_glTF?.body;
       if(buffer&&parser.cache) cacheAttributes(parser,buffer);

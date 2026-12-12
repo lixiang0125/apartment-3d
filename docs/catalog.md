@@ -42,6 +42,33 @@ export default {
 
 普通灯光无需填写 `lightingRoom`。使用项目的矩形面光源时，在挂点上同时提供 `lightingRoom`、`areaColor`、`areaIntensity` 和以米为单位的 `areaSize:[宽,高]`。分房间控制的聚光灯需导出为 glTF 聚光灯，并提供 `lightingRoom`、`spotPower`、`spotRange`。构建时会检查灯光标记是否匹配。
 
+## 更换家具与布局
+
+原户型和两居概念户型共用 `designCollection:'yunSong'`。在 [interiors.js](../src/interiors.js) 登记风格、机位以及需要让位的样板间构件，在对应户型的 `styles` 中启用。异形新户型应单独适配坐标和构件清单。
+
+| 文件 | 作用 |
+| --- | --- |
+| [Blender 构建脚本](../blender/interiors/build.py) | 按房间、图层、餐厅方案和材质合并几何。保留法线和米制 UV |
+| [一体柜](../blender/interiors/hutch.py) 与 [嵌入餐桌](../blender/interiors/integrated.py) | 东侧柜深 450 mm，桌椅使用同一个柜口基准。两把椅子分置长边两侧 |
+| [西侧柜](../blender/interiors/sideboard.py) 与 [纵向配置](../blender/interiors/dining.py) | 450 mm 深的台面与靠墙卡座相对，另设两把独立餐椅 |
+| [设计加载器](../src/design-model.js) | 按需解压 GLB，复用纹理，按当前户型过滤房间并挂载图层 |
+| [平面索引](../src/mini-plan.js) | 按原位、外移和纵向三种摆法更新餐桌与座椅符号 |
+
+`designRoom` 和 `designLayer` 对应户型房间及原有图层。餐厅组件追加 `diningVariant`，区分 `nested` 与 `long`。外移位置 `pulled` 复用 `nested` 网格，按 Blender 导出的 `pullOffset` 绝对定位。桌面和北椅向西 120 mm、向南 80 mm，南椅只向西 120 mm。切换是方案预览，未设计五金滑轨或承重结构。
+
+碰撞检查会在每种风格的外移路径上采样 81 个位置，再分别在原位和外移位置将两椅向外拉 300 mm，按 10 mm 步长检查网格。北椅以半岛外缘为界，测量最后剩余的净距。测试未模拟人体或柜门开启。
+
+在仓库根目录使用已安装的 Blender 运行以下命令。查看离线页面无需执行。
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python blender/interiors/check-dining.py
+blender -b --factory-startup --python-exit-code 1 --python blender/interiors/build.py
+npm run build
+node --test
+node scripts/check-interiors.mjs 户型导览.html /tmp/interior-views
+node scripts/dining-previews.mjs /tmp/interior-views
+```
+
 ## 添加材质方案
 
 `modern` 保留 Blender 原貌。`oak` 和 `walnut` 使用已有实拍木纹，调整柜体、地面、石材、织物等材质的颜色与粗糙度。家具造型、布局和灯光保持不变。更换家具模型时另导出 GLB。

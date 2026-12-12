@@ -5,6 +5,20 @@ const symbols = {
     // Extend the floor polygon across the secondary bedroom's window seat.
     floor:{bed:[[5.10,5.58],[7.60,5.58],[7.60,9.59],[5.10,9.59]]},
     marker:{living:[2.37,8.28]},
+    tables: {
+      // integrated.py + hutch.py: the east end continues under the drawer bridge.
+      nested: 'M321.5 278H366.5V427H321.5Z M321.5 326.9H366.5 M321.5 421.9H366.5 '+
+        'M189 331.4H350V409.4H189Z M233.25 331.4V322Q233.25 303 255.25 303T277.25 322V331.4 '+
+        'M233.25 409.4V419Q233.25 437.8 255.25 437.8T277.25 419V409.4',
+      pulled: 'M321.5 278H366.5V427H321.5Z M321.5 326.9H366.5 M321.5 421.9H366.5 '+
+        'M177 339.4H338V417.4H177Z M221.25 339.4V330Q221.25 311 243.25 311T265.25 330V339.4 '+
+        'M221.25 417.4V419Q221.25 437.8 243.25 437.8T265.25 419V417.4',
+      // dining.py + sideboard.py: west cupboard, two chairs and east banquette.
+      long: 'M46 275.5H91V430.5H46Z M46 314H91 M46 353H91 M46 392H91 '+
+        'M231.3 303Q231.3 289.7 245 289.7H306Q319.7 289.7 319.7 303V437Q319.7 450.4 306 450.4H245Q231.3 450.4 231.3 437Z '+
+        'M231.3 316H211Q189 316 189 338T211 360H231.3 M231.3 381H211Q189 381 189 403T211 425H231.3 '+
+        'M319.7 296H364V427.8H319.7 M351.6 296V427.8',
+    },
     paths: {
       entry: 'M7 40H45V276H7ZM7 140H45M7 209H45',
       kitchen: 'M182 7H370V264H193V207H315V60H182ZM220 16H292V53H220ZM325 104H361V174H325Z M232 34a8 8 0 1 0 16 0a8 8 0 1 0-16 0 M264 34a8 8 0 1 0 16 0a8 8 0 1 0-16 0',
@@ -52,7 +66,10 @@ export function drawPlan(host,layout) {
   // Group strokes by weight so wall segments do not each need a DOM node.
   const lines=add(svg,'g',{'pointer-events':'none',fill:'none','stroke-linejoin':'round'});
   const trace=(d,stroke,width,attrs={})=>d&&add(lines,'path',{d,stroke,'stroke-width':width,...attrs});
-  if(furniture) trace(rooms.map(({id})=>furniture.paths[id]).join(' '),'#a7a499',3.4,{transform:'scale(.01)'});
+  const symbol=d=>trace(d,'#a7a499',3.4,{transform:'scale(.01)'});
+  const tables=regions.has('dining')&&furniture?.tables;
+  if(furniture) symbol(rooms.map(({id})=>tables&&id==='dining'?'':furniture.paths[id]).join(' '));
+  const dining=tables&&symbol(furniture.paths.dining);
   const solids=new Map();
   let arcs='',windows='',mullions='';
   for(const wall of walls) {
@@ -77,8 +94,12 @@ export function drawPlan(host,layout) {
   const marker=add(lines,'g',{display:'none'});
   add(marker,'circle',{r:.30,fill:'#fffdfa',stroke:'#294a36','stroke-width':.046});
   add(marker,'circle',{r:.194,fill:'#21472f'});
-  let last;
-  return id=>{
+  let last,lastTable;
+  return (id,table)=>{
+    if(dining&&lastTable!==table) {
+      dining.setAttribute('d',Object.hasOwn(tables,table)?tables[table]:furniture.paths.dining);
+      lastTable=table;
+    }
     if(last) {
       last.area.classList.remove('is-active');
       last.area.removeAttribute('fill');

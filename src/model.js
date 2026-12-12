@@ -3,12 +3,13 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
-import { height, outline, rooms, walls, structuralBays } from './plan.js';
+import { height, outline, rooms, roomById, walls, structuralBays } from './plan.js';
 import { batchFittings, fitStaticBounds, wallOcclusionTest } from './render-batches.js';
 
 import { addAreaLightSheen, installLighting } from './lighting.js';
 import coolLight from './light-palette.json';
 import { materialTextures } from './gpu-warmup.js';
+import { designLibrary } from './design-model.js';
 import { createFinishes } from './finishes.js';
 import { preloadEmbeddedImages, startImageDecoding } from './embedded-model.js';
 
@@ -223,7 +224,9 @@ function addMirror(mesh, reflectionReuse) {
 }
 
 export function createApartment(scene, loadModel, reflectionReuse, assets) {
-  const roomGroups=[];
+  const roomGroups=[], sample=[];
+  const finishes=new Set();
+  let furnished=false;
   let cullingEnabled;
   const lastEye=new T.Vector3(NaN,NaN,NaN);
 
@@ -235,6 +238,7 @@ export function createApartment(scene, loadModel, reflectionReuse, assets) {
     cullingEnabled=enabled;
     if(enabled) lastEye.copy(camera.position);
     for(const {node,occluded,lights} of roomGroups) {
+      if(furnished&&node.userData.sampleOnly) continue;
       node.visible=!enabled||lights.some(light=>light.visible)||
         !occluded(camera.position);
     }
@@ -275,6 +279,7 @@ export function createApartment(scene, loadModel, reflectionReuse, assets) {
   const fittedWindows=new Set();
   const fittedDoors=new Set();
   const layers=new Map();
+  const library=designLibrary(roomById,layers,sample,finishes,()=>ready);
   const mirrors=[];
   const roomPreviews=[];
   const shotAlternates=[];
@@ -335,7 +340,6 @@ export function createApartment(scene, loadModel, reflectionReuse, assets) {
   const early=startImageDecoding(assets);
   const ready=loadModel.then(buffer=>new GLTFLoader()
     .register(parser=>preloadEmbeddedImages(parser,assets,early)).parseAsync(buffer,'')).then(({scene:fittings})=>{
-    const finishes=new Set();
     const mirrorSurfaces=[];
     const lightMounts=[];
     const size=new T.Vector3();
@@ -445,6 +449,7 @@ export function createApartment(scene, loadModel, reflectionReuse, assets) {
         batchFittings(node);
         const lights=[], materials=new Set();
         node.traverse(object=>{
+          if(object.userData.sampleOnly||object.userData.designCounts) sample.push(object);
           if(object.isLight) lights.push(object);
           if(!object.isMesh) return;
           if(Array.isArray(object.material)) for(const m of object.material) materials.add(m);
@@ -523,11 +528,14 @@ export function createApartment(scene, loadModel, reflectionReuse, assets) {
     if(roomGroups.length) textureSets.set(room,textures);
     return textures;
   }
-  function setFinish(id) {
-    if(!applyFinish?.(id)) return false;
+  function setFinish(id,table) {
+    if(!applyFinish) return false;
+    furnished=library.attach(id,table);
+    applyFinish(id);
+    cullingEnabled=undefined;
     textureSets.clear();
     return true;
   }
-  return {setFinish,surfaces,overviewSelection:selections[0],configure,setCameraView,setCeilingGlow,
+  return {prepareFinish:library.prepare,setFinish,surfaces,overviewSelection:selections[0],configure,setCameraView,setCeilingGlow,
     setReflectionVisibility,hasWallMirror,roomTextures,ready};
 }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Box3, BoxGeometry, Frustum, Group, Mesh, MeshStandardMaterial, Object3D, OrthographicCamera, SpotLight, Vector3 } from 'three';
 import { batchFittings, fitStaticBounds, hiddenByWall, wallOcclusionTest, withMirrorBounds, withStaticOcclusion } from '../src/render-batches.js';
+import { showSampleParts } from '../src/design-model.js';
 
 test('cull registered static boxes without rejecting geometry inside the frustum',()=>{
   const shell=new Group();
@@ -56,6 +57,45 @@ test('merge opaque meshes inside their original shot visibility group', ()=>{
   assert.ok(before.min.distanceTo(after.min)<1e-6);
   assert.ok(before.max.distanceTo(after.max)<1e-6);
 });
+
+for(const indexed of [true,false]) {
+  test(`keep one ${indexed?'indexed':'unindexed'} draw as the west cupboard changes`,()=>{
+    const room=new Group(),entry=new Group();
+    entry.name='玄关同色柜沿西墙延伸至餐厅侧';
+    entry.userData.sampleOnly=true;
+    const box=new BoxGeometry(1,1,1);
+    const geometry=indexed?box:box.toNonIndexed();
+    geometry.clearGroups();
+    const material=new MeshStandardMaterial();
+    const part=x=>{
+      const mesh=new Mesh(geometry,material);
+      mesh.position.x=x;
+      return mesh;
+    };
+    const table=part(7);
+    table.userData.sampleOnly=true;
+    entry.add(part(4));
+    // Start with the replaceable mesh first. Range selection must follow
+    // the actual triangle positions, regardless of Blender's child order.
+    room.add(table,entry,part(1));
+    room.updateMatrixWorld(true);
+    batchFittings(room);
+    const batches=room.children.filter(node=>node.isMesh);
+    assert.equal(batches.length,1);
+    const g=batches[0].geometry;
+    for(const [variant,expected] of [['nested',[1,4]],['long',[1]],[undefined,[1,4,7]]]) {
+      showSampleParts(batches,variant);
+      const count=Math.min(g.drawRange.count,(g.index??g.attributes.position).count);
+      assert.equal(count,36*expected.length);
+      const centres=new Set();
+      for(let i=0;i<count;i++) {
+        const x=g.attributes.position.getX(g.index?g.index.getX(i):i);
+        centres.add(Math.round((x-1)/3)*3+1);
+      }
+      assert.deepEqual([...centres],expected);
+    }
+  });
+}
 
 test('preserve the detail layer when merging opaque meshes', ()=>{
   const room=new Group();

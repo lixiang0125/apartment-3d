@@ -1,5 +1,5 @@
 // Layouts change the model and collision graph, so navigate to a fresh document.
-// Styles only change materials. A fragment works with file:// history too.
+// Style changes reuse the same shell and cameras. A fragment works with file:// history too.
 export function selectedStyle(layout,url) {
   const id=new URLSearchParams(url.hash.slice(1)).get('style')??url.searchParams.get('style');
   return layout.styles.includes(id)?id:layout.styles[0];

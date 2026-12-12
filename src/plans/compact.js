@@ -46,7 +46,7 @@ export default {
   ...original,
   referenceSet:null,
   id:'compact', title:'两居概念户型', project:'概念设计', area:81,
-  summary:'2 房 2 厅 1 卫', concept:true, styles:['modern','oak','walnut'],
+  summary:'2 房 2 厅 1 卫', concept:true, styles:['modern','french','italian','luxe','oak','walnut'],
   overviewNote:'约 81 ㎡ 为模型外轮廓估算面积。客餐厅连接阳台，过道两侧分设卧室和带飘窗榻榻米的多功能房，共用一间公卫。',
   width:9.70, center:[4.65, 5.18],
   uploadOrder:original.uploadOrder.filter(id => !excluded.has(id)),

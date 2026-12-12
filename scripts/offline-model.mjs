@@ -68,7 +68,8 @@ export function splitModel(glb) {
 // not anticipated here. No textures or baked lighting are substituted.
 export function programHints({nodes,meshes,materials}) {
   const variants=new Map();
-  const lights={living:{areas:0,spots:0,shadows:0},suite:{areas:0,spots:0,shadows:0}};
+  const lights=Object.fromEntries(['living','suite','kitchen'].map(room=>
+    [room,{areas:0,spots:0,shadows:0}]));
   let points=0;
   for(const node of nodes) {
     const meta=node.extras??{};

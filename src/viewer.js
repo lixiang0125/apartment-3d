@@ -13,6 +13,7 @@ import { createShadowState } from './render-shadows.js';
 import { createApartment } from './model.js';
 import { activeLayout, balconySun, center, inside, livingWindowSun, outline, roomById, rooms, viewpoints } from './plan.js';
 import { walkStep } from './navigation.js';
+import { designs,designShots } from './interiors.js';
 import { readEmbeddedArchive } from './embedded-model.js';
 import { createFrameBudget } from './frame-budget.js';
 import coolLight from './light-palette.json';
@@ -216,8 +217,13 @@ export function startViewer({renderer,element, onPick, onMeasure, onFrame}) {
   const reflections=createReflectionReuse(renderer);
   const assets=__APARTMENT_CATALOG__[activeLayout.id];
   const model=createApartment(scene,readEmbeddedArchive(assets.prefix+'apartment-data'),reflections,assets);
-  Promise.all([model.ready,landscapeReady,prepareEnvironment()]).then(()=>{
-    model.setFinish(state?.style);
+  let pendingDesign;
+  Promise.all([model.ready,landscapeReady,prepareEnvironment()]).then(async()=>{
+    // A direct design link must not briefly present the survey furniture.
+    // Failed selections are handled by update(), which restores the sample.
+    while(pendingDesign) await pendingDesign.catch(()=>{});
+    model.setFinish(state.style,state.table);
+    element.dataset.design=state.style;
     startup?.mirrors(scene);
     element.dataset.assets='ready';
     sceneChanged();
@@ -455,11 +461,11 @@ export function startViewer({renderer,element, onPick, onMeasure, onFrame}) {
     const {mode,room,shot,compareAspect,showFurniture,showCabinetry,showStructure}=view;
     const aspect=camera.isPerspectiveCamera?camera.aspect:camera.right/camera.top;
     const viewShot=mode==='interior'&&room==='primary'&&!shot?'bay':shot;
-    return JSON.stringify([mode,room,viewShot,compareAspect,showFurniture,showCabinetry,showStructure,
+    return JSON.stringify([view.style,view.table,mode,room,viewShot,compareAspect,showFurniture,showCabinetry,showStructure,
       renderSize.x,renderSize.y,aspect]);
   }
   function presetKey() {
-    if(!state||state.measure||!preset||moving||element.dataset.assets!=='ready'||
+    if(!state||state.measure||!preset||moving||pendingDesign||element.dataset.assets!=='ready'||
       !preset.position.equals(activeCamera.position)||!preset.rotation.equals(activeCamera.quaternion)||
       preset.zoom!==activeCamera.zoom||preset.fov!==activeCamera.fov) return;
     return viewKey;
@@ -470,7 +476,7 @@ export function startViewer({renderer,element, onPick, onMeasure, onFrame}) {
   function indexView() {
     viewKey=frameKey(state,state.mode==='interior'?interior:exterior);
     const {showFurniture,showCabinetry,showStructure}=state;
-    overviewKey=JSON.stringify(['orbit',showFurniture,showCabinetry,showStructure]);
+    overviewKey=JSON.stringify(['orbit',state.style,state.table,showFurniture,showCabinetry,showStructure]);
     waitingForView=undefined;
   }
   function preparingPreset(key,camera) {
@@ -616,7 +622,10 @@ export function startViewer({renderer,element, onPick, onMeasure, onFrame}) {
   function setInteriorPose(camera,view) {
     const room=roomById[view.room];
     const list=viewpoints[room.id]??[];
-    const shot=list.find(item=>item.id===view.shot)??list[0];
+    const design=designs.includes(view.style)&&!view.compareAspect;
+    const poseId=view.shot==='sideboard'?(view.table==='long'?'sideboard':'builtIn'):room.id;
+    const custom=design&&(!view.shot||view.shot===list[0]?.id||view.shot==='sideboard');
+    const shot=(custom&&designShots[poseId])||list.find(item=>item.id===view.shot)||list[0];
     const eye=shot?.eye??room.eye;
     const look=shot?.look??room.look;
     const eyeHeight=shot?.eyeHeight??(room.id==='bath'||room.id==='suite'?1.52:1.59);
@@ -625,7 +634,8 @@ export function startViewer({renderer,element, onPick, onMeasure, onFrame}) {
     if(shot?.roll&&view.compareAspect) camera.rotateZ(-T.MathUtils.degToRad(shot.roll));
     const defaultFov=room.id==='living'?70:element.clientWidth<500?71:61;
     const displayFov=shot?.photo&&!view.compareAspect?defaultFov:shot?.fov??defaultFov;
-    camera.fov=view.compareAspect?shot?.sourceFov??displayFov:displayFov;
+    const narrow=custom&&room.id==='dining'&&camera.aspect<1.05;
+    camera.fov=view.compareAspect?shot?.sourceFov??displayFov:narrow?Math.max(displayFov,69):displayFov;
     camera.updateProjectionMatrix();
   }
 
@@ -657,7 +667,8 @@ export function startViewer({renderer,element, onPick, onMeasure, onFrame}) {
       const target=new T.Vector3(x,overhead?0:.38,z);
       const offset=overhead?new T.Vector3(0,21,.001):new T.Vector3(7.8,14.0,15.9);
       const position=target.clone().add(offset);
-      const nextZoom=room ? (['living','primary','dining'].includes(room.id)?2.10:2.48) : 1;
+      const diningPlan=overhead&&room?.id==='dining'&&designs.includes(state.style);
+      const nextZoom=diningPlan?2.65:room ? (['living','primary','dining'].includes(room.id)?2.10:2.48) : 1;
       controls.enableRotate=!overhead;
       controls.mouseButtons.LEFT=overhead?T.MOUSE.PAN:T.MOUSE.ROTATE;
       controls.touches.ONE=overhead?T.TOUCH.PAN:T.TOUCH.ROTATE;
@@ -684,19 +695,43 @@ export function startViewer({renderer,element, onPick, onMeasure, onFrame}) {
     if(!keys.size&&!pointer) setMoving(false);
     invalidate();
   }
+  function activateDesign(style,table) {
+    element.dataset.design=style;
+    model.setFinish(style,table);
+    presetFrames.clear();
+    reflections.clear();
+    stillView=undefined;
+    lookPending=true;
+    sceneChanged();
+    invalidate();
+  }
   function update(next, {reframe=false}={}) {
     const modeChange=state?.mode!==next.mode;
     const changedRoom=state?.room!==next.room||state?.shot!==next.shot;
     const changedFraming=state?.compareAspect!==next.compareAspect;
     const changedLayers=state?.showFurniture!==next.showFurniture||
       state?.showCabinetry!==next.showCabinetry||state?.showStructure!==next.showStructure;
-    const changedStyle=state?.style!==next.style;
-    if(changedStyle&&model.setFinish(next.style)) {
-      // Material values change, but the camera, shaders and shadow casters do not.
-      // Clear only caches that contain pixels from the old palette.
-      presetFrames.clear();
-      reflections.clear();
-      stillView=undefined;
+    const changedStyle=state?.style!==next.style||state?.table!==next.table;
+    // Never save a retained survey angle under a new design's preset key.
+    // Manual views stay in place. Both dining variants use one common pose.
+    if(state&&changedStyle&&designs.includes(state.style)!==designs.includes(next.style)) {
+      if(next.mode==='interior'&&next.room==='dining'&&presetKey()) reframe=true;
+      else preset=undefined;
+    }
+    if(changedStyle) {
+      const job=pendingDesign=model.prepareFinish(next.style);
+      if(job) job.then(()=>{
+        if(pendingDesign!==job) return;
+        pendingDesign=undefined;
+        if(element.dataset.assets==='ready') activateDesign(state.style,state.table);
+      },error=>{
+        if(pendingDesign!==job) return;
+        pendingDesign=undefined;
+        console.error(error);
+        element.removeAttribute('aria-busy');
+        element.dispatchEvent(new Event('design-error'));
+      });
+      else if(element.dataset.assets==='ready') activateDesign(next.style,next.table);
     }
     if(state&&(changedStyle||modeChange||changedRoom||changedFraming||changedLayers||reframe)) {
       presentUI=true;
@@ -710,7 +745,7 @@ export function startViewer({renderer,element, onPick, onMeasure, onFrame}) {
       if(next.mode==='interior') previewAfter=Math.max(previewAfter,quietUntil);
     }
     state={...next};
-    if(modeChange||changedRoom||changedFraming||changedLayers) prefetchIntent=undefined;
+    if(changedStyle||modeChange||changedRoom||changedFraming||changedLayers) prefetchIntent=undefined;
     if(changedFraming) size();
     else indexView();
     if(modeChange||changedRoom||changedFraming||reframe) pose();
@@ -830,7 +865,7 @@ export function startViewer({renderer,element, onPick, onMeasure, onFrame}) {
   }
 
   function pendingView() {
-    if(!state||state.measure||state.compareAspect||
+    if(!state||pendingDesign||state.measure||state.compareAspect||
       element.dataset.assets!=='ready'||!parallelCompile||!supportsContactShadows||prefetchFailed) return;
     if(prefetchIntent) {
       const key=prefetchIntent.mode==='orbit'?overviewKey:frameKey(prefetchIntent,interior);
@@ -1006,6 +1041,24 @@ export function startViewer({renderer,element, onPick, onMeasure, onFrame}) {
     projectPoint.set(x,y,z).project(activeCamera);
     return [projectPoint.x,projectPoint.y,projectPoint.z];
   }
+  // A kitchen visit often follows the entry or dining area. Start only
+  // after presenting that room, and yield completely during gestures.
+  let kitchenQueued=false, kitchenDone=!roomById.kitchen, nearKitchen=false;
+  function queueKitchen() {
+    if(!startup||kitchenDone||activeCamera!==interior||!window.requestIdleCallback) return;
+    if(state.room==='kitchen') { kitchenDone=true; return; }
+    if(state.room==='entry'||state.room==='dining') nearKitchen=true;
+    if(!nearKitchen||kitchenQueued) return;
+    kitchenQueued=true;
+    window.requestIdleCallback(function step(idle) {
+      kitchenQueued=false;
+      if(kitchenDone||document.hidden||activeCamera!==interior||moving||pointer||keys.size||
+        dirty||pendingDesign||prefetchIntent||preparingViews.pending||
+        navigator.scheduling?.isInputPending?.()) return;
+      if(idle.timeRemaining()>=6) kitchenDone=!startup.kitchen();
+      if(!kitchenDone) queueKitchen();
+    });
+  }
   function finishFrame() {
     waitingForView=undefined;
     presentUI=false;
@@ -1015,7 +1068,7 @@ export function startViewer({renderer,element, onPick, onMeasure, onFrame}) {
       compassAngle=Math.atan2(north.x,north.y);
     }
     onFrame(project,compassAngle);
-    if(element.hasAttribute('aria-busy')) element.removeAttribute('aria-busy');
+    if(!pendingDesign&&element.hasAttribute('aria-busy')) element.removeAttribute('aria-busy');
     if(element.dataset.assets==='ready'&&!element.dataset.firstFrame) {
       element.dataset.firstFrame='ready';
       queueRoomTextures();
@@ -1042,6 +1095,7 @@ export function startViewer({renderer,element, onPick, onMeasure, onFrame}) {
     dirty=false;
     if(!moving) {
       queueTurnWarmup();
+      queueKitchen();
       queuePreview();
     }
   }

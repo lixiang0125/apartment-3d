@@ -148,9 +148,9 @@ const viewpoints = {
 };
 
 export default {
-  model:'apartment-fittings.glb', referenceSet:'yunSong',
+  model:'apartment-fittings.glb', referenceSet:'yunSong', designCollection:'yunSong',
   id:'original', title:'2 栋 03 户型', project:'中海云颂玖章', area:107,
-  summary:'3 房 2 厅 2 卫', concept:false, styles:['modern','oak','walnut'],
+  summary:'3 房 2 厅 2 卫', concept:false, styles:['modern','french','italian','luxe','oak','walnut'],
   overviewNote:'入口连着厨房和餐厅，客厅向阳台展开。经中部过道可进入三个房间及公卫，主卧带独立卫生间。',
   defaultRoom:'living', planSymbols:'yunSong',
   uploadOrder:['primary','study','bed','kitchen','living','balcony','dining','entry','suite','hall','bath'],

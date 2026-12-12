@@ -47,7 +47,37 @@ const surfaces={
 // Solid finishes use an absolute sRGB color. Veneers reuse a photographed
 // wood grain already in the same GLB on panels with matching planar UVs.
 const schemes={
-  modern:{name:'现代雅居',description:'米灰柜体 · 灰石地面 · 暖白织物'},
+  modern:{name:'样板间',description:'米灰柜体 · 灰石地面 · 暖白织物'},
+  french:{
+    name:'法式',description:'雕花壁炉 · 鱼骨拼地板 · 藤编细节',
+    veneer:{color:0xfff3d8,gain:1.63,roughness:.55},
+    edging:{color:0xd6ac71},cabinetry:{color:0xeeddc4},panel:{color:0xf3e9d8},
+    woodFloor:{color:0xffdfb2,gain:1.47},floor:{color:0xffe9d8,gain:1.22},
+    stone:{color:0xfff8f0,gain:1.19},wood:{color:0xc49162},
+    upholstery:{color:0xf0e5cb},accent:{color:0x869455,gain:1.43},
+    linen:{color:0xfff6e4,gain:1.12},rug:{color:0xe7d6b3},
+    kitchen:{color:0xebddc3,roughness:.5},counter:{color:0xefe6d4},
+  },
+  italian:{
+    name:'意式',description:'模块皮沙发 · 胡桃木格栅 · 深色石桌',
+    veneer:{grain:'窗边椅实拍暖木与竖直木纹',color:0x9a7661,roughness:.4},
+    edging:{color:0x493124},cabinetry:{color:0x554136},panel:{color:0x987861},
+    woodFloor:{color:0xaa988a},floor:{color:0xd9d4ce},
+    stone:{color:0xa29689,roughness:.35},wood:{color:0x986140},
+    upholstery:{color:0xd7bd9d},accent:{color:0x605a57},
+    linen:{color:0xece8e1},rug:{color:0xafa396},
+    kitchen:{color:0x51453b,roughness:.48},counter:{color:0x88796c},
+  },
+  luxe:{
+    name:'轻奢',description:'弧形绒面沙发 · 黄铜圆几 · 水晶环灯',
+    veneer:{color:0xffedcd,gain:1.56,roughness:.32},
+    edging:{color:0xbe985a},cabinetry:{color:0xdfc5a5},panel:{color:0xe3d5c1},
+    woodFloor:{color:0xffe0c5,gain:1.63},floor:{color:0xffebd4,gain:1.52,roughness:.21},
+    stone:{color:0xfff4e4,gain:1.28,roughness:.2},wood:{color:0xc3996b},
+    upholstery:{color:0xf7e9d4},accent:{color:0x197a79,gain:1.58},
+    linen:{color:0xffede0},rug:{color:0xe9d9c5},
+    kitchen:{color:0xe7d5b5,roughness:.21},counter:{color:0xf5e8d4},
+  },
   oak:{
     name:'浅木自然',description:'浅橡木 · 米白石材 · 鼠尾草绿织物',
     veneer:{grain:'studyJoinery',color:0xfff6de,gain:1.26,roughness:.62},
@@ -91,10 +121,12 @@ function indexSurfaces(materials) {
   for(const material of materials) {
     const name=material.name.replace(/^(材质 · |MAT_)/,'');
     const role=roles.get(name);
-    if(!role||!material.color) continue;
+    const kitchen=['kitchenLacquer','kitchenBaseLacquer'].includes(name)?'kitchen':
+      name==='kitchenStone'?'counter':name==='kitchenEastMarble'?'stone':null;
+    if((!role&&!kitchen)||!material.color) continue;
     const {map,color,roughness}=material;
     if(map) maps.set(name,map);
-    originals.push({role,material,map,color:color.clone(),roughness});
+    originals.push({role,kitchen,material,map,color:color.clone(),roughness});
   }
   return {originals,maps};
 }
@@ -107,8 +139,8 @@ export function createFinishes(materials) {
     // The original model pays no indexing or copying cost on startup.
     index??=indexSurfaces(materials);
     const tint=new Color();
-    for(const {role,material,map,color,roughness} of index.originals) {
-      const finish=schemes[id][role];
+    for(const {role,kitchen,material,map,color,roughness} of index.originals) {
+      const finish=schemes[id].kitchen&&kitchen?schemes[id][kitchen]:schemes[id][role];
       const grain=finish?.grain&&index.maps.get(finish.grain);
       // Keep the same shader features and UV channel, including on models
       // missing one of the grain samples. Never modify a shared texture.

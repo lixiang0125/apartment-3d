@@ -2,11 +2,14 @@ import { activeLayout as layout, layouts } from './plan.js';
 import { layoutLink, selectedStyle } from './catalog.js';
 import { finishes } from './finishes.js';
 import { drawPlan } from './mini-plan.js';
-import marble from './media/bath-east-slab-from-video.jpg';
+import modern from './media/interiors/modern-thumb.jpg';
+import french from './media/interiors/french-thumb.jpg';
+import italian from './media/interiors/italian-thumb.jpg';
+import luxe from './media/interiors/luxe-thumb.jpg';
 import oak from './media/study-joinery-from-video.jpg';
 import walnut from './media/chair-frame-from-photo.jpg';
 
-const samples={modern:marble,oak,walnut};
+const samples={modern,french,italian,luxe,oak,walnut};
 
 export function mountCatalog(dom,state,onStyle) {
   const trigger=dom['layout-trigger'], menu=dom['layout-options'], styles=dom['style-list'];
@@ -18,7 +21,7 @@ export function mountCatalog(dom,state,onStyle) {
   for(const {id,name,description} of choices) {
     const button=document.createElement('button');
     button.dataset.style=id;
-    button.title=description;
+    button.title=(id==='oak'||id==='walnut'?'样板间材质 · ':'')+description;
     const chip=document.createElement('span');
     chip.className='sample';
     if(samples[id]) chip.style.backgroundImage='url('+samples[id]+')';

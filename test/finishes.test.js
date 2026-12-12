@@ -10,7 +10,7 @@ test('the original finish needs no material traversal',()=>{
   assert.equal(setFinish('modern'),false);
   assert.equal(setFinish('unknown'),false);
   assert.equal(setFinish('__proto__'),false);
-  assert.deepEqual(finishes.map(({id})=>id),['modern','oak','walnut']);
+  assert.deepEqual(finishes.map(({id})=>id),['modern','french','italian','luxe','oak','walnut']);
   assert.ok(finishes.every(({name,description})=>name&&description));
 });
 

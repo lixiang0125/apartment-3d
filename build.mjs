@@ -1,3 +1,5 @@
+import { gzipSync } from 'node:zlib';
+import { designs } from './src/interiors.js';
 import { packLayouts } from './scripts/layout-assets.mjs';
 import { layouts } from './src/plan.js';
 import { referenceSets } from './src/reference-sets.js';
@@ -41,13 +43,22 @@ const script = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const block=(id,data)=>'<script type="application/octet-stream" id="'+id+'">'+data.toString('base64')+'</script>\n';
 const originals=await Promise.all([...photos].map(async file=>
   block('photo-'+file,await readFile(resolve('src/media',file)))));
+// These optional GLBs follow the last original texture chunk. The viewer
+// reads an archive only when its design is selected, including under file://.
+const included=designs.filter(id=>layouts.some(plan=>plan.styles.includes(id)));
+const interiors=await Promise.all(included.map(async id=>
+  block('design-'+id,gzipSync(await readFile('src/media/interiors/'+id+'.glb'),{level:6}))));
+// Only the small paintings use the concept sheet. Navigation thumbnails
+// come from the actual viewer and no concept replaces a camera view.
+const art=included.length?block('board-dining-kitchen',
+  await readFile('src/media/interiors/dining-kitchen.jpg')):'';
 const page = template
   .replace('<!-- style -->', () => '<style>' + style + '</style>')
-  .replace('<!-- script -->', () => originals.join('') + '<script>' + script + '</script>');
+  .replace('<!-- script -->', () => '<script>' + script + '</script>');
 await writeFile('户型导览.html', page.replace('</body>', () =>
   models.map(({prefix,geometry})=>block(prefix+'apartment-data',geometry)).join('')+block('room-probe',probe)+
   '<script>document.dispatchEvent(new Event("apartment-archives"))</script>\n'+
   models.flatMap(({prefix,images})=>images.map((bytes,i)=>{
     const id=prefix+'apartment-images-'+(i+1);
     return block(id,bytes)+'<script id="'+id+'-ready">document.dispatchEvent(new Event("'+id+'"))</script>\n';
-  })).join('')+'</body>'));
+  })).join('')+originals.join('')+interiors.join('')+art+'</body>'));

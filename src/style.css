@@ -50,14 +50,15 @@ h1 {font-weight:660;font-size:clamp(28px,2.85vw,42px);line-height:1.16;letter-sp
 .style-picker {gap:20px;min-width:0;border-left:1px solid var(--line);padding-left:28px}
 .style-picker h2 {font-size:16px;white-space:nowrap;font-weight:570}
 #style-list {gap:10px;overflow-x:auto;scrollbar-width:thin;padding-block:3px}
-#style-list button {gap:10px;justify-content:center;flex:none;min-width:166px;padding:6px 11px 6px 7px;border-radius:9px;border:1px solid #c8c9c2;font-size:15px;font-weight:530;white-space:nowrap}
+#style-list button {gap:10px;justify-content:center;flex:none;min-width:111px;padding:6px 11px 6px 7px;border-radius:9px;border:1px solid #c8c9c2;font-size:15px;font-weight:530;white-space:nowrap}
 #style-list button:focus-visible {outline-offset:-3px}
 #style-list button:hover {background:#f0f0e8;border-color:#94a28f}
 #style-list button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--accent);border-color:var(--accent);background:var(--white)}
 #style-list .ph {width:18px;height:18px;display:grid;place-items:center;background:var(--accent);color:#fff;border-radius:50%;font-size:13px}
 #style-list button[aria-pressed=false] i {display:none}
 .sample {display:block;width:48px;height:38px;border-radius:5px;background:#cdc7ba center/cover;box-shadow:inset 0 0 0 1px #201d1410;overflow:hidden}
-[data-style=modern] .sample {filter:saturate(.7) brightness(1.08)}
+#style-list [data-style=oak],#style-list [data-style=walnut] {min-width:0;font-size:13px}
+:is([data-style=oak],[data-style=walnut]) .sample {width:26px;height:26px;border-radius:50%}
 [data-style=oak] .sample {filter:saturate(1.5) contrast(1.15) sepia(.19)}
 [data-style=walnut] .sample {filter:brightness(.65) contrast(1.4)}
 .workspace {display:grid;grid-template-columns:minmax(0,1fr) 304px;gap:16px;align-items:stretch;padding-bottom:16px}
@@ -185,6 +186,9 @@ dialog::backdrop { background: #1c2720b8; }
 .room-shots {display:flex;flex-wrap:wrap;gap:5px}
 .room-shots button {padding:4px 7px;font-size:12px;min-height:29px;gap:5px;border-radius:5px}
 .room-shots i {font-size:15px}
+#table-layout {display:flex;gap:3px;margin-bottom:9px;padding:3px;background:#e8e9e1;border-radius:8px}
+#table-layout button {flex:1;min-height:31px;font-size:12px;white-space:nowrap;padding:0 2px;border-radius:6px;color:var(--muted)}
+#table-layout button[aria-pressed=true] {background:var(--white);color:var(--accent);box-shadow:0 1px 4px #18221515;font-weight:600}
 #overview-note {font-size:13px;line-height:1.75;color:var(--muted)}
 .workbar {padding:10px 0 0;min-height:65px}
 .layers {display:flex;align-items:center;justify-content:space-around}
@@ -207,7 +211,7 @@ dialog::backdrop { background: #1c2720b8; }
   .style-picker {padding-left:14px;gap:12px}
   .style-picker h2 {font-size:14px}
   #style-list {gap:6px}
-  #style-list button {gap:6px;font-size:13px;min-width:141px}
+  #style-list button {gap:6px;font-size:13px;min-width:97px}
   .sample {width:37px;height:33px}
   .workspace {gap:12px;grid-template-columns:minmax(0,1fr) 276px}
   .sidebar {padding:12px;gap:11px}
@@ -255,6 +259,8 @@ dialog::backdrop { background: #1c2720b8; }
   .intro {min-height:auto}
   #style-list {flex:1}
   #style-list button {padding:4px 6px;gap:5px;flex:1;min-width:max-content;font-size:12px;border-radius:7px}
+  #style-list [data-style=oak],#style-list [data-style=walnut] {font-size:11px;flex:none}
+  #style-list [data-style] .ph {display:none}
   .sample {width:27px;height:26px}
   #style-list .ph {width:14px;height:14px;font-size:10px}
   .workspace {display:block}
@@ -301,6 +307,7 @@ dialog::backdrop { background: #1c2720b8; }
   #layout-meta {font-size:11px}
   h1 {font-size:21px}
   #style-list button {font-size:11px;padding:4px}
+  #style-list .sample {width:20px}
   .sample {width:22px}
   .room-list i {display:none}
   #style-list button {gap:4px}

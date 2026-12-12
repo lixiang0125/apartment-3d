@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { height, walls } from './plan.js';
+import { keepEntryCabinet } from './interiors.js';
 
 const worldBounds=new WeakMap();
 // The wall and shower mirrors are stationary. Every visible ray passes
@@ -85,11 +86,12 @@ export function batchFittings(room) {
   const targets=new Set();
   const local=new T.Matrix4().copy(room.matrixWorld).invert();
 
-  function collect(node, host) {
+  function collect(node, host, section='common') {
     if(node.isLight&&node.target) targets.add(node.target);
     const {hideForShot,onlyForShot,roomPreview}=node.userData;
     if(hideForShot||onlyForShot||roomPreview) host=node;
-    for(const child of node.children) collect(child,host);
+    if(node!==room&&node.userData.sampleOnly) section=keepEntryCabinet(node)?'entry':'original';
+    for(const child of node.children) collect(child,host,section);
     if(node.children.length||!node.visible||!node.isMesh||node.isReflector||node.isInstancedMesh||
       node.isSkinnedMesh||node.userData.mirrorRoom||node.userData.pileSurface||node.matrixWorld.determinant()<0) return;
     const {geometry,material}=node;
@@ -100,14 +102,18 @@ export function batchFittings(room) {
     const key=[host.id,material.id,node.castShadow,node.receiveShadow,node.renderOrder,node.layers.mask,
       Boolean(geometry.index),
       ...attributes].join('/');
-    if(!groups.has(key)) groups.set(key,{host,meshes:[]});
-    groups.get(key).meshes.push(node);
+    if(!groups.has(key)) groups.set(key,{host,common:[],entry:[],original:[]});
+    groups.get(key)[section].push(node);
   }
   collect(room,room);
 
   const transform=new T.Matrix4();
-  for(const {host,meshes} of groups.values()) {
-    if(meshes.length<2) continue;
+  for(const {host,common,entry,original} of groups.values()) {
+    if(common.length+entry.length+original.length<2) continue;
+    // Keep the original single draw per material. The two redesigns need
+    // different prefixes of the same buffer, including in the shadow pass.
+    const changed=entry.length||original.length;
+    const meshes=changed?common.concat(entry,original):common;
     local.copy(host.matrixWorld).invert();
     const parts=meshes.map(mesh=>mesh.geometry.clone().applyMatrix4(transform.multiplyMatrices(local,mesh.matrixWorld)));
     const geometry=mergeGeometries(parts);
@@ -115,6 +121,11 @@ export function batchFittings(room) {
     if(!geometry) continue;
     const first=meshes[0];
     const batch=new T.Mesh(geometry,first.material);
+    if(changed) {
+      const count=list=>list.reduce((n,{geometry:g})=>n+(g.index??g.attributes.position).count,0);
+      const shared=count(common);
+      batch.userData.designCounts={long:shared,nested:shared+count(entry)};
+    }
     batch.name=host.name+' · 静态网格';
     batch.castShadow=first.castShadow;
     batch.receiveShadow=first.receiveShadow;

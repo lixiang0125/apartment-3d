@@ -1,4 +1,5 @@
 import { programHints, splitModel } from './offline-model.mjs';
+import { sampleOnly } from '../src/interiors.js';
 import { gzipSync } from 'node:zlib';
 
 // createApartment indexes exactly one root for each of these visibility layers.
@@ -6,12 +7,12 @@ const requiredLayers=['moveable','fixed','interior','interior-fixed','floor'];
 
 // Follow only the scene selected by GLTFLoader. Unused scenes, orphaned nodes
 // and subtrees removed by a plan cut cannot satisfy the contract or add lights.
-export function layoutVariant({json,hints},{id,model,roomById,includeFitting}) {
+export function layoutVariant({json,hints},{id,model,roomById,includeFitting,designCollection}) {
   const fail=reason=>{throw Error('Layout '+id+' ('+model+') '+reason);};
   const roots=json.scenes?.[json.scene??0]?.nodes;
   if(!roots?.length) fail('has no active scene roots');
   const layers=new Set(), surfaces=new Set();
-  const removed=[], nodes=[];
+  const removed=[], nodes=[], originals=[];
   let count=0;
   function visit(index,parent,layer) {
     const node=json.nodes?.[index];
@@ -20,6 +21,7 @@ export function layoutVariant({json,hints},{id,model,roomById,includeFitting}) {
       removed.push(index);
       return false;
     }
+    if(designCollection==='yunSong'&&sampleOnly(node,parent)) originals.push(index);
     nodes[index]=node;
     count++;
     const {layer:ownLayer,roomSurface,lightingRoom,areaSize,spotPower,nativeOnly}=node.extras??{};
@@ -54,7 +56,7 @@ export function layoutVariant({json,hints},{id,model,roomById,includeFitting}) {
   for(const room of Object.keys(roomById)) if(!surfaces.has(room)) fail('is missing roomSurface '+room);
   // Preserve glTF indices and reuse the original hints for an uncut export.
   if(!hints||count!==json.nodes.length) hints=programHints({...json,nodes:Array.from(nodes,node=>node??{})});
-  return removed.length?{removed,hints}:{hints};
+  return {hints,...(removed.length&&{removed}),...(originals.length&&{originals})};
 }
 
 // Several layouts may share the same Blender library. Embed it only once.

@@ -67,6 +67,25 @@ test('cancel queued suite links after context loss',async t=>{
   assert.equal(startup.prime(),false);
 });
 
+test('prepare the kitchen in bounded batches only when requested',async t=>{
+  const {renderer,calls,lose,previous,counters}=setup(t);
+  const startup=prelink(renderer,{},{
+    ...hints,variants:Array.from({length:7},()=>({maps:[]})),
+    lights:{...hints.lights,kitchen:{areas:5,spots:1,shadows:1}},
+  });
+  await Promise.resolve();
+  assert.deepEqual(calls,[3,1]);
+  assert.equal(startup.kitchen(),true);
+  assert.equal(startup.kitchen(),true);
+  assert.equal(startup.kitchen(),false);
+  assert.equal(startup.kitchen(),false);
+  assert.deepEqual(calls,[3,1,5,5,5]);
+  assert.equal(renderer.getRenderTarget(),previous);
+  assert.deepEqual(counters(),[0,0]);
+  lose();
+  assert.deepEqual(counters(),[9,0]);
+});
+
 test('link only physical overview variants on demand and leave queries to a real view',async t=>{
   const {renderer,calls,overview,lose,previous,counters}=setup(t);
   const startup=prelink(renderer,{},{

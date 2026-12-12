@@ -119,5 +119,18 @@ export function prelink(renderer,camera,{variants,points,lights}) {
     }
     prepare(lights.overview,physical);
   }
-  return {mirrors,prime,overview};
+  // Reuse the existing material signatures. Each call only queues links,
+  // without reading uniforms or changing the actual room's lights.
+  let kitchenIndex=0;
+  function kitchen() {
+    if(released||!lights.kitchen||kitchenIndex>=group.children.length) return false;
+    const batch=new T.Group();
+    for(const {material} of group.children.slice(kitchenIndex,kitchenIndex+4)) {
+      batch.add(new T.Mesh(geometry,material));
+      kitchenIndex++;
+    }
+    prepare(lights.kitchen,batch);
+    return kitchenIndex<group.children.length;
+  }
+  return {mirrors,prime,overview,kitchen};
 }

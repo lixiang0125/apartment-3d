@@ -2,6 +2,14 @@
 
 用内置 GPT Image 读取 [户型图](../../../src/media/plan.jpg)，每次使用以下公共提示与相应风格段落。四幅画面依次为客厅、餐厅、主卧、多功能房。图像用于确定设计方向，模型的开间、门窗和床头朝向按户型数据与现场信息校准。
 
+## 定稿依据
+
+以下是用内置 GPT Image 生成的探索稿。首轮右上角的餐厅和后续大拱龛方案已舍弃。柜体细节参考 IMG_7224.JPG，保留直边高柜、横向玻璃展示格、藤编双抽屉与桌面插槽，取消顶部风扇灯。
+
+定稿按 2 栋 03 原模型的厨房半岛、东侧短墙及过道定位。内嵌方案为两人对坐，餐边柜深 450 mm。以网页实机截图核对空间。
+
+[双人餐桌](../../../previews/dining-pulled.jpg) · [原位与外移俯视图](../../../previews/dining-footprint.jpg) · [纵向餐桌](../../../previews/dining-long.jpg)
+
 ## 公共提示
 
 Use the reference as an architectural floorplan, generate a new 3D interior design proposal for this actual 107 square metre flat. Output ONE landscape presentation board of FOUR immaculate photorealistic interiors as a precise 2x2 grid, with equal size landscape rectangular 4:3 panels. Straight cuts at center, NO lines, NO gutters, absolutely NO TEXT, no branding, no plans or overlays, no people. Same apartment and furniture collection in each picture. Photographic editorial realism, natural directional window light with soft shadow, correct scale for compact urban apartment, eye level 24mm, rectified verticals, ceiling 2.7m. 
