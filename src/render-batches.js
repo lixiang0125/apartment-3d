@@ -3,6 +3,26 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { height, walls } from './plan.js';
 
 const worldBounds=new WeakMap();
+// The wall and shower mirrors are stationary. Every visible ray passes
+// through the surface, so reject a batch only if a solid wall blocks the
+// entire padded mirror rectangle. Restore the outer pass on nested draws.
+const mirrorViews=new WeakMap();
+let aperture;
+
+export function withMirrorBounds(mirror,draw) {
+  const previous=aperture;
+  let record=mirrorViews.get(mirror);
+  if(!record) {
+    const bounds=new T.Box3().setFromObject(mirror);
+    if(bounds.isEmpty()||bounds.min.y<0||bounds.max.y>height) return draw();
+    bounds.expandByScalar(.04);
+    record={min:bounds.min,max:bounds.max,hidden:new WeakMap()};
+    mirrorViews.set(mirror,record);
+  }
+  aperture=record;
+  try {return draw();} finally {aperture=previous;}
+}
+
 let motionEye=false;
 const viewCell=.08;
 const cellOrigin=new T.Vector3(NaN,NaN,NaN);
@@ -27,7 +47,16 @@ T.Frustum.prototype.intersectsObject=function(object) {
   const item=worldBounds.get(object);
   if(!item) return intersectsSphere.call(this,object);
   if(!this.intersectsSphere(item.sphere)||!this.intersectsBox(item.bounds)) return false;
-  if(!motionEye||!item.test) return true;
+  if(!item.test) return true;
+  if(aperture) {
+    let hidden=aperture.hidden.get(object);
+    if(hidden===undefined) {
+      hidden=item.test(aperture.min,0,aperture.max);
+      aperture.hidden.set(object,hidden);
+    }
+    return !hidden;
+  }
+  if(!motionEye) return true;
   if(item.revision!==eyeRevision) {
     item.occluded=item.test(cellOrigin,viewCell);
     item.revision=eyeRevision;
@@ -128,16 +157,16 @@ export function wallOcclusionTest(bounds,optional=false) {
   // Along a ray segment, the intersection is a convex interpolation.
   // Bound its interpolation weight for all eye/mesh endpoints on the wall
   // normal, then bound the intersections along the wall using that interval.
-  return (eye,span=0)=>{
+  return (eye,span=0,endPoint)=>{
     for(const {axis,along,plane,start,end,near,far,low,high} of candidates) {
-      const origin=eye[axis], last=origin+span;
+      const origin=eye[axis], last=endPoint?endPoint[axis]:origin+span;
       const opposite=near>plane+.03?last<plane-.06:origin>plane+.06;
       if(!opposite) continue;
       const distance=plane-origin, lastDistance=plane-last;
       const a=distance/(near-origin), b=distance/(far-origin);
       const c=lastDistance/(near-last), d=lastDistance/(far-last);
       const t0=Math.min(a,b,c,d), t1=Math.max(a,b,c,d);
-      const e=eye[along], f=e+span;
+      const e=eye[along], f=endPoint?endPoint[along]:e+span;
       const min=e+(low-e)*(low<e?t1:t0);
       const max=f+(high-f)*(high>f?t1:t0);
       if(min>start&&max<end) return true;

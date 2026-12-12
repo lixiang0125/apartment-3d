@@ -51,3 +51,68 @@ test('leave unsupported loaders alone and fall back after a bitmap failure',asyn
   preloadEmbeddedImages(parser).beforeRoot();
   assert.equal(await parser.sourceCache[0],'fallback');
 });
+
+test('bind split images offline even when the browser needs the standard texture loader',async t=>{
+  const parser=sample();
+  const entries=new Map();
+  parser.cache={add:(key,value)=>entries.set(key,value)};
+  parser.json.buffers=[{byteLength:5},{uri:'apartment-images.bin',byteLength:3}];
+  parser.json.bufferViews[0]={buffer:1,byteLength:3};
+  parser.textureLoader.isImageBitmapLoader=false;
+  const saved=globalThis.document;
+  t.after(()=>{ if(saved) globalThis.document=saved; else delete globalThis.document; });
+  let removed=false;
+  globalThis.document={
+    readyState:'complete',
+    getElementById(id) {
+      assert.equal(id,'apartment-images');
+      return {textContent:'AQID',remove:()=>{removed=true;}};
+    },
+  };
+  preloadEmbeddedImages(parser).beforeRoot();
+  assert.equal(removed,true);
+  assert.deepEqual([...new Uint8Array(await entries.get('buffer:1'))],[1,2,3]);
+  assert.deepEqual(parser.sourceCache,{});
+  parser.json.buffers[1].byteLength++;
+  assert.throws(()=>preloadEmbeddedImages(parser).beforeRoot(),/Invalid offline image buffer/);
+});
+
+test('share packed geometry storage and leave unsupported accessors to Three',async()=>{
+  const parser=sample();
+  const entries=new Map();
+  parser.cache={add:(key,value)=>entries.set(key,value)};
+  const buffer=new Float32Array([0,1,2,3]).buffer;
+  parser.extensions.KHR_binary_glTF.body=buffer;
+  const view={buffer:0,byteLength:16};
+  const a={bufferView:0,byteOffset:4,type:'VEC3',count:1,componentType:5126};
+  parser.json.bufferViews=[view,{...view,byteStride:16}];
+  parser.json.accessors=[a,{...a,bufferView:1},{...a,sparse:{}},{...a,byteOffset:2},
+    {...a,count:2},{...a,extensions:{custom:{}}},{...a,type:'MAT3'}];
+  parser.textureLoader.isImageBitmapLoader=false;
+  preloadEmbeddedImages(parser).beforeRoot();
+  assert.deepEqual([...entries.keys()],['accessor:0']);
+  const attr=await entries.get('accessor:0');
+  assert.equal(attr.array.buffer,buffer);
+  assert.equal(attr.itemSize,3);
+  assert.deepEqual([...attr.array],[1,2,3]);
+});
+
+test('never decode a partial script block when the viewer starts during HTML parsing',async t=>{
+  const saved=globalThis.document;
+  t.after(()=>{ if(saved) globalThis.document=saved; else delete globalThis.document; });
+  const page=globalThis.document=new EventTarget();
+  page.readyState='loading';
+  const {gzipSync}=await import('node:zlib');
+  let reads=0;
+  const script={textContent:'incomplete',remove(){}};
+  page.getElementById=()=>{reads++;return script;};
+  const {readEmbeddedArchive}=await import('../src/embedded-model.js?during-parse');
+  const bytes=readEmbeddedArchive('apartment-data');
+  await Promise.resolve();
+  assert.equal(reads,0);
+  script.textContent=gzipSync('geometry').toString('base64');
+  page.dispatchEvent(new Event('apartment-archives'));
+  assert.equal(new TextDecoder().decode(await bytes),'geometry');
+  page.dispatchEvent(new Event('DOMContentLoaded'));
+  assert.equal(reads,1);
+});

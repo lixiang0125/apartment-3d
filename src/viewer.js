@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createInteriorOutput } from './interior-output.js';
+import { prelink } from './prelink.js';
 import { createViewPrograms } from './view-programs.js';
 import { createPresetFrames } from './preset-frames.js';
 import { createShadowState } from './render-shadows.js';
@@ -211,6 +212,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
   const reflections=createReflectionReuse(renderer);
   const model=createApartment(scene,readEmbeddedArchive('apartment-data'),reflections);
   Promise.all([model.ready,landscapeReady,prepareEnvironment()]).then(()=>{
+    startup?.mirrors(scene);
     element.dataset.assets='ready';
     sceneChanged();
     presetFrames.clear();
@@ -343,6 +345,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     presetFrames.clear();
     waitingForView=undefined;
     preparingViews.clear();
+    uploading=undefined;
     turnWarmups.clear();
     compileGeneration++;
     prefetchFailed=false;
@@ -463,6 +466,23 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       camera!==previewCamera);
   }
 
+  // During cold start a single upload burst can take longer than a dozen
+  // frames. Let the browser dispatch input between uploads and keep the
+  // original full-quality draw pending until all its resources are ready.
+  let uploading;
+  async function uploadFirstView(key,textures) {
+    let start=performance.now();
+    for(const texture of textures) {
+      if(uploading!==key) return;
+      renderer.initTexture(texture);
+      if(performance.now()-start>=8) {
+        if(window.scheduler?.yield) await window.scheduler.yield();
+        else await new Promise(resolve=>setTimeout(resolve,0));
+        start=performance.now();
+      }
+    }
+  }
+
   function compileView(key,camera,overview) {
     syncSceneTransforms();
     camera.updateMatrixWorld();
@@ -528,7 +548,16 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     const previousTarget=renderer.getRenderTarget();
     renderer.setRenderTarget(overview?null:sceneColor);
     try {
-      return renderer.compile(visible,camera,scene);
+      const materials=renderer.compile(visible,camera,scene);
+      if(!element.dataset.firstFrame&&camera===interior) {
+        uploading=key;
+        uploadFirstView(key,textures).catch(console.warn).finally(()=>{
+          if(uploading!==key) return;
+          uploading=undefined;
+          invalidate();
+        });
+      }
+      return materials;
     } finally {
       renderer.setRenderTarget(previousTarget);
     }
@@ -728,7 +757,7 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       activeFloor.material.uniforms.reuseReflection.value=Number(frozen);
     }
     model.setReflectionVisibility(frozen?id=>reflections.has(key,id):undefined);
-    reflections.withFrame({camera,key,frozen},()=>{
+    reflections.withFrame({camera,key,frozen,room:state.room},()=>{
       renderer.setRenderTarget(supportsContactShadows?sceneColor:null);
       if(frozen&&!renderer.shadowMap.needsUpdate) {
         withStaticOcclusion(camera.position,()=>renderer.render(scene,camera));
@@ -789,7 +818,11 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
         }
         const next=(prefetchIntent||now>=prefetchAt)&&idle.timeRemaining()>=12&&!preparingViews.pending
           ? pendingView():undefined;
-        if(next&&(prefetchIntent===next||!uploads.pending)) {
+        // While touring the rooms, let the first indoor shader job start
+        // between texture batches. Keep the landing view and all overview
+        // transitions free of extra work. Remaining jobs still wait.
+        const firstIndoor=state.mode==='interior'&&state.room!=='living'&&next?.room===uploadOrder[0];
+        if(next&&(prefetchIntent===next||firstIndoor||!uploads.pending)) {
           const camera=next.mode==='orbit'?exterior:previewCamera;
           if(camera===previewCamera) {
             previewCamera.aspect=interior.aspect;
@@ -942,6 +975,12 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       queueRoomTextures();
       previewAfter=performance.now()+90;
       performance.mark('apartment:first-frame');
+      const deadline=performance.now()+90;
+      if(startup) window.requestIdleCallback?.(function bind(idle) {
+        if(performance.now()>deadline||moving||pointer||keys.size||dirty||state.room!=='living'||prefetchIntent||
+          navigator.scheduling?.isInputPending?.()) return;
+        if(idle.timeRemaining()<5||startup.prime()) window.requestIdleCallback(bind);
+      });
     }
     dirty=false;
     if(!moving) {
@@ -1001,7 +1040,8 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
       // Input may have moved the camera off the preset while the driver was
       // still linking it. Keep the latest pose and avoid a synchronous draw.
       const programKey=indoors?(key??waitingForView):overviewKey;
-      if(programKey&&preparingPreset(programKey,activeCamera)) {
+      if(uploading&&uploading!==programKey) uploading=undefined;
+      if(programKey&&(preparingPreset(programKey,activeCamera)||uploading)) {
         waitingForView=programKey;
         dirty=false;
         return;
@@ -1020,6 +1060,8 @@ export function startViewer({element, onPick, onMeasure, onFrame}) {
     if(moving&&now<paceUntil) frameBudget.submit();
     finishFrame();
   }
+  const startup=parallelCompile&&supportsContactShadows&&typeof __APARTMENT_PROGRAMS__!=='undefined'
+    ? prelink(renderer,interior,__APARTMENT_PROGRAMS__):null;
   requestFrame();
   return {update,zoom,setMeasure,prefetch,prefetchOverview};
 }

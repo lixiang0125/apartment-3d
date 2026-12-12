@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Box3, BoxGeometry, Frustum, Group, Mesh, MeshStandardMaterial, Object3D, OrthographicCamera, SpotLight, Vector3 } from 'three';
-import { batchFittings, fitStaticBounds, hiddenByWall, wallOcclusionTest, withStaticOcclusion } from '../src/render-batches.js';
+import { batchFittings, fitStaticBounds, hiddenByWall, wallOcclusionTest, withMirrorBounds, withStaticOcclusion } from '../src/render-batches.js';
 
 test('cull registered static boxes without rejecting geometry inside the frustum',()=>{
   const shell=new Group();
@@ -126,4 +126,26 @@ test('a cached eye cell culls only when every edge is also behind the wall',()=>
     }
   }
   assert.ok(culled>0);
+});
+
+test('test the full mirror aperture and restore nested and interrupted reflection passes',()=>{
+  const mesh=new Mesh(new BoxGeometry(.6,.8,.4),new MeshStandardMaterial());
+  mesh.position.set(6.3,.9,7.2);
+  fitStaticBounds(mesh);
+  const mirror=(x,width)=>{
+    const surface=new Mesh(new BoxGeometry(width,1,.02));
+    surface.position.set(x,1.45,7.2);
+    return surface;
+  };
+  const small=mirror(2.6,.6),wide=mirror(4.6,4.5);
+  const view=new Frustum();
+  view.intersectsSphere=view.intersectsBox=()=>true;
+  assert.equal(view.intersectsObject(mesh),true);
+  assert.throws(()=>withMirrorBounds(small,()=>{
+    assert.equal(view.intersectsObject(mesh),false);
+    withMirrorBounds(wide,()=>assert.equal(view.intersectsObject(mesh),true));
+    assert.equal(view.intersectsObject(mesh),false);
+    throw Error('interrupted');
+  }),/interrupted/);
+  assert.equal(view.intersectsObject(mesh),true);
 });

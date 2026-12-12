@@ -1,4 +1,5 @@
 import { Vector3, WebGLRenderTarget } from 'three';
+import { withMirrorBounds } from './render-batches.js';
 
 const byteBudget=28*1024*1024;
 
@@ -66,7 +67,11 @@ export function createReflectionReuse(renderer, budget=byteBudget) {
       }
       if(!allowDraw(renderer)) return;
       tDiffuse.value=target.texture;
-      draw(renderer,scene,camera,...args);
+      // Only the ensuite has a closed wall/shower pair. Keep floor,
+      // appliance and open-room reflections on the full visibility path.
+      if(frame?.room==='suite'&&!id.startsWith('floor:')) {
+        withMirrorBounds(mirror,()=>draw(renderer,scene,camera,...args));
+      } else draw(renderer,scene,camera,...args);
       if(frame?.camera!==camera||frame.recorded.has(id)) return;
       // Three skips its reflection pass when the eye is behind the surface.
       // Do not save an older capture under the newly selected view in that case.
